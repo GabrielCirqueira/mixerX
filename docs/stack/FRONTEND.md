@@ -54,3 +54,15 @@ Interface gráfica construída com **React 19 + TypeScript + Vite**, executando 
 **Definições declarativas:** `features/efeitos/definicoes.ts` descreve cada efeito (título, frase, parâmetros com faixa/passo/unidade/escala, discretos, quais aparecem no modo simples). Os padrões do duplo clique vêm do Rust (`efeitos_padrao`), nunca escritos no TypeScript.
 
 **Sem `useEffect` nas features:** eventos via `useEventoTauri`, telemetria via `useCanalTelemetria` (ambos em `shared/hooks`). Erros dos comandos viram toasts (`avisar.erro`) com a mensagem do `ErroComando`.
+
+## 6. Medidores, espectro e curva do EQ (tópico 16)
+
+- `shared/hooks/useCanvasAnimado.ts`: laço `requestAnimationFrame` num `<canvas>` que acompanha o tamanho e a densidade da tela; **não desenha com a janela escondida/minimizada** (`document.hidden`), e o WebView2 pausa o rAF quando minimizado.
+- `features/medidores/components/PainelMedidores.tsx`: barras de entrada e saída (RMS com balística, marca de pico retida 1,5 s, escala −60 a 0 dB, gradiente verde → âmbar → vermelho acima de −3 dB), barras de redução de gate, compressor, de-esser e limiter descendo do topo, indicador de voz e rodapé com CPU, IA e latência total. Tudo lido de `useCanalTelemetria` (ref), nenhum `setState` por quadro.
+- `features/efeitos/eq/CurvaEq.tsx`: espectro da saída em canvas + curva do Rust (`resposta_eq`, consulta com `keepPreviousData` para não piscar) + 6 pontos coloridos: arrastar muda frequência e ganho, roda do mouse muda o Q, duplo clique liga/desliga a banda.
+
+## 6. Medidores, espectro e curva do EQ (tópico 16)
+
+- `shared/hooks/useCanvasAnimado.ts`: laço `requestAnimationFrame` num `<canvas>`; não desenha com a janela escondida ou minimizada.
+- `features/medidores/components/PainelMedidores.tsx`: entrada e saída (RMS com balística, pico retido 1,5 s, −60 a 0 dB, vermelho acima de −3 dB), redução de gate, compressor, de-esser e limiter, voz ativa, CPU, IA e latência. Lê a telemetria de um ref, sem `setState` por quadro.
+- `features/efeitos/eq/CurvaEq.tsx`: espectro da saída + curva do Rust (`resposta_eq`) + 6 pontos: arrastar muda frequência e ganho, roda muda o Q, duplo clique liga/desliga a banda.

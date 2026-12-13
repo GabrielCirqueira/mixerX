@@ -38,7 +38,7 @@ pub struct Medidor {
 }
 
 /// Pacote compacto enviado à interface a cada ~33 ms.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PacoteTelemetria {
     /// Microfone (antes da cadeia).
@@ -63,6 +63,8 @@ pub struct PacoteTelemetria {
     pub latencia_total_ms: f32,
     /// Faltas de amostra na saída desde o início.
     pub underruns: u64,
+    /// Espectro da saída: 96 bandas log de 20 Hz a 20 kHz, em dB (piso −100).
+    pub espectro: Vec<f32>,
 }
 
 /// Balística dos medidores entre um pacote e o outro.
@@ -75,7 +77,12 @@ struct Balistica {
 }
 
 impl Balistica {
-    fn pacote(&mut self, t: &TelemetriaAudio, decorrido: Duration) -> PacoteTelemetria {
+    fn pacote(
+        &mut self,
+        t: &TelemetriaAudio,
+        espectro: Vec<f32>,
+        decorrido: Duration,
+    ) -> PacoteTelemetria {
         let entrada = Medidor {
             nivel_db: self
                 .entrada_rms
@@ -105,6 +112,7 @@ impl Balistica {
             carga_ia: t.carga_ia,
             latencia_total_ms: t.latencia_cadeia_ms + t.latencia_ponte_ms,
             underruns: t.underruns,
+            espectro,
         }
     }
 }
@@ -170,11 +178,15 @@ fn laco(app: &AppHandle) {
         let agora = Instant::now();
         let amostragem = travar(&estado.audio).amostrar();
         tratar_falhas(app, &estado, &amostragem);
-        if let Some(telemetria) = amostragem.telemetria {
-            for alerta in vigilancia.alertas(&telemetria, agora) {
+        if let Some(telemetria) = amostragem.telemetria.as_ref() {
+            for alerta in vigilancia.alertas(telemetria, agora) {
                 emitir(app, &alerta);
             }
-            let pacote = balistica.pacote(&telemetria, agora.duration_since(anterior));
+            let pacote = balistica.pacote(
+                telemetria,
+                amostragem.espectro.clone(),
+                agora.duration_since(anterior),
+            );
             travar(&estado.canal).enviar(pacote);
         }
         anterior = agora;

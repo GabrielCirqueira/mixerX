@@ -181,3 +181,11 @@ e a detecção (`ValorDiscreto`). A telemetria informa `reducao.compressor_db`.
 - `posicao::*` fixa o índice de cada efeito na cadeia padrão. `cadeia_padrao_com(estados)` monta a cadeia com o estado de cada posição.
 - `escrever_parametros` converte o `EfeitosPreset` em unidades do `dsp`, saturando os valores.
 - `ControleMotor::aplicar_preset` grava os parâmetros e manda `DefinirEstadoEfeito` para cada posição. A cadeia só é remontada se ainda não for a padrão ou se o lookahead do gate mudou (`lookahead_da_cadeia`). Assim a troca de preset usa as rampas e os *crossfades* já existentes, sem cadeia fria.
+
+**Tópico 16: espectro e picos retidos.**
+- `espectro.rs`: o `Motor` empurra cada bloco tratado num ring `rtrb` de 8192 amostras (`empurrar`: sem alocar; ring cheio descarta o resto). Na thread de controle, `AnalisadorEspectro` junta as últimas 2048 amostras, aplica Hann, roda a FFT real (`realfft`, plano e buffers alocados no `new`) e resume em 96 bandas log de 20 Hz a 20 kHz (máximo dos bins de cada banda; bandas graves mais estreitas que um bin usam o bin mais próximo), em dB normalizado (seno de amplitude 1 = 0 dB), com subida imediata e queda de 2 dB por análise. `ControleMotor::espectro()`; `recriar_motor` troca a fonte.
+- Picos: o motor publica o maior pico dos últimos 4 blocos (40 ms), para a leitura a 30 Hz nunca perder um pico de um bloco que ela pulou.
+
+**Tópico 16: espectro e picos retidos.**
+- `espectro.rs`: o `Motor` empurra cada bloco tratado num ring `rtrb` de 8192 amostras (sem alocar; ring cheio descarta o resto). Na thread de controle, `AnalisadorEspectro` junta as últimas 2048 amostras, aplica Hann, roda a FFT real (`realfft`) e resume em 96 bandas log de 20 Hz a 20 kHz, com subida imediata e queda de 2 dB por análise. `recriar_motor` troca a fonte.
+- Picos: o motor publica o maior pico dos últimos 4 blocos (40 ms), para a leitura a 30 Hz não perder picos.

@@ -114,6 +114,8 @@ pub struct Amostragem {
     pub telemetria: Option<TelemetriaAudio>,
     /// Falhas do driver desde a última leitura.
     pub falhas: Vec<FalhaDispositivo>,
+    /// Espectro da saída (96 bandas, dB), vazio se parado.
+    pub espectro: Vec<f32>,
 }
 
 /// Dono do motor e dos fluxos.
@@ -309,9 +311,18 @@ impl ServicoAudio {
                 });
             }
         }
-        let telemetria =
-            (self.estado == EstadoMotor::Rodando).then(|| self.controle.ler_telemetria());
-        Amostragem { telemetria, falhas }
+        let rodando = self.estado == EstadoMotor::Rodando;
+        let telemetria = rodando.then(|| self.controle.ler_telemetria());
+        let espectro = if rodando {
+            self.controle.espectro().to_vec()
+        } else {
+            Vec::new()
+        };
+        Amostragem {
+            telemetria,
+            falhas,
+            espectro,
+        }
     }
 
     /// Controle do motor, para leituras (ex.: resposta do EQ).

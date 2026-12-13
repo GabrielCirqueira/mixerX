@@ -13,6 +13,7 @@ use triple_buffer::Input;
 use crate::cadeia::CadeiaPreparada;
 use crate::comandos::ComandoMotor;
 use crate::efeito::Bypass;
+use crate::espectro::empurrar;
 use crate::telemetria::TelemetriaAudio;
 
 /// Capacidade da fila de descarte (cadeias antigas devolvidas à thread de controle).
@@ -28,7 +29,15 @@ pub struct Motor {
     pub(crate) telemetria: Input<TelemetriaAudio>,
     pub(crate) bypass: Bypass,
     pub(crate) medidas: TelemetriaAudio,
+    pub(crate) espectro: Producer<f32>,
+    /// Picos (entrada, saída) dos últimos blocos: o publicado é o maior, para a leitura a
+    /// 30 Hz não perder picos de blocos que ela pulou.
+    pub(crate) picos_recentes: [(f32, f32); BLOCOS_RETENCAO_PICO],
+    pub(crate) indice_pico: usize,
 }
+
+/// Blocos de 10 ms em que um pico continua publicado (cobre uma leitura a cada 33 ms).
+pub const BLOCOS_RETENCAO_PICO: usize = 4;
 
 impl Motor {
     /// Processa um bloco no lugar. Chamado pelo callback do microfone a cada bloco de 480.
@@ -39,15 +48,16 @@ impl Motor {
             sanear(bloco);
             self.medidas.entradas_saneadas += 1;
         }
-        self.medidas.pico_entrada_db = em_decibeis(pico(bloco));
+        let pico_entrada = pico(bloco);
         self.medidas.rms_entrada_db = em_decibeis(rms(bloco));
 
         let relatorio = self.cadeia.processar(bloco, self.bypass);
 
         self.medidas.efeitos_isolados += u64::from(relatorio.isolados);
         self.medidas.blocos_em_bypass_forcado += u64::from(relatorio.com_bypass_forcado);
-        self.medidas.pico_saida_db = em_decibeis(pico(bloco));
+        self.registrar_picos(pico_entrada, pico(bloco));
         self.medidas.rms_saida_db = em_decibeis(rms(bloco));
+        empurrar(&mut self.espectro, bloco);
         self.medidas.voz_ativa = self.cadeia.registrar_medidas(&mut self.medidas.reducao);
         self.medidas.blocos_processados += 1;
         let disponivel_s = bloco.len() as f32 / self.taxa.as_f32();
@@ -55,6 +65,21 @@ impl Motor {
             self.medidas.carga_cpu = inicio.elapsed().as_secs_f32() / disponivel_s;
         }
         self.telemetria.write(self.medidas);
+    }
+
+    fn registrar_picos(&mut self, entrada: f32, saida: f32) {
+        if let Some(posicao) = self.picos_recentes.get_mut(self.indice_pico) {
+            *posicao = (entrada, saida);
+        }
+        self.indice_pico = (self.indice_pico + 1) % BLOCOS_RETENCAO_PICO;
+        let (maior_entrada, maior_saida) = self
+            .picos_recentes
+            .iter()
+            .fold((0.0_f32, 0.0_f32), |(e, s), &(pe, ps)| {
+                (e.max(pe), s.max(ps))
+            });
+        self.medidas.pico_entrada_db = em_decibeis(maior_entrada);
+        self.medidas.pico_saida_db = em_decibeis(maior_saida);
     }
 
     fn aplicar_comandos_pendentes(&mut self) {

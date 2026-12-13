@@ -1,8 +1,10 @@
-import { type AjusteEfeito_Deserialize, commands } from '../../bindings'
+import { type AjusteEfeito_Deserialize, type ConfigEq_Deserialize, commands } from '../../bindings'
 
 export const apiEfeitos = {
   ajustar: (ajuste: AjusteEfeito_Deserialize) => commands.ajustarEfeito(ajuste),
   padrao: () => commands.efeitosPadrao(),
+  resposta: (eq: ConfigEq_Deserialize) => commands.respostaEq(eq),
+  frequenciasEspectro: () => commands.frequenciasEspectro(),
 }
 
 export type {

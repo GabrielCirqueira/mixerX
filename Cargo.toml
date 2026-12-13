@@ -34,6 +34,7 @@ ndarray = "0.15"
 
 # Comunicação em tempo real (lock-free)
 rtrb = "0.3"
+realfft = "3"
 triple_buffer = "9"
 atomic_float = "1"
 thread-priority = "3"

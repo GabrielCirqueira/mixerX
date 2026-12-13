@@ -2910,6 +2910,7 @@ dependencies = [
  "motor",
  "presets",
  "proptest",
+ "realfft",
  "rtrb",
  "thiserror 2.0.21",
  "thread-priority",

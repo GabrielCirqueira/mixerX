@@ -7,6 +7,7 @@ pub mod controle;
 pub mod efeito;
 pub mod efeitos;
 mod erro;
+pub mod espectro;
 pub mod inferencia;
 pub mod montagem;
 pub mod motor;
@@ -28,6 +29,9 @@ pub use efeitos::gate::EfeitoGate;
 pub use efeitos::limiter::EfeitoLimiter;
 pub use efeitos::ruido::EfeitoSupressaoRuido;
 pub use erro::ErroMotor;
+pub use espectro::{
+    frequencias_das_bandas, AnalisadorEspectro, QUANTIDADE_BANDAS_ESPECTRO, TAMANHO_FFT,
+};
 pub use inferencia::{EstatisticasIa, RetratoIa, ServicoInferencia};
 pub use montagem::{posicao, ESTADOS_PADRAO};
 pub use motor::Motor;

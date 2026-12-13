@@ -37,7 +37,7 @@ Todos são `async` (rodam fora da thread principal) e devolvem `Result<T, ErroCo
 | `ambiente.rs` | `info_app` |
 | `dispositivos.rs` | `listar_entradas`, `listar_saidas`, `status_cabo_virtual`, `escolher_entrada(id)`, `escolher_saida(id)` |
 | `motor.rs` | `status_motor`, `iniciar_motor`, `parar_motor`, `definir_bypass_geral(bypass)` |
-| `efeitos.rs` | `ajustar_efeito(ajuste: AjusteEfeito)` — configuração completa de um efeito, inclusive `ativo` |
+| `efeitos.rs` | `ajustar_efeito(ajuste: AjusteEfeito)` — configuração completa de um efeito, inclusive `ativo`; `efeitos_padrao`; `resposta_eq(eq)` (256 pontos log, mesma conta do áudio); `frequencias_espectro` |
 | `presets.rs` | `listar_presets`, `preset_atual`, `aplicar_preset(id)`, `salvar_preset`, `salvar_preset_como(nome)`, `renomear_preset(id, nome)`, `duplicar_preset(id)`, `apagar_preset(id)`, `importar_preset`, `exportar_preset(id)` (diálogos nativos abertos pelo Rust: a interface nunca envia caminhos) |
 | `configuracoes.rs` | `ler_configuracao`, `salvar_configuracao(configuracao)` |
 | `telemetria.rs` | `abrir_canal_telemetria(canal)` |
@@ -58,7 +58,7 @@ Todos são `async` (rodam fora da thread principal) e devolvem `Result<T, ErroCo
 
 A interface abre **um** `Channel<PacoteTelemetria>` (`useCanalTelemetria`). A thread `mixerx-telemetria` lê o `triple_buffer` do motor a cada 33 ms, aplica a balística (`MedidorBalistico`: subida instantânea, queda de 20 dB/s, pico retido por 1,5 s) e envia:
 
-`entrada { nivelDb, picoDb }`, `saida { … }`, `reducaoGateDb`, `reducaoCompressorDb`, `reducaoDeEsserDb`, `reducaoLimiterDb`, `vozAtiva`, `cargaCpu`, `cargaIa`, `latenciaTotalMs`, `underruns`.
+`entrada { nivelDb, picoDb }`, `saida { … }`, `reducaoGateDb`, `reducaoCompressorDb`, `reducaoDeEsserDb`, `reducaoLimiterDb`, `vozAtiva`, `cargaCpu`, `cargaIa`, `latenciaTotalMs`, `underruns`, `espectro` (96 bandas em dB, FFT calculada na thread de telemetria).
 
 ## 6. Erros
 

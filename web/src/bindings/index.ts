@@ -32,6 +32,10 @@ export const commands = {
 	ajustarEfeito: (ajuste: AjusteEfeito_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PresetAtual_Serialize>("ajustar_efeito", { ajuste }, options),
 	/** Valores padrão de todos os efeitos (o duplo clique num controle volta a eles). */
 	efeitosPadrao: (options?: InvokeOptions) => __TAURI_INVOKE<EfeitosPreset_Serialize>("efeitos_padrao", undefined, options),
+	/** Calcula a curva das 6 bandas (o EQ desligado é plano). */
+	respostaEq: (eq: ConfigEq_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<RespostaEq>("resposta_eq", { eq }, options),
+	/** Frequência central de cada banda do espectro (eixo do desenho). */
+	frequenciasEspectro: (options?: InvokeOptions) => __TAURI_INVOKE<(number | null)[]>("frequencias_espectro", undefined, options),
 	/** Fábrica e usuário. */
 	listarPresets: (options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset[]>("listar_presets", undefined, options),
 	/** O preset tocando agora. */
@@ -682,6 +686,8 @@ export type PacoteTelemetria = {
 	latenciaTotalMs: number | null,
 	/**  Faltas de amostra na saída desde o início. */
 	underruns: number,
+	/**  Espectro da saída: 96 bandas log de 20 Hz a 20 kHz, em dB (piso −100). */
+	espectro: (number | null)[],
 };
 
 /**  Preferências da janela e da bandeja. */
@@ -782,6 +788,14 @@ export type Preset_Serialize = {
 	bypass_geral: boolean,
 	/**  Configuração dos efeitos. */
 	efeitos: EfeitosPreset_Serialize,
+};
+
+/**  Curva do equalizador: ganho em dB em frequências log de 20 Hz a 20 kHz. */
+export type RespostaEq = {
+	/**  Frequências, em Hz. */
+	frequenciasHz: (number | null)[],
+	/**  Ganho em cada frequência, em dB (0 = plano). */
+	ganhosDb: (number | null)[],
 };
 
 /**  Item da lista de presets. */

@@ -22,9 +22,10 @@ use crate::efeitos::gate::EfeitoGate;
 use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::erro::ErroMotor;
+use crate::espectro::{criar_canal_espectro, AnalisadorEspectro};
 use crate::inferencia::ServicoInferencia;
 use crate::montagem::{escrever_parametros, estados, lookahead_gate, posicao, ESTADOS_PADRAO};
-use crate::motor::{Motor, CAPACIDADE_FILA_DESCARTE};
+use crate::motor::{Motor, BLOCOS_RETENCAO_PICO, CAPACIDADE_FILA_DESCARTE};
 use crate::parametros::ParametrosAtomicos;
 use crate::ponte::EstatisticasPonte;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
@@ -39,6 +40,7 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         comandos: canais.comandos,
         descarte: canais.descarte,
         telemetria: canais.telemetria,
+        espectro: AnalisadorEspectro::new(canais.espectro, taxa),
         taxa,
         bloco_maximo,
         obrigatorios: Vec::new(),
@@ -56,12 +58,14 @@ struct CanaisControle {
     comandos: Producer<ComandoMotor>,
     descarte: Consumer<CadeiaPreparada>,
     telemetria: Output<TelemetriaAudio>,
+    espectro: Consumer<f32>,
 }
 
 fn montar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, CanaisControle) {
     let (produtor_comandos, consumidor_comandos) = RingBuffer::new(CAPACIDADE_FILA_COMANDOS);
     let (produtor_descarte, consumidor_descarte) = RingBuffer::new(CAPACIDADE_FILA_DESCARTE);
     let (entrada_telemetria, saida_telemetria) = criar_canal_telemetria();
+    let (produtor_espectro, consumidor_espectro) = criar_canal_espectro();
     let motor = Motor {
         cadeia: CadeiaMontada::new().preparar(taxa, bloco_maximo),
         taxa,
@@ -70,11 +74,15 @@ fn montar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, CanaisC
         telemetria: entrada_telemetria,
         bypass: Bypass::Desligado,
         medidas: TelemetriaAudio::default(),
+        espectro: produtor_espectro,
+        picos_recentes: [(0.0, 0.0); BLOCOS_RETENCAO_PICO],
+        indice_pico: 0,
     };
     let canais = CanaisControle {
         comandos: produtor_comandos,
         descarte: consumidor_descarte,
         telemetria: saida_telemetria,
+        espectro: consumidor_espectro,
     };
     (motor, canais)
 }
@@ -85,6 +93,7 @@ pub struct ControleMotor {
     comandos: Producer<ComandoMotor>,
     descarte: Consumer<CadeiaPreparada>,
     telemetria: Output<TelemetriaAudio>,
+    espectro: AnalisadorEspectro,
     taxa: TaxaAmostragem,
     bloco_maximo: Amostras,
     obrigatorios: Vec<bool>,
@@ -126,6 +135,7 @@ impl ControleMotor {
         self.comandos = canais.comandos;
         self.descarte = canais.descarte;
         self.telemetria = canais.telemetria;
+        self.espectro.trocar_fonte(canais.espectro);
         self.obrigatorios = Vec::new();
         self.lookahead_da_cadeia = None;
         self.estados_da_cadeia = None;
@@ -187,6 +197,11 @@ impl ControleMotor {
             self.ia = Some(servico);
             self.lookahead_da_cadeia = None;
         }
+    }
+
+    /// Espectro da saída em 96 bandas log (dB), calculado aqui com a FFT de 2048 pontos.
+    pub fn espectro(&mut self) -> &[f32] {
+        self.espectro.analisar()
     }
 
     /// Indica se a supressão de ruído por IA está carregada.

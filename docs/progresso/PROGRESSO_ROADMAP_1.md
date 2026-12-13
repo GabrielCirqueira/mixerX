@@ -94,8 +94,11 @@
 - **Verificação**: `tsc` e Biome limpos, `vite build` ok, nenhum tipo do Rust escrito à mão (tudo de `bindings`); `make check` verde.
 - **Arquivos**: `web/{package.json, index.html, src/{main.tsx, App.tsx, index.css, theme/sistema.ts, layouts/*, features/{efeitos,presets,entrada,configuracoes,motor}/**, shared/{components/**, hooks/useConsulta.ts, utils/unidades.ts}}}`, `app/src/{comandos/efeitos.rs, lib.rs}`, `docs/guias/DESIGN.md`, `docs/stack/FRONTEND.md`
 
-### ⏳ Tópico 16 — Interface: medidores, espectro e curva do EQ
-- **Status**: Pendente
+### ✅ Tópico 16 — Interface: medidores, espectro e curva do EQ
+- **Status**: Concluído
+- **Implementação**: `motor/src/espectro.rs` com ring áudio → controle sem alocação, FFT real de 2048 pontos com Hann (`realfft`) na thread de controle e 96 bandas log de 20 Hz a 20 kHz suavizadas; picos publicados com retenção de 4 blocos (nenhum pico perdido na leitura a 30 Hz). O pacote de telemetria leva o espectro; comandos `resposta_eq` e `frequencias_espectro`. Na interface, `useCanvasAnimado` (rAF, para com a janela escondida), `PainelMedidores` (entrada/saída com pico retido e zona vermelha acima de −3 dB, redução de gate/compressor/de-esser/limiter, voz ativa, CPU/IA/latência) e `CurvaEq` (espectro + curva do Rust + pontos arrastáveis: arrastar = frequência e ganho, roda = Q).
+- **Verificação**: teste do analisador (seno de 1 kHz aparece na banda de 1 kHz a ≈ −6 dB e os graves ficam abaixo de −60 dB; ring cheio descarta sem travar); motor com 62 testes; `tsc`, Biome e `vite build` limpos; `make check` verde.
+- **Arquivos**: `Cargo.toml`, `crates/motor/{Cargo.toml, src/{espectro.rs, motor.rs, controle.rs, lib.rs}}`, `app/src/{telemetria.rs, ciclo_vida.rs, comandos/efeitos.rs, lib.rs}`, `web/src/{App.tsx, shared/hooks/useCanvasAnimado.ts, features/medidores/components/PainelMedidores.tsx, features/efeitos/{eq/CurvaEq.tsx, components/ControlesEq.tsx, api.ts}, bindings/index.ts}`, `docs/stack/{MOTOR.md, APP_TAURI.md, FRONTEND.md}`
 
 ### ⏳ Tópico 17 — Monitor de retorno e gravação A/B
 - **Status**: Pendente

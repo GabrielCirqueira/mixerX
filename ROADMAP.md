@@ -53,7 +53,7 @@
 - [x] **13. Presets: modelo, persistência e migração**
 - [x] **14. Ponte Tauri: comandos, eventos, canais e bindings**
 - [x] **15. Interface: tela principal e controles da cadeia**
-- [ ] **16. Interface: medidores, espectro e curva do EQ**
+- [x] **16. Interface: medidores, espectro e curva do EQ**
 - [ ] **17. Monitor de retorno e gravação A/B**
 - [ ] **18. Robustez: reconexão e troca de dispositivos**
 - [ ] **19. Integração com o Windows: bandeja, atalhos e auto-start**

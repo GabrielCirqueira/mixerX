@@ -48,6 +48,8 @@ pub fn especificacao() -> Especificacao<Wry> {
             motor::definir_bypass_geral,
             efeitos::ajustar_efeito,
             efeitos::efeitos_padrao,
+            efeitos::resposta_eq,
+            efeitos::frequencias_espectro,
             presets::listar_presets,
             presets::preset_atual,
             presets::aplicar_preset,
