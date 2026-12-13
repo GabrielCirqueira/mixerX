@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Passa-alta: corte de 20 a 300 Hz, inclinação de 12 ou 24 dB/oitava.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigPassaAlta {
@@ -25,6 +26,7 @@ impl Default for ConfigPassaAlta {
 }
 
 /// Notch da rede elétrica: 50 ou 60 Hz, com ou sem os 2 primeiros harmônicos.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigNotch {

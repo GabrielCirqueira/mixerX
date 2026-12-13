@@ -110,3 +110,23 @@ fn trocar_o_lookahead_do_gate_remonta_a_cadeia() {
         .definir_estado_efeito(posicao::LIMITER, motor::Estado::Ignorado)
         .is_err());
 }
+
+#[test]
+fn recriar_o_motor_mantem_parametros_e_volta_a_tocar_o_preset() {
+    let (mut antigo, mut controle) = novo();
+    let mut preset = Preset::novo("Reabrir");
+    preset.efeitos.ganho_saida.ganho_db = -6.0;
+    controle.aplicar_preset(&preset).unwrap();
+    let mut bloco = seno(300.0, 0.1, TAXA, BLOCO);
+    antigo.processar_bloco(&mut bloco);
+    drop(antigo);
+
+    let mut motor = controle.recriar_motor();
+    assert!((controle.parametros().ganho_saida().ler().valor() + 6.0).abs() < 1e-6);
+    controle.aplicar_preset(&preset).unwrap();
+    let mut sinal = seno(300.0, 0.1, TAXA, 9_600);
+    processar(&mut motor, &mut sinal);
+    let telemetria = controle.ler_telemetria();
+    assert!(telemetria.blocos_processados >= 20);
+    assert!((telemetria.latencia_cadeia_ms - 3.5).abs() < 1e-3);
+}

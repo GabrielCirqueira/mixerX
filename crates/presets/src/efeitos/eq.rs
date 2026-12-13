@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Forma de uma banda, no JSON em `snake_case`.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TipoBandaConfig {
@@ -21,6 +22,7 @@ pub enum TipoBandaConfig {
 }
 
 /// Uma banda do equalizador.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigBandaEq {
@@ -49,6 +51,7 @@ impl Default for ConfigBandaEq {
 }
 
 /// Equalizador: estado geral e as 6 bandas.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigEq {
@@ -82,6 +85,7 @@ impl Default for ConfigEq {
 }
 
 /// De-esser.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigDeEsser {

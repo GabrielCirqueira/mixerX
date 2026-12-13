@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Limiar, atenuação e tempos do noise gate.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigGate {

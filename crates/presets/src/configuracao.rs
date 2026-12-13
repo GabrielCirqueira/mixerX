@@ -8,6 +8,7 @@ use crate::preset::PresetId;
 pub const VERSAO_CONFIGURACAO: u32 = 1;
 
 /// Preferências da janela e da bandeja.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PreferenciasInterface {
@@ -30,6 +31,7 @@ impl Default for PreferenciasInterface {
 }
 
 /// Atalhos globais (texto no formato do Tauri, como `"Ctrl+Alt+M"`; tópico 19).
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Atalhos {
@@ -42,6 +44,7 @@ pub struct Atalhos {
 }
 
 /// O que o app lembra entre execuções (`configuracao.json`).
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfiguracaoApp {

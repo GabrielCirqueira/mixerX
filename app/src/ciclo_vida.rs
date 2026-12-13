@@ -1,0 +1,378 @@
+//! Ciclo de vida do áudio: escolher dispositivos, abrir os fluxos, aplicar o preset e parar.
+//!
+//! O [`ControleMotor`] vive aqui a vida toda do app (parâmetros e IA de ruído carregada);
+//! a cada abertura um motor novo é criado e entregue ao callback do microfone.
+
+use std::sync::Arc;
+
+use dispositivos::{
+    detectar_cabo_virtual, escolher_configuracao, listar_entradas, listar_saidas, ErroDispositivo,
+    FalhaFluxo, IdDispositivo, InfoDispositivo, Preferencia,
+};
+use dsp::{Amostras, TaxaAmostragem};
+use motor::{
+    criar_motor, criar_ponte, ConfigPonte, ControleMotor, EstatisticasPonte, ServicoInferencia,
+    TelemetriaAudio, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
+};
+use presets::Preset;
+use rtrb::{Consumer, RingBuffer};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use tracing::{info, warn};
+
+use crate::erro::ErroComando;
+use crate::fluxos::{GuardiaoFluxos, PedidoAbertura};
+
+const CAPACIDADE_FILA_FALHAS: usize = 64;
+
+/// Estado do motor visto pela interface.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "tipo", rename_all = "snake_case")]
+pub enum EstadoMotor {
+    /// Sem fluxos abertos.
+    Parado,
+    /// Abrindo dispositivos.
+    Iniciando,
+    /// Áudio passando pela cadeia.
+    Rodando,
+    /// Dispositivo sumiu; tentando reabrir.
+    Reconectando {
+        /// Tentativas feitas até agora.
+        tentativas: u32,
+    },
+    /// Não foi possível abrir o áudio.
+    Falhou {
+        /// Mensagem para o usuário.
+        motivo: String,
+    },
+}
+
+/// Direção de um dispositivo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Direcao {
+    /// Microfone.
+    Entrada,
+    /// Saída (VB-Cable).
+    Saida,
+}
+
+/// Dispositivo como a interface mostra.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Dispositivo {
+    /// Id estável (persistido na configuração).
+    pub id: String,
+    /// Nome amigável.
+    pub nome: String,
+    /// Padrão do Windows.
+    pub padrao: bool,
+    /// É o VB-Cable.
+    pub cabo_virtual: bool,
+}
+
+impl From<&InfoDispositivo> for Dispositivo {
+    fn from(info: &InfoDispositivo) -> Self {
+        Self {
+            id: info.id.as_str().to_owned(),
+            nome: info.nome.clone(),
+            padrao: info.padrao,
+            cabo_virtual: dispositivos::e_cabo_virtual(&info.nome),
+        }
+    }
+}
+
+/// Resumo do motor para o cabeçalho da interface.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusMotor {
+    /// Estado atual.
+    pub estado: EstadoMotor,
+    /// Microfone em uso.
+    pub entrada: Option<Dispositivo>,
+    /// Saída em uso.
+    pub saida: Option<Dispositivo>,
+    /// Bypass geral ligado.
+    pub bypass: bool,
+    /// IA de ruído carregada.
+    pub supressao_ruido_disponivel: bool,
+}
+
+/// Falha vinda do driver, já com a direção.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FalhaDispositivo {
+    /// Microfone ou saída.
+    pub direcao: Direcao,
+    /// O que aconteceu.
+    pub falha: FalhaFluxo,
+}
+
+/// Leitura periódica do áudio feita pela thread de telemetria.
+#[derive(Debug, Clone, Default)]
+pub struct Amostragem {
+    /// Telemetria do motor (se rodando).
+    pub telemetria: Option<TelemetriaAudio>,
+    /// Falhas do driver desde a última leitura.
+    pub falhas: Vec<FalhaDispositivo>,
+}
+
+/// Dono do motor e dos fluxos.
+#[derive(Debug)]
+pub struct ServicoAudio {
+    controle: ControleMotor,
+    fluxos: GuardiaoFluxos,
+    estado: EstadoMotor,
+    entrada: Option<InfoDispositivo>,
+    saida: Option<InfoDispositivo>,
+    falhas: Vec<(Direcao, Consumer<FalhaFluxo>)>,
+    ponte: Option<Arc<EstatisticasPonte>>,
+    bypass: bool,
+}
+
+impl ServicoAudio {
+    /// Cria o serviço parado, com a thread dos fluxos no ar.
+    ///
+    /// # Errors
+    ///
+    /// Se a thread dos fluxos não subir.
+    pub fn new() -> Result<Self, ErroComando> {
+        let (_sem_uso, controle) = criar_motor(TAXA_INTERNA, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
+        let fluxos = GuardiaoFluxos::iniciar()
+            .map_err(|_erro| ErroComando::interno("Não foi possível criar a thread de áudio."))?;
+        Ok(Self {
+            controle,
+            fluxos,
+            estado: EstadoMotor::Parado,
+            entrada: None,
+            saida: None,
+            falhas: Vec::new(),
+            ponte: None,
+            bypass: false,
+        })
+    }
+
+    /// Instala a IA de ruído carregada fora do lock e reaplica a cadeia se estiver rodando.
+    pub fn instalar_supressao_ruido(&mut self, servico: ServicoInferencia) {
+        self.controle.instalar_supressao_ruido(servico);
+    }
+
+    /// Abre os dispositivos (ou os padrões, se `None`/sumidos) e aplica o preset.
+    ///
+    /// # Errors
+    ///
+    /// Dispositivo ausente, VB-Cable ausente ou driver recusando; o estado vira `Falhou`.
+    pub fn iniciar(
+        &mut self,
+        entrada: Option<&str>,
+        saida: Option<&str>,
+        preset: &Preset,
+    ) -> Result<(), ErroComando> {
+        self.estado = EstadoMotor::Iniciando;
+        match self.abrir(entrada, saida, preset) {
+            Ok(()) => {
+                self.estado = EstadoMotor::Rodando;
+                info!(
+                    entrada = self.entrada.as_ref().map(|d| d.nome.as_str()),
+                    saida = self.saida.as_ref().map(|d| d.nome.as_str()),
+                    "audio.iniciado"
+                );
+                Ok(())
+            }
+            Err(erro) => {
+                let erro = ErroComando::from(erro);
+                self.estado = EstadoMotor::Falhou {
+                    motivo: erro.mensagem.clone(),
+                };
+                Err(erro)
+            }
+        }
+    }
+
+    fn abrir(
+        &mut self,
+        entrada: Option<&str>,
+        saida: Option<&str>,
+        preset: &Preset,
+    ) -> Result<(), ErroDispositivo> {
+        self.parar_fluxos();
+        let mic = escolher_entrada(entrada)?;
+        let cabo = escolher_saida(saida)?;
+        let config_mic = escolher_configuracao(&mic, Preferencia::ENTRADA)?;
+        let config_cabo = escolher_configuracao(&cabo, Preferencia::SAIDA)?;
+        let ponte = ConfigPonte::new(taxa(config_mic.taxa_hz), taxa(config_cabo.taxa_hz));
+        let (mut lado_entrada, mut lado_saida, estatisticas) = criar_ponte(ponte);
+        self.controle.vincular_ponte(Arc::clone(&estatisticas));
+        let mut motor = self.controle.recriar_motor();
+        if let Err(erro) = self.controle.aplicar_preset(preset) {
+            warn!(%erro, "audio.preset.nao_aplicado");
+        }
+        let (mut falhas_mic, leitor_mic) = RingBuffer::new(CAPACIDADE_FILA_FALHAS);
+        let (mut falhas_cabo, leitor_cabo) = RingBuffer::new(CAPACIDADE_FILA_FALHAS);
+        self.fluxos.abrir(PedidoAbertura {
+            entrada: mic.id.clone(),
+            config_entrada: config_mic,
+            ao_receber: Box::new(move |amostras| {
+                lado_entrada.receber(amostras, |bloco| motor.processar_bloco(bloco));
+            }),
+            falha_entrada: Box::new(move |falha| {
+                let _descartada = falhas_mic.push(falha);
+            }),
+            saida: cabo.id.clone(),
+            config_saida: config_cabo,
+            ao_pedir: Box::new(move |bloco| lado_saida.preencher(bloco)),
+            falha_saida: Box::new(move |falha| {
+                let _descartada = falhas_cabo.push(falha);
+            }),
+        })?;
+        self.falhas = vec![
+            (Direcao::Entrada, leitor_mic),
+            (Direcao::Saida, leitor_cabo),
+        ];
+        self.ponte = Some(estatisticas);
+        self.entrada = Some(mic);
+        self.saida = Some(cabo);
+        self.bypass = preset.bypass_geral;
+        Ok(())
+    }
+
+    /// Para o áudio e fecha os fluxos.
+    pub fn parar(&mut self) {
+        self.parar_fluxos();
+        self.estado = EstadoMotor::Parado;
+        info!("audio.parado");
+    }
+
+    fn parar_fluxos(&mut self) {
+        self.fluxos.fechar();
+        self.falhas.clear();
+        self.ponte = None;
+    }
+
+    /// Marca o motor como falho (ex.: o dispositivo sumiu) e fecha os fluxos.
+    pub fn marcar_falha(&mut self, motivo: String) {
+        self.parar_fluxos();
+        self.estado = EstadoMotor::Falhou { motivo };
+    }
+
+    /// Aplica um preset no áudio em tempo real (rampas, sem estalo).
+    ///
+    /// # Errors
+    ///
+    /// Fila de comandos cheia.
+    pub fn aplicar_preset(&mut self, preset: &Preset) -> Result<(), ErroComando> {
+        self.bypass = preset.bypass_geral;
+        if self.estado == EstadoMotor::Rodando {
+            self.controle.aplicar_preset(preset)?;
+        } else {
+            // Parado: só grava os parâmetros; a abertura aplica de novo.
+            let _sem_motor = self.controle.aplicar_preset(preset);
+        }
+        Ok(())
+    }
+
+    /// Estado atual.
+    #[must_use]
+    pub fn estado(&self) -> &EstadoMotor {
+        &self.estado
+    }
+
+    /// Ids dos dispositivos abertos por último.
+    #[must_use]
+    pub fn ids_em_uso(&self) -> (Option<IdDispositivo>, Option<IdDispositivo>) {
+        (
+            self.entrada.as_ref().map(|d| d.id.clone()),
+            self.saida.as_ref().map(|d| d.id.clone()),
+        )
+    }
+
+    /// Resumo para a interface.
+    #[must_use]
+    pub fn status(&self) -> StatusMotor {
+        StatusMotor {
+            estado: self.estado.clone(),
+            entrada: self.entrada.as_ref().map(Dispositivo::from),
+            saida: self.saida.as_ref().map(Dispositivo::from),
+            bypass: self.bypass,
+            supressao_ruido_disponivel: self.controle.supressao_ruido_disponivel(),
+        }
+    }
+
+    /// Lê telemetria e falhas e solta cadeias antigas (chamado ~30 vezes por segundo).
+    pub fn amostrar(&mut self) -> Amostragem {
+        self.controle.liberar_descarte();
+        let mut falhas = Vec::new();
+        for (direcao, leitor) in &mut self.falhas {
+            while let Ok(falha) = leitor.pop() {
+                falhas.push(FalhaDispositivo {
+                    direcao: *direcao,
+                    falha,
+                });
+            }
+        }
+        let telemetria =
+            (self.estado == EstadoMotor::Rodando).then(|| self.controle.ler_telemetria());
+        Amostragem { telemetria, falhas }
+    }
+
+    /// Controle do motor, para leituras (ex.: resposta do EQ).
+    #[must_use]
+    pub fn controle(&self) -> &ControleMotor {
+        &self.controle
+    }
+
+    /// Nome do dispositivo em uso na direção.
+    #[must_use]
+    pub fn nome(&self, direcao: Direcao) -> String {
+        let info = match direcao {
+            Direcao::Entrada => self.entrada.as_ref(),
+            Direcao::Saida => self.saida.as_ref(),
+        };
+        info.map_or_else(String::new, |d| d.nome.clone())
+    }
+}
+
+fn taxa(hz: u32) -> TaxaAmostragem {
+    TaxaAmostragem::try_from(hz).unwrap_or(TAXA_INTERNA)
+}
+
+/// O microfone pedido ou, se sumiu/não escolhido, o padrão do Windows.
+fn escolher_entrada(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> {
+    let entradas = listar_entradas()?;
+    let pedido = id.and_then(|id| entradas.iter().find(|d| d.id.as_str() == id));
+    pedido
+        .or_else(|| entradas.iter().find(|d| d.padrao))
+        .or_else(|| entradas.first())
+        .cloned()
+        .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
+            id: id.unwrap_or("microfone padrão").to_owned(),
+        })
+}
+
+/// A saída pedida ou, se não escolhida, o VB-Cable.
+fn escolher_saida(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> {
+    match id {
+        Some(id) => listar_saidas()?
+            .into_iter()
+            .find(|d| d.id.as_str() == id)
+            .map_or_else(detectar_cabo_virtual, Ok),
+        None => detectar_cabo_virtual(),
+    }
+}
+
+/// Microfones para a interface.
+///
+/// # Errors
+///
+/// Falha ao listar.
+pub fn listar_microfones() -> Result<Vec<Dispositivo>, ErroComando> {
+    Ok(listar_entradas()?.iter().map(Dispositivo::from).collect())
+}
+
+/// Saídas para a interface (o VB-Cable aparece marcado).
+///
+/// # Errors
+///
+/// Falha ao listar.
+pub fn listar_destinos() -> Result<Vec<Dispositivo>, ErroComando> {
+    Ok(listar_saidas()?.iter().map(Dispositivo::from).collect())
+}

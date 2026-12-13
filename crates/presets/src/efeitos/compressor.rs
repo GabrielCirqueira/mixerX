@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Curva, tempos e compensação do compressor.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigCompressor {
@@ -27,6 +28,7 @@ pub struct ConfigCompressor {
 }
 
 /// Como o compressor mede o nível.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeteccaoConfig {

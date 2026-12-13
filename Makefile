@@ -11,13 +11,16 @@ CORE_CRATES   := -p dsp -p motor -p presets -p dispositivos
 # `dsp` e `motor` ficam de fora: o `tract-linalg` (IA de ruído) monta assembly com o `ml64`
 # do MSVC, que só existe no Windows; lá eles compilam normalmente (e na CI do tópico 20).
 WIN_CRATES    := -p dispositivos -p presets
+# App Tauri: no Linux/WSL precisa das bibliotecas GTK/WebKit (ver docs/ops).
+APP_CRATES    := -p mixerx
+BINDINGS      := $(WEB_DIR)/src/bindings/index.ts
 
 .PHONY: help \
 	install install-web \
 	dev dev-web build build-web clean \
 	test test-all bench \
 	fmt fmt-check clippy lint-web fix check \
-	doc progresso push
+	doc progresso push bindings bindings-check
 
 help: ## Listar todos os comandos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -58,10 +61,10 @@ clean: ## Limpar artefatos de compilação do Cargo e do frontend
 
 test: ## Rodar testes dos crates de núcleo com cargo-nextest (fallback: cargo test) + doc-tests
 	@if cargo nextest --version >/dev/null 2>&1; then \
-		cargo nextest run $(CORE_CRATES); \
+		cargo nextest run $(CORE_CRATES) $(APP_CRATES); \
 	else \
 		echo "cargo-nextest não instalado; usando cargo test"; \
-		cargo test $(CORE_CRATES) --lib --tests; \
+		cargo test $(CORE_CRATES) $(APP_CRATES) --lib --tests; \
 	fi
 	cargo test $(CORE_CRATES) --doc
 
@@ -79,7 +82,7 @@ fmt-check: ## Verificar formatação do Rust sem alterar arquivos
 	cargo fmt --all -- --check
 
 clippy: ## Clippy sem warnings: núcleo com testes/benches (nativo) e código Windows no target Windows
-	cargo clippy $(CORE_CRATES) --all-targets -- -D warnings
+	cargo clippy $(CORE_CRATES) $(APP_CRATES) --all-targets -- -D warnings
 	cargo clippy $(WIN_CRATES) --target $(WIN_TARGET) -- -D warnings
 
 lint-web: ## Validar tipos TypeScript e lint/formatação Biome em web/
@@ -89,7 +92,13 @@ fix: ## Formatar e corrigir lints automaticamente (Rust + Frontend)
 	cargo fmt --all
 	npm --prefix $(WEB_DIR) run check:fix
 
-check: fmt-check clippy test lint-web ## Executar todas as validações (Rust + Frontend)
+bindings: ## Gerar os bindings TypeScript (comandos, eventos e tipos) a partir do Rust
+	cargo run -q -p mixerx --bin exportar_bindings
+
+bindings-check: bindings ## Falhar se os bindings versionados estiverem desatualizados
+	git diff --exit-code -- $(BINDINGS)
+
+check: fmt-check clippy test bindings-check lint-web ## Executar todas as validações (Rust + Frontend)
 
 # ══════════════════════════════════════════════════
 # DOCUMENTAÇÃO, ROADMAP E GIT

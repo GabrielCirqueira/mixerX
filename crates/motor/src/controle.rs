@@ -34,6 +34,31 @@ use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 /// O motor começa com uma cadeia vazia e sem bypass.
 #[must_use]
 pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, ControleMotor) {
+    let (motor, canais) = montar_motor(taxa, bloco_maximo);
+    let controle = ControleMotor {
+        comandos: canais.comandos,
+        descarte: canais.descarte,
+        telemetria: canais.telemetria,
+        taxa,
+        bloco_maximo,
+        obrigatorios: Vec::new(),
+        parametros: ParametrosAtomicos::default(),
+        ponte: None,
+        ia: None,
+        lookahead_da_cadeia: None,
+        estados_da_cadeia: None,
+    };
+    (motor, controle)
+}
+
+/// Pontas do controle ligadas a um [`Motor`].
+struct CanaisControle {
+    comandos: Producer<ComandoMotor>,
+    descarte: Consumer<CadeiaPreparada>,
+    telemetria: Output<TelemetriaAudio>,
+}
+
+fn montar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, CanaisControle) {
     let (produtor_comandos, consumidor_comandos) = RingBuffer::new(CAPACIDADE_FILA_COMANDOS);
     let (produtor_descarte, consumidor_descarte) = RingBuffer::new(CAPACIDADE_FILA_DESCARTE);
     let (entrada_telemetria, saida_telemetria) = criar_canal_telemetria();
@@ -46,19 +71,12 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         bypass: Bypass::Desligado,
         medidas: TelemetriaAudio::default(),
     };
-    let controle = ControleMotor {
+    let canais = CanaisControle {
         comandos: produtor_comandos,
         descarte: consumidor_descarte,
         telemetria: saida_telemetria,
-        taxa,
-        bloco_maximo,
-        obrigatorios: Vec::new(),
-        parametros: ParametrosAtomicos::default(),
-        ponte: None,
-        ia: None,
-        lookahead_da_cadeia: None,
     };
-    (motor, controle)
+    (motor, canais)
 }
 
 /// Monta cadeias, envia comandos, solta o descarte e lê a telemetria.
@@ -76,6 +94,8 @@ pub struct ControleMotor {
     /// Lookahead do gate da cadeia padrão em uso (bits do `f32`), ou `None` se a cadeia
     /// ativa não foi montada por [`ControleMotor::aplicar_preset`].
     lookahead_da_cadeia: Option<u32>,
+    /// Estados enviados por último a cada posição da cadeia padrão (para mandar só a diferença).
+    estados_da_cadeia: Option<[Estado; posicao::QUANTIDADE]>,
 }
 
 impl ControleMotor {
@@ -91,7 +111,25 @@ impl ControleMotor {
         self.enviar(ComandoMotor::SubstituirCadeia(preparada))?;
         self.obrigatorios = obrigatorios;
         self.lookahead_da_cadeia = None;
+        self.estados_da_cadeia = None;
         Ok(())
+    }
+
+    /// Cria um motor novo ligado a este controle, para reabrir os dispositivos.
+    ///
+    /// Os parâmetros, a IA de ruído e a ponte vinculada continuam; o motor antigo (solto
+    /// junto com os fluxos) deixa de receber comandos. O motor novo começa com a cadeia
+    /// vazia: aplique o preset (ou envie uma cadeia) em seguida.
+    #[must_use]
+    pub fn recriar_motor(&mut self) -> Motor {
+        let (motor, canais) = montar_motor(self.taxa, self.bloco_maximo);
+        self.comandos = canais.comandos;
+        self.descarte = canais.descarte;
+        self.telemetria = canais.telemetria;
+        self.obrigatorios = Vec::new();
+        self.lookahead_da_cadeia = None;
+        self.estados_da_cadeia = None;
+        motor
     }
 
     /// Aplica um preset inteiro durante o áudio, sem estalo.
@@ -108,13 +146,17 @@ impl ControleMotor {
         let estados = estados(&preset.efeitos);
         let lookahead = lookahead_gate(&preset.efeitos).valor().to_bits();
         if self.lookahead_da_cadeia == Some(lookahead) {
-            for (indice, estado) in estados.into_iter().enumerate() {
-                self.definir_estado_efeito(indice, estado)?;
+            let anteriores = self.estados_da_cadeia.unwrap_or(ESTADOS_PADRAO);
+            for (indice, (estado, anterior)) in estados.into_iter().zip(anteriores).enumerate() {
+                if estado != anterior {
+                    self.definir_estado_efeito(indice, estado)?;
+                }
             }
         } else {
             self.substituir_cadeia(self.cadeia_padrao_com(estados))?;
             self.lookahead_da_cadeia = Some(lookahead);
         }
+        self.estados_da_cadeia = Some(estados);
         self.definir_bypass_geral(if preset.bypass_geral {
             Bypass::Ligado
         } else {
@@ -135,6 +177,16 @@ impl ControleMotor {
             ))?);
         }
         Ok(())
+    }
+
+    /// Instala um serviço de IA carregado fora do controle (carregar demora: assim quem
+    /// guarda o controle atrás de um `Mutex` não o trava durante a carga). Envie uma cadeia
+    /// nova (ou aplique um preset) depois para conectá-lo.
+    pub fn instalar_supressao_ruido(&mut self, servico: ServicoInferencia) {
+        if self.ia.is_none() {
+            self.ia = Some(servico);
+            self.lookahead_da_cadeia = None;
+        }
     }
 
     /// Indica se a supressão de ruído por IA está carregada.
@@ -361,7 +413,15 @@ impl ControleMotor {
         if obrigatorio && estado == Estado::Ignorado {
             return Err(ErroMotor::EfeitoObrigatorio { indice });
         }
-        self.enviar(ComandoMotor::DefinirEstadoEfeito { indice, estado })
+        self.enviar(ComandoMotor::DefinirEstadoEfeito { indice, estado })?;
+        if let Some(lembrado) = self
+            .estados_da_cadeia
+            .as_mut()
+            .and_then(|estados| estados.get_mut(indice))
+        {
+            *lembrado = estado;
+        }
+        Ok(())
     }
 
     /// Zera o estado interno de todos os efeitos.

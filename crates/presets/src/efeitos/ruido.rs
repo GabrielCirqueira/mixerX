@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Força (0 a 100 dB) e pós-filtro da supressão de ruído.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigSupressaoRuido {

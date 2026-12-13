@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Ganho em dB (−24 a +36). Usado para o ganho de entrada e o de saída.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigGanho {

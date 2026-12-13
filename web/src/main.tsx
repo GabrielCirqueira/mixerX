@@ -1,16 +1,21 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './index.css'
 
-const elementoRaiz = document.getElementById('root')
+const clienteConsultas = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+})
 
-if (!elementoRaiz) {
-  throw new Error('Elemento #root não encontrado no index.html')
+const raiz = document.getElementById('root')
+
+if (raiz) {
+  createRoot(raiz).render(
+    <StrictMode>
+      <QueryClientProvider client={clienteConsultas}>
+        <App />
+      </QueryClientProvider>
+    </StrictMode>
+  )
 }
-
-createRoot(elementoRaiz).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)

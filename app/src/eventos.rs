@@ -1,0 +1,63 @@
+//! Eventos enviados à interface (nomes estáveis em `NOME`, tipados pelos bindings).
+
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use tauri_specta::Event;
+
+use crate::ciclo_vida::{Direcao, StatusMotor};
+use crate::sessao::PresetAtual;
+
+/// Um dispositivo em uso sumiu (o áudio parou).
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "dispositivo:desconectado")]
+pub struct DispositivoDesconectado {
+    /// Microfone ou saída.
+    pub direcao: Direcao,
+    /// Nome do dispositivo.
+    pub nome: String,
+}
+
+/// O dispositivo voltou e o áudio foi reaberto.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "dispositivo:reconectado")]
+pub struct DispositivoReconectado {
+    /// Microfone ou saída.
+    pub direcao: Direcao,
+    /// Nome do dispositivo.
+    pub nome: String,
+}
+
+/// O estado do motor mudou.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "motor:estado")]
+pub struct MotorEstado(pub StatusMotor);
+
+/// O preset ativo mudou (troca, renomeação ou cópia "editada" criada pelo salvamento).
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "preset:alterado")]
+pub struct PresetAlterado(pub PresetAtual);
+
+/// Tipo de alerta do motor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum TipoAlerta {
+    /// O processamento está perto do limite de tempo real.
+    SobrecargaCpu,
+    /// Um efeito gerou `NaN`/infinito e foi isolado.
+    NanRecorrente,
+    /// A saída ficou sem amostras.
+    Falhas,
+}
+
+/// Alerta do motor (aparece como aviso na interface).
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "motor:alerta")]
+pub struct MotorAlerta {
+    /// Tipo.
+    pub tipo: TipoAlerta,
+    /// Mensagem para o usuário.
+    pub mensagem: String,
+}

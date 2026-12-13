@@ -1,40 +1,83 @@
 # Stack — Aplicação Desktop Tauri 2 (`app`)
 
-Camada de borda que hospeda a janela WebView2, bandeja do sistema, atalhos globais, persistência leve de janela e a ponte IPC com o React.
+O `app/` é a raiz de composição: o único crate que conhece `motor`, `dispositivos`, `presets` e `dsp` juntos. Ele abre os dispositivos, guarda o estado, expõe comandos finos à interface e envia eventos e telemetria.
 
 ---
 
-## 1. Papel do `app/`
+## 1. Módulos
 
-O `app/` é o **Composition Root** do MixerX: o único crate que conhece `mic_motor`, `mic_dispositivos`, `mic_presets` e `mic_dsp` simultaneamente.
+| Módulo | Papel |
+| :--- | :--- |
+| `lib.rs` | Plugins, `especificacao()` (fonte dos bindings), `setup` e encerramento limpo |
+| `estado.rs` | `EstadoApp`: um `Mutex` por parte (`audio`, `presets`, `configuracao`, `canal`), operações usadas pelos comandos |
+| `ciclo_vida.rs` | `ServicoAudio`: escolhe dispositivos, cria a ponte, recria o motor, aplica o preset; `EstadoMotor` (`Parado`, `Iniciando`, `Rodando`, `Reconectando`, `Falhou`) |
+| `fluxos.rs` | Thread `mixerx-fluxos`, dona dos `cpal::Stream` (que não podem trocar de thread no Windows) |
+| `sessao.rs` | `SessaoPresets`: preset em edição, `AjusteEfeito`, salvamento automático |
+| `telemetria.rs` | Thread `mixerx-telemetria` (~30 Hz): pacote pelo canal, alertas, falhas de dispositivo, salvamento automático |
+| `eventos.rs` | Eventos tipados |
+| `erro.rs` | `ErroComando { codigo, mensagem }` |
+| `comandos/*.rs` | Comandos, lógica zero |
+| `bin/exportar_bindings.rs` | Gera `web/src/bindings/index.ts` (`make bindings`) |
 
-- Configura o `tracing-subscriber` uma única vez na inicialização.
-- Inicializa `EstadoApp` e registra no `.manage(...)` do Tauri.
-- Registra plugins oficiais: `tauri-plugin-global-shortcut`, `tauri-plugin-autostart` e `tauri-plugin-store`.
-- Expõe comandos finos em `app/src/comandos/{contexto}.rs` com `#[tauri::command]` e `#[specta::specta]`.
+**Ordem de travamento:** `presets` antes de `audio`; `configuracao` sozinha. Assim nunca há *deadlock* entre comandos e a thread de telemetria.
 
----
+## 2. Ciclo de vida
 
-## 2. Padrão de Comandos, Eventos e Canais
+1. `setup`: resolve `%APPDATA%\MixerX`, abre `configuracao.json` e o preset ativo, sobe a telemetria e devolve a janela na hora.
+2. Thread `mixerx-inicio`: carrega a IA de ruído **fora** do lock do áudio (`ServicoInferencia::iniciar` + `instalar_supressao_ruido`) e abre o microfone salvo (ou o padrão do Windows) e o VB-Cable, aplicando o preset salvo. Emite `motor:estado`.
+3. Trocar dispositivo: `ControleMotor::recriar_motor` cria um motor novo mantendo parâmetros e IA; os fluxos antigos são fechados antes.
+4. `RunEvent::Exit`: para a telemetria, grava o preset pendente e fecha os fluxos.
 
-| Canal IPC | Direção | Uso |
+## 3. Comandos
+
+Todos são `async` (rodam fora da thread principal) e devolvem `Result<T, ErroComando>`.
+
+| Arquivo | Comandos |
+| :--- | :--- |
+| `ambiente.rs` | `info_app` |
+| `dispositivos.rs` | `listar_entradas`, `listar_saidas`, `status_cabo_virtual`, `escolher_entrada(id)`, `escolher_saida(id)` |
+| `motor.rs` | `status_motor`, `iniciar_motor`, `parar_motor`, `definir_bypass_geral(bypass)` |
+| `efeitos.rs` | `ajustar_efeito(ajuste: AjusteEfeito)` — configuração completa de um efeito, inclusive `ativo` |
+| `presets.rs` | `listar_presets`, `preset_atual`, `aplicar_preset(id)`, `salvar_preset`, `salvar_preset_como(nome)`, `renomear_preset(id, nome)`, `duplicar_preset(id)`, `apagar_preset(id)`, `importar_preset`, `exportar_preset(id)` (diálogos nativos abertos pelo Rust: a interface nunca envia caminhos) |
+| `configuracoes.rs` | `ler_configuracao`, `salvar_configuracao(configuracao)` |
+| `telemetria.rs` | `abrir_canal_telemetria(canal)` |
+
+`AjusteEfeito` é um enum `{ efeito, config }` (`ganho_entrada`, `passa_alta`, `notch`, `supressao_ruido`, `gate`, `eq`, `de_esser`, `compressor`, `ganho_saida`, `limiter`). O estado grava no preset, aplica no motor (`aplicar_preset` manda só os estados que mudaram) e agenda o salvamento automático.
+
+## 4. Eventos
+
+| Nome | Carga | Quando |
 | :--- | :--- | :--- |
-| `#[tauri::command]` síncrono | React → Rust | Sliders contínuos (`AtomicF32`) e switches (`AtomicBool`) |
-| `#[tauri::command]` `async` | React → Rust | Listar dispositivos WASAPI, carregar/salvar/importar presets |
-| Eventos (`app.emit`) | Rust → React | `dispositivo:desconectado`, `dispositivo:reconectado`, `preset:trocado`, `atalho:mute` |
-| `tauri::ipc::Channel` | Rust → React (30–60 Hz) | Stream de telemetria (`pico_entrada_db`, `pico_saida_db`, `reducao_ganho_db`, espectro) |
+| `dispositivo:desconectado` | `{ direcao, nome }` | O driver avisou que o dispositivo sumiu |
+| `dispositivo:reconectado` | `{ direcao, nome }` | O dispositivo voltou (tópico 18) |
+| `motor:estado` | `StatusMotor` | Ao iniciar, parar, trocar dispositivo, bypass ou falha |
+| `preset:alterado` | `PresetAtual` | Troca, renomeação, apagar o ativo, cópia "(editado)" criada pelo salvamento |
+| `motor:alerta` | `{ tipo, mensagem }` | CPU acima de 90 % ou efeito isolado por `NaN` (no máximo a cada 10 s por tipo) |
 
----
+## 5. Canal de telemetria
 
-## 3. Tratamento de Erros na Fronteira (`ErroComando`)
+A interface abre **um** `Channel<PacoteTelemetria>` (`useCanalTelemetria`). A thread `mixerx-telemetria` lê o `triple_buffer` do motor a cada 33 ms, aplica a balística (`MedidorBalistico`: subida instantânea, queda de 20 dB/s, pico retido por 1,5 s) e envia:
 
-- Todos os comandos retornam `Result<T, ErroComando>`.
-- `impl From<Erro*> for ErroComando` faz `tracing::error!(erro = ?erro, ...)` **uma única vez** com toda a cadeia `#[source]` para diagnóstico técnico e entrega para a interface apenas `{ codigo, mensagem }` com frase limpa em português.
+`entrada { nivelDb, picoDb }`, `saida { … }`, `reducaoGateDb`, `reducaoCompressorDb`, `reducaoDeEsserDb`, `reducaoLimiterDb`, `vozAtiva`, `cargaCpu`, `cargaIa`, `latenciaTotalMs`, `underruns`.
 
----
+## 6. Erros
 
-## 4. Segurança e Capabilities
+`ErroComando { codigo, mensagem }`, com `From` para `ErroMotor`, `ErroDispositivo` e `ErroPreset`. Códigos: `motor`, `dispositivo`, `cabo_virtual_ausente`, `plataforma_nao_suportada`, `preset`, `preset_somente_leitura`, `preset_nao_encontrado`, `cancelado`, `interno`. Todo erro é registrado no log (`comando.falhou`) ao cruzar a fronteira.
 
-- **CSP restrita** em `app/tauri.conf.json`: `script-src 'self'` (sem `unsafe-inline` nem `unsafe-eval`), `object-src 'none'`, `frame-ancestors 'none'`.
-- **Capabilities mínimas** em `app/capabilities/`: libera apenas as permissões efetivamente utilizadas pela janela principal.
-- **Zero path traversal:** comandos de preset recebem um identificador validado ou usam diálogos nativos controlados pelo backend, nunca caminhos brutos arbitrários vindos do JavaScript.
+## 7. Bindings
+
+`make bindings` roda `exportar_bindings`, que usa `tauri-specta` (`=2.0.0-rc.30`, `specta =2.0.0-rc.29`). O arquivo `web/src/bindings/index.ts` é versionado; `make check` roda `bindings-check` e falha se ele estiver desatualizado. Os `u64` (datas em ms, contadores) saem como `number` (`dangerously_cast_bigints_to_number`: os valores ficam muito abaixo de 2^53). Tipos com `serde(default)` geram duas versões (`X_Serialize` para o que o Rust devolve e `X_Deserialize` para o que ele aceita); as features reexportam o nome curto.
+
+## 8. Permissões
+
+`capabilities/default.json` só tem `core:default` (eventos e canais). Comandos do app e diálogos rodam no Rust. Plugins: `single-instance` (abrir de novo só foca a janela), `dialog`, `global-shortcut` e `autostart` (tópico 19).
+
+## 9. Compilar no Linux/WSL
+
+O Tauri precisa das bibliotecas de sistema:
+
+```bash
+sudo apt install -y pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev
+```
+
+No Linux o áudio não abre (WASAPI só existe no Windows): o app sobe com o motor em `Falhou` e o resto funciona.

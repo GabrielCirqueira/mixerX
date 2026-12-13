@@ -16,6 +16,8 @@ use std::fs::{self, File};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
+
 use crate::configuracao::ConfiguracaoApp;
 use crate::erro::ErroPreset;
 use crate::fabrica::{e_de_fabrica, preset_de_fabrica, preset_padrao, presets_de_fabrica};
@@ -28,7 +30,9 @@ const PASTA_PRESETS: &str = "presets";
 const ARQUIVO_CONFIGURACAO: &str = "configuracao.json";
 
 /// De onde vem um preset da lista.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum OrigemPreset {
     /// Embutido no app, somente leitura.
     Fabrica,
@@ -37,7 +41,8 @@ pub enum OrigemPreset {
 }
 
 /// Item da lista de presets.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ResumoPreset {
     /// Id do preset.
     pub id: PresetId,

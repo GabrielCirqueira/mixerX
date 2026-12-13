@@ -22,6 +22,7 @@ pub const NOME_MAXIMO: usize = 60;
 
 /// Identificador estável de um preset (UUID). Também é o nome do arquivo, por isso só aceita
 /// UUIDs: nunca `..`, `/` ou `\`.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct PresetId(String);
@@ -71,6 +72,7 @@ impl Display for PresetId {
 }
 
 /// A configuração de cada efeito, na ordem da cadeia. Campos ausentes usam o padrão.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct EfeitosPreset {
@@ -97,6 +99,7 @@ pub struct EfeitosPreset {
 }
 
 /// Um preset salvo.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Preset {
     /// Versão do formato (ver [`crate::migracao`]).

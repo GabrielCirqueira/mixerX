@@ -51,7 +51,7 @@
 - [x] **11. Compressor**
 - [x] **12. Equalizador paramétrico e de-esser**
 - [x] **13. Presets: modelo, persistência e migração**
-- [ ] **14. Ponte Tauri: comandos, eventos, canais e bindings**
+- [x] **14. Ponte Tauri: comandos, eventos, canais e bindings**
 - [ ] **15. Interface: tela principal e controles da cadeia**
 - [ ] **16. Interface: medidores, espectro e curva do EQ**
 - [ ] **17. Monitor de retorno e gravação A/B**
