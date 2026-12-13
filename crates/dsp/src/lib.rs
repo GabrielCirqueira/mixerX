@@ -15,7 +15,9 @@ pub mod suavizacao;
 pub mod testes;
 pub mod unidades;
 
+pub use dinamica::detector::{DetectorNivel, Envelope, FiltroDetector, ModoDeteccao};
 pub use dinamica::ganho::Ganho;
+pub use dinamica::gate::{ConfiguracaoGate, Gate};
 pub use dinamica::limiter::Limiter;
 pub use erro::ErroDsp;
 pub use filtros::biquad::{Biquad, Coeficientes};

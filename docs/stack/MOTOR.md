@@ -154,3 +154,14 @@ SupressaoRuido → GanhoSaida → Limiter`. O `ControleMotor` é dono do `Servic
 `mixerx-ia`, iniciada por `iniciar_supressao_ruido`); cada `cadeia_padrao()` cria uma conexão nova
 (duas filas `rtrb` de quadros numerados) e a telemetria mescla `quadros_ia_processados`,
 `quadros_ia_atrasados` e `carga_ia`. Detalhes em [IA_RUIDO.md](IA_RUIDO.md).
+
+**Tópico 10: latência constante e troca sem estalo.**
+- Até aqui, um efeito ignorado deixava o áudio passar sem atraso. Ligar ou desligar um efeito com latência (gate, IA) fazia o áudio saltar no tempo, com estalo, e a latência informada mudava.
+- Agora cada estágio da `CadeiaPreparada` tem uma linha de compensação do tamanho da latência do efeito. O efeito **sempre processa**, com o estado quente; se estiver ignorado, em bypass geral ou em bypass forçado, a saída é a entrada atrasada.
+- A troca entre as duas saídas é um *crossfade* linear de um bloco.
+- Consequências:
+  - `latencia()` passa a ser a soma de **todos** os efeitos, constante;
+  - o bypass geral entrega o áudio cru com a mesma latência, o que serve bem para comparar A/B;
+  - um efeito em bypass forçado (NaN) não processa;
+  - o custo extra é de duas cópias de bloco por estágio.
+- A cadeia padrão ganhou o `Gate` entre a IA e o ganho de saída, e `voz_ativa` vem dele.

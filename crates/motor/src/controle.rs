@@ -14,6 +14,7 @@ use crate::comandos::{ComandoMotor, CAPACIDADE_FILA_COMANDOS};
 use crate::efeito::{Bypass, Efeito, Estado};
 use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
+use crate::efeitos::gate::EfeitoGate;
 use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::erro::ErroMotor;
@@ -105,7 +106,7 @@ impl ControleMotor {
     }
 
     /// Cadeia padrão ligada aos parâmetros deste controle:
-    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → GanhoSaida → Limiter`
+    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → GanhoSaida → Limiter`
     /// (o limiter sempre por último). O notch começa ignorado: só faz sentido com zumbido.
     /// Sem [`Self::iniciar_supressao_ruido`], a supressão deixa o áudio passar; com ela, cada
     /// chamada conecta a IA à cadeia nova.
@@ -132,6 +133,10 @@ impl ControleMotor {
                 Efeito::SupressaoRuido(EfeitoSupressaoRuido::new(
                     self.ia.as_ref().and_then(ServicoInferencia::conectar),
                 )),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::Gate(EfeitoGate::new(Arc::clone(self.parametros.gate()))),
                 Estado::Ativo,
             )
             .com(
@@ -194,6 +199,34 @@ impl ControleMotor {
     /// Liga ou desliga o pós-filtro da supressão de ruído.
     pub fn definir_pos_filtro_supressao(&self, pos_filtro: PosFiltro) {
         self.parametros.ruido().pos_filtro().definir(pos_filtro);
+    }
+
+    /// Limiar de abertura do gate (−80 a 0 dBFS).
+    pub fn definir_limiar_gate(&self, limiar: Decibeis) {
+        self.parametros.gate().limiar().definir(limiar);
+    }
+
+    /// Atenuação do gate fechado (−90 = silêncio, até −6 dB).
+    pub fn definir_atenuacao_gate(&self, atenuacao: Decibeis) {
+        self.parametros.gate().atenuacao().definir(atenuacao);
+    }
+
+    /// Tempos do gate: ataque (0,1–50 ms), hold (0–500 ms) e release (5–1000 ms).
+    pub fn definir_tempos_gate(
+        &self,
+        ataque: Milissegundos,
+        hold: Milissegundos,
+        release: Milissegundos,
+    ) {
+        let gate = self.parametros.gate();
+        gate.ataque().definir(ataque);
+        gate.hold().definir(hold);
+        gate.release().definir(release);
+    }
+
+    /// Lookahead do gate (0–3 ms). Muda a latência: vale na próxima cadeia montada.
+    pub fn definir_lookahead_gate(&self, lookahead: Milissegundos) {
+        self.parametros.gate().lookahead().definir(lookahead);
     }
 
     /// Teto do limiter (−12 a 0 dBFS).

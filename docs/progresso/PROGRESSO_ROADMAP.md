@@ -18,7 +18,7 @@
 | 7 | Ganho de entrada, ganho de saída e limiter | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 8 | Filtro passa-alta e notch anti-zumbido | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 9 | Supressão de ruído com DeepFilterNet | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 10 | Noise gate | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 10 | Noise gate | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 11 | Compressor | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 12 | Equalizador paramétrico e de-esser | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 13 | Presets: modelo, persistência e migração | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

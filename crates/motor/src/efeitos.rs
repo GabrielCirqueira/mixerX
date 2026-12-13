@@ -3,5 +3,6 @@
 
 pub mod filtros;
 pub mod ganho;
+pub mod gate;
 pub mod limiter;
 pub mod ruido;

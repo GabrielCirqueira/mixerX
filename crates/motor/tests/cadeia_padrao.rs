@@ -1,6 +1,9 @@
-//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → GanhoSaida → Limiter`.
+//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → GanhoSaida → Limiter`.
+//!
+//! O gate fica ignorado nos testes de ganho e filtros (DC e sinais de teste o fechariam) e
+//! tem testes próprios no fim do arquivo.
 
-use dsp::testes::seno;
+use dsp::testes::{ruido_branco, seno};
 use dsp::{
     pico, rms, Amostras, Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos,
     RedeEletrica, TaxaAmostragem,
@@ -8,10 +11,12 @@ use dsp::{
 use motor::{criar_motor, Bypass, ControleMotor, ErroMotor, Estado, Motor};
 
 const BLOCO: usize = 480;
-const LATENCIA_LIMITER: usize = 72;
+/// Lookahead do gate (96) + do limiter (72): constante, mesmo com o gate ignorado.
+const LATENCIA_CADEIA: usize = 96 + 72;
 const INDICE_PASSA_ALTA: usize = 1;
 const INDICE_NOTCH: usize = 2;
-const INDICE_LIMITER: usize = 5;
+const INDICE_GATE: usize = 4;
+const INDICE_LIMITER: usize = 6;
 
 #[allow(
     clippy::unwrap_used,
@@ -21,6 +26,9 @@ fn motor_padrao() -> (Motor, ControleMotor) {
     let (motor, mut controle) = criar_motor(TaxaAmostragem::HZ_48000, Amostras::new(BLOCO));
     controle
         .substituir_cadeia(controle.cadeia_padrao())
+        .unwrap();
+    controle
+        .definir_estado_efeito(INDICE_GATE, Estado::Ignorado)
         .unwrap();
     (motor, controle)
 }
@@ -50,7 +58,7 @@ fn seno_a_menos_20_com_mais_6_de_entrada_sai_a_menos_14_sem_o_limiter_atuar() {
     assert!((nivel + 14.0).abs() < 0.1, "{nivel}");
     let telemetria = controle.ler_telemetria();
     assert!(telemetria.reducao.limiter_db.abs() < 1e-6);
-    assert!((telemetria.latencia_cadeia_ms - 1.5).abs() < 1e-3);
+    assert!((telemetria.latencia_cadeia_ms - 3.5).abs() < 1e-3);
 }
 
 #[test]
@@ -111,7 +119,7 @@ fn mudar_o_ganho_no_meio_nao_estala() {
     processar(&mut motor, &mut sinal[..4_800]);
     controle.definir_ganho_entrada(Decibeis::try_from(18.0).unwrap());
     processar(&mut motor, &mut sinal[4_800..]);
-    let maior_passo = sinal[LATENCIA_LIMITER..]
+    let maior_passo = sinal[LATENCIA_CADEIA..]
         .windows(2)
         .map(|par| (par[1] - par[0]).abs())
         .fold(0.0_f32, f32::max);
@@ -174,4 +182,69 @@ fn notch_comeca_ignorado_e_tira_o_zumbido_quando_ligado() {
     controle.definir_harmonicos_notch(Harmonicos::Desligados);
     assert!(ganho_em_regime(&mut motor, 50.0) < -30.0);
     assert!(ganho_em_regime(&mut motor, 150.0) > -1.0);
+}
+
+#[test]
+fn gate_silencia_o_ruido_e_deixa_a_voz_passar() {
+    let (mut motor, mut controle) = motor_padrao();
+    controle
+        .definir_estado_efeito(INDICE_GATE, Estado::Ativo)
+        .unwrap();
+    controle.definir_atenuacao_gate(Decibeis::try_from(-90.0).unwrap());
+    // 0,5 s de chiado a −60 dB e 0,5 s de "voz" a −20 dB.
+    let chiado = ruido_branco(3, 0.001, 24_000);
+    let voz = seno(300.0, 0.1, TaxaAmostragem::HZ_48000, 24_000);
+    let mut sinal: Vec<f32> = chiado.into_iter().chain(voz).collect();
+    processar(&mut motor, &mut sinal[..24_000]);
+    assert!(pico(&sinal[12_000..24_000]) < 1e-6, "chiado passou");
+    assert!(!controle.ler_telemetria().voz_ativa);
+    assert!(controle.ler_telemetria().reducao.gate_db < -80.0);
+
+    processar(&mut motor, &mut sinal[24_000..]);
+    let nivel = db(pico(&sinal[36_000..]));
+    assert!((nivel + 20.0).abs() < 0.2, "{nivel}");
+    let telemetria = controle.ler_telemetria();
+    assert!(telemetria.voz_ativa);
+    assert!(telemetria.reducao.gate_db > -0.1);
+    // Lookahead de 2 ms do gate + 1,5 ms do limiter.
+    assert!((telemetria.latencia_cadeia_ms - 3.5).abs() < 1e-3);
+}
+
+#[test]
+fn limiar_do_gate_muda_sem_recriar_a_cadeia() {
+    let (mut motor, mut controle) = motor_padrao();
+    controle
+        .definir_estado_efeito(INDICE_GATE, Estado::Ativo)
+        .unwrap();
+    // Seno a −50 dBFS de pico: abaixo do limiar padrão (−45 dB).
+    let mut sinal = seno(300.0, 0.003, TaxaAmostragem::HZ_48000, 48_000);
+    processar(&mut motor, &mut sinal[..24_000]);
+    assert!(!controle.ler_telemetria().voz_ativa);
+    controle.definir_limiar_gate(Decibeis::try_from(-60.0).unwrap());
+    processar(&mut motor, &mut sinal[24_000..]);
+    assert!(controle.ler_telemetria().voz_ativa);
+}
+
+#[test]
+fn ligar_e_desligar_o_gate_nao_estala_nem_salta_no_tempo() {
+    let (mut motor, mut controle) = motor_padrao();
+    let mut sinal = seno(300.0, 0.1, TaxaAmostragem::HZ_48000, 48_000);
+    let derivada = |trecho: &[f32]| {
+        trecho
+            .windows(2)
+            .map(|par| (par[1] - par[0]).abs())
+            .fold(0.0_f32, f32::max)
+    };
+    let limite = derivada(&sinal) * 1.05;
+    for (indice, trecho) in sinal.chunks_mut(4_800).enumerate() {
+        let estado = if indice % 2 == 0 {
+            Estado::Ativo
+        } else {
+            Estado::Ignorado
+        };
+        controle.definir_estado_efeito(INDICE_GATE, estado).unwrap();
+        processar(&mut motor, trecho);
+    }
+    let maior = derivada(&sinal[LATENCIA_CADEIA..]);
+    assert!(maior <= limite, "{maior} > {limite}");
 }

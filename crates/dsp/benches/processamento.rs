@@ -10,9 +10,9 @@ use std::hint::black_box;
 use criterion::{criterion_group, criterion_main, Criterion};
 use dsp::testes::{ruido_branco, voz_sintetica, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
 use dsp::{
-    Amostras, Decibeis, ForcaSupressao, Ganho, Harmonicos, Hertz, Inclinacao, Limiter,
-    Milissegundos, ModeloRuido, Notch, PassaAlta, PosFiltro, Processador, RedeEletrica,
-    TaxaAmostragem, QUADRO_MODELO_AMOSTRAS,
+    Amostras, ConfiguracaoGate, Decibeis, ForcaSupressao, Ganho, Gate, Harmonicos, Hertz,
+    Inclinacao, Limiter, Milissegundos, ModeloRuido, Notch, PassaAlta, PosFiltro, Processador,
+    RedeEletrica, TaxaAmostragem, QUADRO_MODELO_AMOSTRAS,
 };
 
 fn bloco_ganho_unitario(criterio: &mut Criterion) {
@@ -72,6 +72,23 @@ fn bloco_filtros(criterio: &mut Criterion) {
     });
 }
 
+/// Noise gate com lookahead de 2 ms e sidechain passa-alta.
+fn bloco_gate(criterio: &mut Criterion) {
+    let mut gate = Gate::new(ConfiguracaoGate::default());
+    gate.preparar(
+        TaxaAmostragem::HZ_48000,
+        Amostras::new(BLOCO_PADRAO_AMOSTRAS),
+    );
+    let entrada = ruido_branco(9, 0.1, BLOCO_PADRAO_AMOSTRAS);
+    let mut bloco = entrada.clone();
+    criterio.bench_function("gate_bloco_480_amostras", |medicao| {
+        medicao.iter(|| {
+            bloco.copy_from_slice(&entrada);
+            gate.processar(black_box(&mut bloco));
+        });
+    });
+}
+
 /// Inferência do DeepFilterNet3 num quadro de 10 ms (roda na thread de IA, não no callback).
 fn quadro_supressao_ruido(criterio: &mut Criterion) {
     let Ok(mut modelo) = ModeloRuido::carregar(ForcaSupressao::PADRAO, PosFiltro::Desligado) else {
@@ -98,6 +115,7 @@ fn quadro_supressao_ruido(criterio: &mut Criterion) {
 
 criterion_group!(
     processamento,
+    bloco_gate,
     quadro_supressao_ruido,
     bloco_ganho_unitario,
     bloco_ganho_e_limiter,

@@ -12,6 +12,7 @@ use dsp::{Amostras, TaxaAmostragem};
 
 use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
+use crate::efeitos::gate::EfeitoGate;
 use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::telemetria::ReducaoGanho;
@@ -44,6 +45,8 @@ pub enum Efeito {
     Notch(EfeitoNotch),
     /// Supressão de ruído por IA (DeepFilterNet3 numa thread dedicada).
     SupressaoRuido(EfeitoSupressaoRuido),
+    /// Noise gate: silencia entre as falas.
+    Gate(EfeitoGate),
     /// Ganho antes do limiter.
     GanhoSaida(EfeitoGanho),
     /// Limiter de segurança, sempre o último.
@@ -68,6 +71,7 @@ impl Debug for Efeito {
                 formatador.debug_tuple("PassaAlta").field(efeito).finish()
             }
             Self::Notch(ref efeito) => formatador.debug_tuple("Notch").field(efeito).finish(),
+            Self::Gate(ref efeito) => formatador.debug_tuple("Gate").field(efeito).finish(),
             Self::SupressaoRuido(ref efeito) => formatador
                 .debug_tuple("SupressaoRuido")
                 .field(efeito)
@@ -89,6 +93,7 @@ impl Efeito {
             Self::PassaAlta(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
             Self::Notch(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
             Self::SupressaoRuido(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
+            Self::Gate(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
             #[cfg(feature = "testes")]
             Self::Teste(ref mut processador) => processador.preparar(taxa, bloco_maximo),
         }
@@ -104,6 +109,7 @@ impl Efeito {
             Self::PassaAlta(ref mut efeito) => efeito.processar(bloco),
             Self::Notch(ref mut efeito) => efeito.processar(bloco),
             Self::SupressaoRuido(ref mut efeito) => efeito.processar(bloco),
+            Self::Gate(ref mut efeito) => efeito.processar(bloco),
             #[cfg(feature = "testes")]
             Self::Teste(ref mut processador) => processador.processar(bloco),
         }
@@ -119,6 +125,7 @@ impl Efeito {
             Self::PassaAlta(ref mut efeito) => efeito.resetar(),
             Self::Notch(ref mut efeito) => efeito.resetar(),
             Self::SupressaoRuido(ref mut efeito) => efeito.resetar(),
+            Self::Gate(ref mut efeito) => efeito.resetar(),
             #[cfg(feature = "testes")]
             Self::Teste(ref mut processador) => processador.resetar(),
         }
@@ -133,6 +140,7 @@ impl Efeito {
             }
             Self::Limiter(ref efeito) => efeito.latencia(),
             Self::SupressaoRuido(ref efeito) => efeito.latencia(),
+            Self::Gate(ref efeito) => efeito.latencia(),
             #[cfg(feature = "testes")]
             Self::Teste(ref processador) => processador.latencia(),
         }
@@ -142,6 +150,7 @@ impl Efeito {
     pub fn registrar_reducao(&self, reducao: &mut ReducaoGanho) {
         match *self {
             Self::Limiter(ref efeito) => reducao.limiter_db = efeito.reducao_db(),
+            Self::Gate(ref efeito) => reducao.gate_db = efeito.reducao_db(),
             Self::GanhoEntrada(_)
             | Self::GanhoSaida(_)
             | Self::PassaAlta(_)
@@ -156,6 +165,7 @@ impl Efeito {
     #[must_use]
     pub fn voz_ativa(&self) -> Option<bool> {
         match *self {
+            Self::Gate(ref efeito) => Some(efeito.aberto()),
             Self::GanhoEntrada(_)
             | Self::GanhoSaida(_)
             | Self::Limiter(_)
@@ -176,7 +186,8 @@ impl Efeito {
             | Self::GanhoSaida(_)
             | Self::PassaAlta(_)
             | Self::Notch(_)
-            | Self::SupressaoRuido(_) => false,
+            | Self::SupressaoRuido(_)
+            | Self::Gate(_) => false,
             #[cfg(feature = "testes")]
             Self::Teste(_) => false,
         }

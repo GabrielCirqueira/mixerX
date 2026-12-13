@@ -8,6 +8,7 @@ use thiserror::Error;
 
 pub use efeitos::filtros::{ConfigNotch, ConfigPassaAlta};
 pub use efeitos::ganho::ConfigGanho;
+pub use efeitos::gate::ConfigGate;
 pub use efeitos::limiter::ConfigLimiter;
 pub use efeitos::ruido::ConfigSupressaoRuido;
 

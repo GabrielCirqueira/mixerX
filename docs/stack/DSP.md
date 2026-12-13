@@ -82,3 +82,16 @@ A cada bloco: `definir_alvo(alvo)` (lido do atômico); dentro do bloco, `proximo
 - `biquad.rs`: `Coeficientes::{passa_alta, notch, sino}` (Audio EQ Cookbook, calculados em `f64` e guardados em `f32`), `resposta_db(f, taxa)` para curvas; `Biquad` em *Transposed Direct Form II*, com `definir()` que troca coeficientes sem zerar o estado e `higienizar()` que zera denormais e não finitos uma vez por bloco. Implementação própria (o crate `biquad` não oferece troca de coeficientes com estado nem resposta em frequência).
 - Frequências são `ParametroSuavizado` exponenciais; enquanto a rampa dura, os coeficientes são recalculados a cada `SUBBLOCO_COEFICIENTES` (32) amostras, nunca por amostra.
 - `PassaAlta` (Butterworth 12/24 dB) e `Notch` (rede 50/60 Hz + harmônicos, largura fixa de 4 Hz). Detalhes em [FILTROS.md](../funcionalidades/FILTROS.md).
+
+## Dinâmica: detector e gate (`dinamica/`, Tópico 10)
+
+- **`detector.rs`** é comum a gate e compressor:
+  - `Envelope` é um seguidor de um polo com ataque e release separados (constante de tempo de 63 %);
+  - `DetectorNivel` mede `Pico` ou `Rms` e tem filtro *sidechain* opcional (`FiltroDetector::PassaAlta`, 100 Hz, Butterworth), aplicado só ao sinal medido.
+- **`gate.rs`:**
+  - detector de pico com *sidechain*;
+  - histerese fixa de 6 dB e hold contado em amostras;
+  - ganho com envelope exponencial (ataque ao abrir, release ao fechar);
+  - linha de atraso de *lookahead* alocada em `preparar`;
+  - `reducao_db()` dá a maior atenuação do bloco, `aberto()` alimenta `voz_ativa`;
+  - com atenuação ≤ −90 dB, o ganho fechado é 0 exato.

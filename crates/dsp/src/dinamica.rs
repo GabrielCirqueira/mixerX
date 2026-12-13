@@ -1,4 +1,6 @@
 //! Processadores de dinâmica (ganho, limiter, noise gate e compressor).
 
+pub mod detector;
 pub mod ganho;
+pub mod gate;
 pub mod limiter;

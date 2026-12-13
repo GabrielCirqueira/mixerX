@@ -86,7 +86,12 @@ fn cadeia_aplica_os_efeitos_na_ordem_e_respeita_estado() {
     motor.processar_bloco(&mut bloco);
     assert!(bloco.iter().all(|&amostra| (amostra - 0.1).abs() < 1e-6));
 
+    // Ligar o efeito é um crossfade de um bloco: 0,1 sobe em rampa até 0,3.
     controle.definir_estado_efeito(1, Estado::Ativo).unwrap();
+    let mut bloco = vec![0.1_f32; BLOCO];
+    motor.processar_bloco(&mut bloco);
+    assert!(bloco.windows(2).all(|par| par[1] >= par[0]));
+    assert!((bloco[BLOCO - 1] - 0.3).abs() < 1e-6);
     let mut bloco = vec![0.1_f32; BLOCO];
     motor.processar_bloco(&mut bloco);
     assert!(bloco.iter().all(|&amostra| (amostra - 0.3).abs() < 1e-6));
@@ -106,13 +111,23 @@ fn bypass_geral_passa_o_audio_cru() {
     controle
         .substituir_cadeia(CadeiaMontada::new().com(efeito(Multiplicar(4.0)), Estado::Ativo))
         .unwrap();
-    controle.definir_bypass_geral(Bypass::Ligado).unwrap();
     let mut bloco = vec![0.2_f32; BLOCO];
     motor.processar_bloco(&mut bloco);
+    assert!(bloco.iter().all(|&amostra| (amostra - 0.8).abs() < 1e-6));
+
+    // A troca é um crossfade de um bloco; no bloco seguinte, o áudio já é o cru.
+    controle.definir_bypass_geral(Bypass::Ligado).unwrap();
+    for _ in 0..2 {
+        bloco.fill(0.2);
+        motor.processar_bloco(&mut bloco);
+    }
     assert!(bloco.iter().all(|&amostra| (amostra - 0.2).abs() < 1e-6));
 
     controle.definir_bypass_geral(Bypass::Desligado).unwrap();
-    motor.processar_bloco(&mut bloco);
+    for _ in 0..2 {
+        bloco.fill(0.2);
+        motor.processar_bloco(&mut bloco);
+    }
     assert!(bloco.iter().all(|&amostra| (amostra - 0.8).abs() < 1e-6));
 }
 

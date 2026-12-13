@@ -15,8 +15,9 @@ const TAXA: TaxaAmostragem = TaxaAmostragem::HZ_48000;
 const INDICE_PASSA_ALTA: usize = 1;
 /// 30 ms do modelo + 10 ms da troca com a thread.
 const LATENCIA_IA: usize = 1_920;
-/// Latência da cadeia com a IA e o limiter (1,5 ms).
-const LATENCIA_CADEIA: usize = LATENCIA_IA + 72;
+const INDICE_GATE: usize = 4;
+/// Latência da cadeia: IA + gate (2 ms, mesmo ignorado) + limiter (1,5 ms).
+const LATENCIA_CADEIA: usize = LATENCIA_IA + 96 + 72;
 
 #[allow(
     clippy::unwrap_used,
@@ -28,9 +29,12 @@ fn motor_com_ia() -> (Motor, ControleMotor) {
     controle
         .substituir_cadeia(controle.cadeia_padrao())
         .unwrap();
-    // Só a IA e o limiter: o passa-alta mudaria a voz de referência.
+    // Só a IA e o limiter: o passa-alta mudaria a voz de referência e o gate fecharia nas pausas.
     controle
         .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
+        .unwrap();
+    controle
+        .definir_estado_efeito(INDICE_GATE, Estado::Ignorado)
         .unwrap();
     (motor, controle)
 }
@@ -116,7 +120,7 @@ fn ruido_cai_mais_de_20_db_e_a_voz_perde_menos_de_3_db() {
         "em tempo real nada atrasa"
     );
     assert!(
-        (telemetria.latencia_cadeia_ms - 41.5).abs() < 0.01,
+        (telemetria.latencia_cadeia_ms - 43.5).abs() < 0.01,
         "{}",
         telemetria.latencia_cadeia_ms
     );
@@ -172,7 +176,8 @@ fn sem_iniciar_a_ia_o_efeito_deixa_passar_sem_latencia() {
     assert!(!controle.supressao_ruido_disponivel());
     let mut bloco = vec![0.1_f32; BLOCO];
     motor.processar_bloco(&mut bloco);
-    assert!((controle.ler_telemetria().latencia_cadeia_ms - 1.5).abs() < 0.01);
+    // Só o lookahead do gate (2 ms) e o do limiter (1,5 ms): a IA não soma nada.
+    assert!((controle.ler_telemetria().latencia_cadeia_ms - 3.5).abs() < 0.01);
 }
 
 #[test]

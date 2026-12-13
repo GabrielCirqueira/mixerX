@@ -47,7 +47,7 @@
 - [x] **7. Ganho de entrada, ganho de saída e limiter**
 - [x] **8. Filtro passa-alta e notch anti-zumbido**
 - [x] **9. Supressão de ruído com DeepFilterNet**
-- [ ] **10. Noise gate**
+- [x] **10. Noise gate**
 - [ ] **11. Compressor**
 - [ ] **12. Equalizador paramétrico e de-esser**
 - [ ] **13. Presets: modelo, persistência e migração**

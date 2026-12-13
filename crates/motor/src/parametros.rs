@@ -17,8 +17,8 @@ use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
 use dsp::filtros::passa_alta::FREQUENCIA_PADRAO_HZ;
 use dsp::{
-    Decibeis, ForcaSupressao, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos, PosFiltro,
-    RedeEletrica,
+    ConfiguracaoGate, Decibeis, ForcaSupressao, GanhoLinear, Harmonicos, Hertz, Inclinacao,
+    Milissegundos, PosFiltro, RedeEletrica,
 };
 
 /// Unidade que pode morar num `AtomicF32`.
@@ -251,6 +251,82 @@ impl ParametrosLimiter {
     }
 }
 
+/// Limiar, atenuação e tempos do noise gate.
+#[derive(Debug)]
+pub struct ParametrosGate {
+    limiar: ParametroAtomico<Decibeis>,
+    atenuacao: ParametroAtomico<Decibeis>,
+    ataque: ParametroAtomico<Milissegundos>,
+    hold: ParametroAtomico<Milissegundos>,
+    release: ParametroAtomico<Milissegundos>,
+    lookahead: ParametroAtomico<Milissegundos>,
+}
+
+impl Default for ParametrosGate {
+    fn default() -> Self {
+        let padrao = ConfiguracaoGate::default();
+        Self {
+            limiar: ParametroAtomico::new(padrao.limiar),
+            atenuacao: ParametroAtomico::new(padrao.atenuacao),
+            ataque: ParametroAtomico::new(padrao.ataque),
+            hold: ParametroAtomico::new(padrao.hold),
+            release: ParametroAtomico::new(padrao.release),
+            lookahead: ParametroAtomico::new(padrao.lookahead),
+        }
+    }
+}
+
+impl ParametrosGate {
+    /// Nível de abertura (dBFS).
+    #[must_use]
+    pub fn limiar(&self) -> &ParametroAtomico<Decibeis> {
+        &self.limiar
+    }
+
+    /// Ganho com o gate fechado (−90 = silêncio).
+    #[must_use]
+    pub fn atenuacao(&self) -> &ParametroAtomico<Decibeis> {
+        &self.atenuacao
+    }
+
+    /// Tempo para abrir.
+    #[must_use]
+    pub fn ataque(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.ataque
+    }
+
+    /// Tempo aberto depois que a voz cai.
+    #[must_use]
+    pub fn hold(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.hold
+    }
+
+    /// Tempo para fechar.
+    #[must_use]
+    pub fn release(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.release
+    }
+
+    /// Antecipação (vale na próxima cadeia montada, pois muda a latência).
+    #[must_use]
+    pub fn lookahead(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.lookahead
+    }
+
+    /// Retrato de todos os valores (lido pelo áudio uma vez por bloco).
+    #[must_use]
+    pub fn configuracao(&self) -> ConfiguracaoGate {
+        ConfiguracaoGate {
+            limiar: self.limiar.ler(),
+            atenuacao: self.atenuacao.ler(),
+            ataque: self.ataque.ler(),
+            hold: self.hold.ler(),
+            release: self.release.ler(),
+            lookahead: self.lookahead.ler(),
+        }
+    }
+}
+
 /// Frequência de corte e inclinação do passa-alta.
 #[derive(Debug)]
 pub struct ParametrosPassaAlta {
@@ -351,6 +427,7 @@ pub struct ParametrosAtomicos {
     passa_alta: Arc<ParametrosPassaAlta>,
     notch: Arc<ParametrosNotch>,
     ruido: Arc<ParametrosRuido>,
+    gate: Arc<ParametrosGate>,
     limiter: Arc<ParametrosLimiter>,
 }
 
@@ -362,6 +439,7 @@ impl Default for ParametrosAtomicos {
             passa_alta: Arc::new(ParametrosPassaAlta::default()),
             notch: Arc::new(ParametrosNotch::default()),
             ruido: Arc::new(ParametrosRuido::default()),
+            gate: Arc::new(ParametrosGate::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
         }
     }
@@ -396,6 +474,12 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn ruido(&self) -> &Arc<ParametrosRuido> {
         &self.ruido
+    }
+
+    /// Limiar, atenuação e tempos do noise gate.
+    #[must_use]
+    pub fn gate(&self) -> &Arc<ParametrosGate> {
+        &self.gate
     }
 
     /// Teto e release do limiter.
