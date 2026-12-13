@@ -176,3 +176,8 @@ e a detecção (`ValorDiscreto`). A telemetria informa `reducao.compressor_db`.
 - `ParametrosEq` tem 6 `ParametrosBanda` (estado e tipo discretos; frequência, ganho e `FatorQ` atômicos), lidos uma vez por bloco. Uma banda só é recalculada quando muda.
 - O estado do equalizador fica numa `Box`, para não inchar o enum `Efeito`.
 - No controle: `definir_banda_eq` (`ErroMotor::BandaInexistente`), `resposta_eq` e `definir_de_esser`.
+
+**Tópico 13: presets no motor (`montagem.rs`).**
+- `posicao::*` fixa o índice de cada efeito na cadeia padrão. `cadeia_padrao_com(estados)` monta a cadeia com o estado de cada posição.
+- `escrever_parametros` converte o `EfeitosPreset` em unidades do `dsp`, saturando os valores.
+- `ControleMotor::aplicar_preset` grava os parâmetros e manda `DefinirEstadoEfeito` para cada posição. A cadeia só é remontada se ainda não for a padrão ou se o lookahead do gate mudou (`lookahead_da_cadeia`). Assim a troca de preset usa as rampas e os *crossfades* já existentes, sem cadeia fria.

@@ -1,11 +1,19 @@
-//! Modelos serializáveis de configuração e presets do `MixerX`.
+//! Presets do `MixerX`: modelo, presets de fábrica, migração, disco e salvamento automático.
+//!
+//! O crate não conhece o Tauri: o app resolve a pasta de dados e a passa a [`Armazenamento`].
 
+pub mod armazenamento;
+pub mod automatico;
+pub mod configuracao;
 pub mod efeitos;
+pub mod erro;
+pub mod fabrica;
+pub mod migracao;
+pub mod preset;
 
-use serde::{Deserialize, Serialize};
-use serde_json::Error as ErroJson;
-use thiserror::Error;
-
+pub use armazenamento::{Armazenamento, OrigemPreset, ResumoPreset, EXTENSAO_EXPORTACAO};
+pub use automatico::{SalvamentoAutomatico, ATRASO_PADRAO};
+pub use configuracao::{Atalhos, ConfiguracaoApp, PreferenciasInterface};
 pub use efeitos::compressor::{ConfigCompressor, DeteccaoConfig};
 pub use efeitos::eq::{ConfigBandaEq, ConfigDeEsser, ConfigEq, TipoBandaConfig};
 pub use efeitos::filtros::{ConfigNotch, ConfigPassaAlta};
@@ -13,35 +21,7 @@ pub use efeitos::ganho::ConfigGanho;
 pub use efeitos::gate::ConfigGate;
 pub use efeitos::limiter::ConfigLimiter;
 pub use efeitos::ruido::ConfigSupressaoRuido;
-
-/// Versão atual do schema JSON dos arquivos de preset.
-pub const VERSAO_SCHEMA_ATUAL: u32 = 1;
-
-/// Falhas de leitura, escrita ou migração de presets.
-#[derive(Debug, Error)]
-pub enum ErroPreset {
-    /// O conteúdo JSON não pôde ser serializado ou desserializado.
-    #[error("Não foi possível processar o JSON do preset.")]
-    Serializacao(#[from] ErroJson),
-}
-
-/// Estrutura base de um preset salvo (DTO puro, separado do estado interno de DSP).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct Preset {
-    /// Versão do formato do preset para migração incremental.
-    pub versao: u32,
-    /// Nome legível exibido para o usuário.
-    pub nome: String,
-    /// Estado inicial do bypass global ao carregar o preset.
-    pub bypass_geral: bool,
-}
-
-impl Default for Preset {
-    fn default() -> Self {
-        Self {
-            versao: VERSAO_SCHEMA_ATUAL,
-            nome: String::from("Padrão"),
-            bypass_geral: false,
-        }
-    }
-}
+pub use erro::ErroPreset;
+pub use fabrica::{preset_padrao, presets_de_fabrica, ID_PADRAO};
+pub use migracao::ler_preset;
+pub use preset::{EfeitosPreset, Preset, PresetId, NOME_MAXIMO, VERSAO_SCHEMA_ATUAL};

@@ -8,6 +8,7 @@ pub mod efeito;
 pub mod efeitos;
 mod erro;
 pub mod inferencia;
+pub mod montagem;
 pub mod motor;
 pub mod parametros;
 pub mod ponte;
@@ -28,6 +29,7 @@ pub use efeitos::limiter::EfeitoLimiter;
 pub use efeitos::ruido::EfeitoSupressaoRuido;
 pub use erro::ErroMotor;
 pub use inferencia::{EstatisticasIa, RetratoIa, ServicoInferencia};
+pub use montagem::{posicao, ESTADOS_PADRAO};
 pub use motor::Motor;
 pub use parametros::{
     ParametroAtomico, ParametroDiscreto, ParametrosAtomicos, ParametrosBanda, ParametrosCompressor,

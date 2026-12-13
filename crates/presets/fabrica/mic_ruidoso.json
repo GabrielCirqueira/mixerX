@@ -1,0 +1,12 @@
+{
+  "versao": 2,
+  "id": "00000000-0000-4000-8000-000000000004",
+  "nome": "Mic muito ruidoso",
+  "efeitos": {
+    "passa_alta": { "ativo": true, "frequencia_hz": 120.0, "inclinacao_db_por_oitava": 24 },
+    "notch": { "ativo": true, "rede_hz": 60, "harmonicos": true },
+    "supressao_ruido": { "ativo": true, "forca_db": 100.0, "pos_filtro": true },
+    "gate": { "limiar_db": -40.0, "atenuacao_db": -90.0, "hold_ms": 100.0, "release_ms": 150.0 },
+    "compressor": { "limiar_db": -24.0, "razao": 3.0, "joelho_db": 6.0, "compensacao_automatica": true }
+  }
+}

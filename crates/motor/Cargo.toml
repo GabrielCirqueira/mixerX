@@ -11,6 +11,7 @@ testes = []
 
 [dependencies]
 dsp.workspace = true
+presets.workspace = true
 rtrb.workspace = true
 triple_buffer.workspace = true
 atomic_float.workspace = true

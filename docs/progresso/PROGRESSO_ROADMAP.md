@@ -21,7 +21,7 @@
 | 10 | Noise gate | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 11 | Compressor | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 12 | Equalizador paramétrico e de-esser | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 13 | Presets: modelo, persistência e migração | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 13 | Presets: modelo, persistência e migração | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 14 | Ponte Tauri: comandos, eventos, canais e bindings | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 15 | Interface: tela principal e controles da cadeia | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 16 | Interface: medidores, espectro e curva do EQ | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

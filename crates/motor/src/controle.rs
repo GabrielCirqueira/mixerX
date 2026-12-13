@@ -7,6 +7,7 @@ use dsp::{
     ForcaSupressao, Harmonicos, Hertz, Inclinacao, Milissegundos, ModoDeteccao, PosFiltro, Razao,
     RedeEletrica, TaxaAmostragem, QUANTIDADE_BANDAS,
 };
+use presets::Preset;
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
 
@@ -22,6 +23,7 @@ use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::erro::ErroMotor;
 use crate::inferencia::ServicoInferencia;
+use crate::montagem::{escrever_parametros, estados, lookahead_gate, posicao, ESTADOS_PADRAO};
 use crate::motor::{Motor, CAPACIDADE_FILA_DESCARTE};
 use crate::parametros::ParametrosAtomicos;
 use crate::ponte::EstatisticasPonte;
@@ -54,6 +56,7 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         parametros: ParametrosAtomicos::default(),
         ponte: None,
         ia: None,
+        lookahead_da_cadeia: None,
     };
     (motor, controle)
 }
@@ -70,6 +73,9 @@ pub struct ControleMotor {
     parametros: ParametrosAtomicos,
     ponte: Option<Arc<EstatisticasPonte>>,
     ia: Option<ServicoInferencia>,
+    /// Lookahead do gate da cadeia padrão em uso (bits do `f32`), ou `None` se a cadeia
+    /// ativa não foi montada por [`ControleMotor::aplicar_preset`].
+    lookahead_da_cadeia: Option<u32>,
 }
 
 impl ControleMotor {
@@ -84,7 +90,36 @@ impl ControleMotor {
         let preparada = cadeia.preparar(self.taxa, self.bloco_maximo);
         self.enviar(ComandoMotor::SubstituirCadeia(preparada))?;
         self.obrigatorios = obrigatorios;
+        self.lookahead_da_cadeia = None;
         Ok(())
+    }
+
+    /// Aplica um preset inteiro durante o áudio, sem estalo.
+    ///
+    /// Grava os parâmetros (o áudio aplica com rampa) e liga ou ignora cada efeito
+    /// (*crossfade* de um bloco). A cadeia só é montada de novo na primeira vez ou se o
+    /// lookahead do gate mudar, porque isso muda a latência.
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
+    pub fn aplicar_preset(&mut self, preset: &Preset) -> Result<(), ErroMotor> {
+        escrever_parametros(&self.parametros, &preset.efeitos);
+        let estados = estados(&preset.efeitos);
+        let lookahead = lookahead_gate(&preset.efeitos).valor().to_bits();
+        if self.lookahead_da_cadeia == Some(lookahead) {
+            for (indice, estado) in estados.into_iter().enumerate() {
+                self.definir_estado_efeito(indice, estado)?;
+            }
+        } else {
+            self.substituir_cadeia(self.cadeia_padrao_com(estados))?;
+            self.lookahead_da_cadeia = Some(lookahead);
+        }
+        self.definir_bypass_geral(if preset.bypass_geral {
+            Bypass::Ligado
+        } else {
+            Bypass::Desligado
+        })
     }
 
     /// Carrega o modelo de supressão de ruído e sobe a thread de inferência (pesado: chame
@@ -116,55 +151,38 @@ impl ControleMotor {
     /// chamada conecta a IA à cadeia nova.
     #[must_use]
     pub fn cadeia_padrao(&self) -> CadeiaMontada {
-        CadeiaMontada::new()
-            .com(
-                Efeito::GanhoEntrada(EfeitoGanho::new(Arc::clone(
-                    self.parametros.ganho_entrada(),
-                ))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::PassaAlta(EfeitoPassaAlta::new(Arc::clone(
-                    self.parametros.passa_alta(),
-                ))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::Notch(EfeitoNotch::new(Arc::clone(self.parametros.notch()))),
-                Estado::Ignorado,
-            )
-            .com(
-                Efeito::SupressaoRuido(EfeitoSupressaoRuido::new(
-                    self.ia.as_ref().and_then(ServicoInferencia::conectar),
-                )),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::Gate(EfeitoGate::new(Arc::clone(self.parametros.gate()))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::Equalizador(EfeitoEqualizador::new(Arc::clone(self.parametros.eq()))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::DeEsser(EfeitoDeEsser::new(Arc::clone(self.parametros.de_esser()))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::Compressor(EfeitoCompressor::new(Arc::clone(
-                    self.parametros.compressor(),
-                ))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::GanhoSaida(EfeitoGanho::new(Arc::clone(self.parametros.ganho_saida()))),
-                Estado::Ativo,
-            )
-            .com(
-                Efeito::Limiter(EfeitoLimiter::new(Arc::clone(self.parametros.limiter()))),
-                Estado::Ativo,
-            )
+        self.cadeia_padrao_com(ESTADOS_PADRAO)
+    }
+
+    /// Cadeia padrão com o estado de cada posição (ver [`posicao`]).
+    #[must_use]
+    pub fn cadeia_padrao_com(&self, estados: [Estado; posicao::QUANTIDADE]) -> CadeiaMontada {
+        let efeitos = [
+            Efeito::GanhoEntrada(EfeitoGanho::new(Arc::clone(
+                self.parametros.ganho_entrada(),
+            ))),
+            Efeito::PassaAlta(EfeitoPassaAlta::new(Arc::clone(
+                self.parametros.passa_alta(),
+            ))),
+            Efeito::Notch(EfeitoNotch::new(Arc::clone(self.parametros.notch()))),
+            Efeito::SupressaoRuido(EfeitoSupressaoRuido::new(
+                self.ia.as_ref().and_then(ServicoInferencia::conectar),
+            )),
+            Efeito::Gate(EfeitoGate::new(Arc::clone(self.parametros.gate()))),
+            Efeito::Equalizador(EfeitoEqualizador::new(Arc::clone(self.parametros.eq()))),
+            Efeito::DeEsser(EfeitoDeEsser::new(Arc::clone(self.parametros.de_esser()))),
+            Efeito::Compressor(EfeitoCompressor::new(Arc::clone(
+                self.parametros.compressor(),
+            ))),
+            Efeito::GanhoSaida(EfeitoGanho::new(Arc::clone(self.parametros.ganho_saida()))),
+            Efeito::Limiter(EfeitoLimiter::new(Arc::clone(self.parametros.limiter()))),
+        ];
+        efeitos
+            .into_iter()
+            .zip(estados)
+            .fold(CadeiaMontada::new(), |cadeia, (efeito, estado)| {
+                cadeia.com(efeito, estado)
+            })
     }
 
     /// Parâmetros contínuos compartilhados com os efeitos (leitura e escrita sem lock).
