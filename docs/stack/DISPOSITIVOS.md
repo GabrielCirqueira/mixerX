@@ -19,10 +19,36 @@ Microfone Físico (WASAPI Input)
 
 ---
 
-## 2. Detecção do VB-Cable
+## 2. Listagem, ids estáveis e VB-Cable (Tópico 3)
 
-- Ao iniciar, `mic_dispositivos` inspeciona os dispositivos de saída WASAPI procurando identificadores compatíveis com `CABLE Input` / `VB-Audio Virtual Cable`.
-- Caso ausente, retorna `ErroDispositivo::CaboVirtualAusente` para que a interface exiba instruções claras de instalação sem derrubar o aplicativo.
+API pública (`crates/dispositivos/src/`):
+
+| Função | Arquivo | Faz |
+| :--- | :--- | :--- |
+| `listar_entradas()` | `listagem.rs` | Microfones do host **WASAPI** (explícito, `HostId::Wasapi`), **sem** os dispositivos da VB-Audio |
+| `listar_saidas()` | `listagem.rs` | Saídas, incluindo o `CABLE Input` |
+| `detectar_cabo_virtual()` | `cabo_virtual.rs` | Devolve o `CABLE Input` ou `ErroDispositivo::CaboVirtualAusente` |
+| `escolher_configuracao(info, preferencia)` | `configuracao.rs` | Escolhe taxa, canais e formato para abrir o fluxo |
+
+`InfoDispositivo` (`Serialize`, `camelCase`) traz `id`, `nome`, `tipo`, `padrao`, `taxasSuportadasHz`,
+`canais`, `formatos` e as `capacidades` brutas (`FaixaConfiguracao`).
+
+- **Id estável:** o `cpal` 0.18 expõe `DeviceId`; no Windows é o id do endpoint WASAPI
+  (`wasapi:{...}`), que sobrevive a reinício e à troca do nome amigável. Se o sistema não
+  fornecer id, cai para a chave composta `nome#indice` (índice entre homônimos), que muda se o
+  nome ou a ordem dos homônimos mudar.
+- **VB-Cable:** aparece como **saída** `CABLE Input` (onde o MixerX escreve) e como **entrada**
+  `CABLE Output` (o que o Discord escolhe). `e_cabo_virtual(nome)` reconhece `CABLE Input/Output`,
+  `CABLE-A/B…` e qualquer nome com `VB-Audio`. A lista de microfones esconde todos eles para
+  o usuário não criar um laço de áudio.
+- **Escolha da configuração** (critérios em sequência; cada um só desempata o anterior):
+  1. Taxa: a preferida (48 kHz) → 48 kHz ou 44,1 kHz → a aceita mais próxima da preferida.
+  2. Formato: `f32` → `i32` → `i16` → `u16` → `u8`.
+  3. Canais: o preferido (mono na entrada, estéreo na saída) → o mais próximo (estéreo na entrada vira mono por média).
+- Fora do Windows, as funções de listagem devolvem `ErroDispositivo::PlataformaNaoSuportada`,
+  para o workspace compilar e testar em Linux.
+- Diagnóstico: `cargo run -p dispositivos --example listar` imprime microfones, saídas, a
+  configuração escolhida de cada um e o VB-Cable.
 
 ---
 

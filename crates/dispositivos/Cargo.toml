@@ -8,10 +8,13 @@ authors.workspace = true
 [dependencies]
 serde.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 cpal.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

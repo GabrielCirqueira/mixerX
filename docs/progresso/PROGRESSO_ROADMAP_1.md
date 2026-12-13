@@ -16,8 +16,11 @@
 - **Verificação**: `GanhoUnitario` passa a suíte básica, mede 0 dB em 100 Hz, 1 kHz e 8 kHz, e não aloca. Um processador sabotado com `Vec::with_capacity` em `processar` abortou o teste (`memory allocation of 1920 bytes failed`, SIGABRT) e foi removido. Mesma semente → mesmo ruído; WAV faz ida e volta sem perda. `make check` limpo.
 - **Arquivos**: `Cargo.toml`, `Makefile`, `crates/dsp/{Cargo.toml, src/testes.rs, src/lib.rs, tests/nao_aloca.rs, benches/processamento.rs}`, `assets/testes/README.md`, `docs/ops/TESTES_E_BENCH.md`
 
-### ⏳ Tópico 3 — Listagem e seleção de dispositivos de áudio
-- **Status**: Pendente
+### ✅ Tópico 3 — Listagem e seleção de dispositivos de áudio
+- **Status**: Concluído (validação no hardware pendente, veja abaixo)
+- **Implementação**: `listar_entradas()`/`listar_saidas()` pelo host WASAPI explícito, devolvendo `InfoDispositivo` (`Serialize`, camelCase) com id estável, nome, padrão, taxas, canais, formatos e faixas brutas. Id = `DeviceId` do endpoint WASAPI (exposto pelo `cpal` 0.18), com reserva `nome#indice` para homônimos sem id. `detectar_cabo_virtual()` localiza o `CABLE Input` ou devolve `CaboVirtualAusente`; a lista de microfones esconde todos os dispositivos da VB-Audio. `escolher_configuracao()` com ordem de fallback documentada (taxa → formato → canais). Código do `cpal` isolado em `wasapi.rs` (`cfg(windows)`); fora do Windows a listagem devolve `PlataformaNaoSuportada`. Exemplo `cargo run -p dispositivos --example listar`.
+- **Verificação**: 14 testes novos sem hardware (escolha de configuração com capacidades falsas: 48 kHz/f32/mono, downmix estéreo, taxa antes de formato, mic de 44,1 kHz, faixa contínua, taxa arbitrária mais próxima, saída estéreo, faixa inválida; reconhecimento e localização do VB-Cable; erro com mensagem clara sem o cabo; filtro do `CABLE Output`; ids com homônimos; serialização camelCase). Clippy `-D warnings` limpo nos targets nativo e `x86_64-pc-windows-msvc` (com o exemplo). **Pendente:** rodar o exemplo no PC com Windows (o WSL não tem linker MSVC) e confirmar que lista o microfone, os fones e o `CABLE Input`.
+- **Arquivos**: `clippy.toml`, `crates/dispositivos/{Cargo.toml, src/lib.rs, src/erro.rs, src/listagem.rs, src/configuracao.rs, src/cabo_virtual.rs, src/wasapi.rs, examples/listar.rs}`, `docs/stack/DISPOSITIVOS.md`
 
 ### ⏳ Tópico 4 — Passthrough do microfone para o VB-Cable
 - **Status**: Pendente

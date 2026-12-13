@@ -40,7 +40,7 @@
 
 - [x] **1. Tipos de unidade e utilitários de sinal**
 - [x] **2. Infraestrutura de testes e benchmarks de DSP**
-- [ ] **3. Listagem e seleção de dispositivos de áudio**
+- [x] **3. Listagem e seleção de dispositivos de áudio**
 - [ ] **4. Passthrough do microfone para o VB-Cable**
 - [ ] **5. Motor de áudio: cadeia, comandos e descarte**
 - [ ] **6. Parâmetros suavizados e telemetria**
