@@ -34,4 +34,6 @@ pub enum ComandoMotor {
     Reproduzir(Box<GravacaoAB>),
     /// Para a reprodução.
     PararReproducao,
+    /// Muta (silêncio para o VB-Cable, com rampa de um bloco) ou desmuta.
+    DefinirMudo(bool),
 }

@@ -52,3 +52,12 @@ export function useBypassGeral() {
 export function useAlertasMotor() {
   useEventoTauri(eventosMotor.alerta, (alerta) => avisar.alerta('Atenção', alerta.mensagem))
 }
+
+export function useMudo() {
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: apiMotor.definirMudo,
+    onSuccess: (status) => cliente.setQueryData(CHAVE_STATUS_MOTOR, status),
+    onError: (erro) => avisar.erro(erro, 'Não foi possível mutar'),
+  })
+}

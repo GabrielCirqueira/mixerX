@@ -103,6 +103,8 @@ pub struct StatusMotor {
     pub bypass: bool,
     /// IA de ruído carregada.
     pub supressao_ruido_disponivel: bool,
+    /// Mutado (silêncio para o VB-Cable).
+    pub mudo: bool,
 }
 
 /// Falha vinda do driver, já com a direção.
@@ -142,6 +144,7 @@ pub struct ServicoAudio {
     /// Fones escolhidos e o monitor deve reabrir junto com o áudio.
     monitor_pedido: Option<Option<String>>,
     gravando_antes: bool,
+    mudo: bool,
 }
 
 impl ServicoAudio {
@@ -166,6 +169,7 @@ impl ServicoAudio {
             monitor: None,
             monitor_pedido: None,
             gravando_antes: false,
+            mudo: false,
         })
     }
 
@@ -225,6 +229,9 @@ impl ServicoAudio {
         let mut motor = self.controle.recriar_motor();
         if let Err(erro) = self.controle.aplicar_preset(preset) {
             warn!(%erro, "audio.preset.nao_aplicado");
+        }
+        if self.mudo {
+            let _enfileirado = self.controle.definir_mudo(true);
         }
         let (mut falhas_mic, leitor_mic) = RingBuffer::new(CAPACIDADE_FILA_FALHAS);
         let (mut falhas_cabo, leitor_cabo) = RingBuffer::new(CAPACIDADE_FILA_FALHAS);
@@ -465,6 +472,22 @@ impl ServicoAudio {
         Ok(())
     }
 
+    /// Muta ou desmuta (lembrado ao reabrir os dispositivos).
+    pub fn definir_mudo(&mut self, mudo: bool) {
+        self.mudo = mudo;
+        if self.estado == EstadoMotor::Rodando {
+            if let Err(erro) = self.controle.definir_mudo(mudo) {
+                warn!(%erro, "audio.mudo.nao_aplicado");
+            }
+        }
+    }
+
+    /// Está mutado.
+    #[must_use]
+    pub fn mudo(&self) -> bool {
+        self.mudo
+    }
+
     /// Estado atual.
     #[must_use]
     pub fn estado(&self) -> &EstadoMotor {
@@ -489,6 +512,7 @@ impl ServicoAudio {
             saida: self.saida.as_ref().map(Dispositivo::from),
             bypass: self.bypass,
             supressao_ruido_disponivel: self.controle.supressao_ruido_disponivel(),
+            mudo: self.mudo,
         }
     }
 

@@ -1,5 +1,5 @@
-import { Power, Settings2 } from 'lucide-react'
-import { useBypassGeral, useStatusMotor } from '../features/motor/hooks/useMotor'
+import { Mic, MicOff, Power, Settings2 } from 'lucide-react'
+import { useBypassGeral, useMudo, useStatusMotor } from '../features/motor/hooks/useMotor'
 import { SeletorPreset } from '../features/presets/components/SeletorPreset'
 import { Botao } from '../shared/components/Botao'
 import { cores } from '../theme/sistema'
@@ -34,6 +34,8 @@ export function Cabecalho({ aoAbrirConfiguracoes }: { aoAbrirConfiguracoes: () =
   const status = useStatusMotor()
   const bypass = useBypassGeral()
   const ligado = status.data?.bypass ?? false
+  const mudo = status.data?.mudo ?? false
+  const mutar = useMudo()
 
   return (
     <header
@@ -52,6 +54,15 @@ export function Cabecalho({ aoAbrirConfiguracoes }: { aoAbrirConfiguracoes: () =
       <SeletorPreset />
       <div style={{ flex: 1 }} />
       <IndicadorStatus />
+      <Botao
+        variante={mudo ? 'perigo' : 'secundario'}
+        icone={mudo ? <MicOff size={15} /> : <Mic size={15} />}
+        aria-pressed={mudo}
+        title="Mutar: o Discord recebe silêncio (atalho configurável)"
+        onClick={() => mutar.mutate(!mudo)}
+      >
+        {mudo ? 'Mutado' : 'Mutar'}
+      </Botao>
       <Botao
         variante={ligado ? 'perigo' : 'secundario'}
         icone={<Power size={15} />}

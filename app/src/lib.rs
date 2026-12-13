@@ -1,13 +1,17 @@
 //! Aplicação Tauri do MixerX: estado, ciclo de vida do áudio, comandos, eventos e telemetria.
 
+pub mod atalhos;
+pub mod bandeja;
 pub mod ciclo_vida;
 pub mod comandos;
 pub mod erro;
 pub mod estado;
 pub mod eventos;
 pub mod fluxos;
+pub mod overlay;
 pub mod retorno;
 pub mod sessao;
+pub mod sistema;
 pub mod telemetria;
 pub mod vigia;
 
@@ -17,19 +21,25 @@ use std::thread;
 use anyhow::{Context, Result};
 use comandos::{
     ambiente, configuracoes, dispositivos, efeitos, motor, presets, telemetria as canal, teste_mic,
+    sistema as sistema_cmd,
 };
 use estado::{travar, EstadoApp};
 use eventos::{
     DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado,
-    TesteMicPronto,
+    JanelaParaBandeja, TesteMicPronto,
 };
-use tauri::{generate_context, App, AppHandle, Builder, Manager, RunEvent, Wry};
+use tauri::{
+    generate_context, App, AppHandle, Builder, CloseRequestApi, Manager, RunEvent, WindowEvent, Wry,
+};
 use tauri_plugin_autostart::{init as iniciar_autostart, MacosLauncher};
 use tauri_plugin_global_shortcut::Builder as AtalhoGlobalBuilder;
 use tauri_specta::{collect_commands, collect_events, Builder as Especificacao};
 use telemetria::emitir;
 use tracing::{error, warn};
 use tracing_subscriber::{fmt, EnvFilter};
+
+/// Argumento passado pelo auto-start: abre direto na bandeja.
+pub const ARGUMENTO_MINIMIZADO: &str = "--minimizado";
 
 /// Pasta de dados dentro de `%APPDATA%`.
 pub const PASTA_DADOS: &str = "MixerX";
@@ -74,6 +84,9 @@ pub fn especificacao() -> Especificacao<Wry> {
             teste_mic::escolher_versao_teste,
             teste_mic::parar_teste_mic,
             teste_mic::exportar_teste_mic,
+            sistema_cmd::definir_mudo,
+            sistema_cmd::confirmar_aviso_bandeja,
+            sistema_cmd::sair_do_app,
         ])
         .events(collect_events![
             DispositivoDesconectado,
@@ -82,6 +95,7 @@ pub fn especificacao() -> Especificacao<Wry> {
             PresetAlterado,
             MotorAlerta,
             TesteMicPronto,
+            JanelaParaBandeja,
         ])
         .typ::<erro::ErroComando>()
         .dangerously_cast_bigints_to_number()
@@ -108,8 +122,18 @@ fn iniciar_tauri() -> Result<()> {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(AtalhoGlobalBuilder::new().build())
-        .plugin(iniciar_autostart(MacosLauncher::LaunchAgent, None))
+        .plugin(iniciar_autostart(
+            MacosLauncher::LaunchAgent,
+            Some(vec![ARGUMENTO_MINIMIZADO]),
+        ))
         .invoke_handler(manipulador)
+        .on_window_event(|janela, evento| {
+            if let WindowEvent::CloseRequested { api, .. } = evento {
+                if janela.label() == "main" {
+                    fechar_janela(janela.app_handle(), api);
+                }
+            }
+        })
         .setup(move |app| {
             especificacao.mount_events(app)?;
             preparar(app)?;
@@ -135,6 +159,21 @@ fn preparar(app: &mut App) -> Result<()> {
     let estado = EstadoApp::abrir(raiz).map_err(|erro| anyhow::anyhow!(erro.mensagem))?;
     app.manage(estado);
     let identificador = app.handle().clone();
+    if let Err(erro) = bandeja::criar(&identificador) {
+        warn!(%erro, "bandeja.indisponivel");
+    }
+    if let Err(erro) = overlay::criar(&identificador) {
+        warn!(%erro, "overlay.indisponivel");
+    }
+    let configuracao = travar(&app.state::<EstadoApp>().configuracao).clone();
+    if let Err(erro) = sistema::aplicar_configuracao(&identificador, &configuracao) {
+        warn!(mensagem = %erro.mensagem, "configuracao.sistema.parcial");
+    }
+    let minimizado = configuracao.interface.iniciar_minimizado
+        || std::env::args().any(|argumento| argumento == ARGUMENTO_MINIMIZADO);
+    if !minimizado {
+        focar_janela(&identificador);
+    }
     let thread_telemetria = telemetria::iniciar(identificador.clone())?;
     *travar(&app.state::<EstadoApp>().thread_telemetria) = Some(thread_telemetria);
     thread::Builder::new()
@@ -156,6 +195,26 @@ fn ligar_audio(app: &AppHandle) {
         }
     }
     emitir(app, &MotorEstado(estado.status_motor()));
+}
+
+/// "X" da janela: esconde na bandeja (avisando na primeira vez) ou sai de verdade.
+fn fechar_janela(app: &AppHandle, api: &CloseRequestApi) {
+    let Some(estado) = app.try_state::<EstadoApp>() else {
+        return;
+    };
+    let interface = travar(&estado.configuracao).interface.clone();
+    if !interface.fechar_para_bandeja {
+        app.exit(0);
+        return;
+    }
+    api.prevent_close();
+    if interface.aviso_bandeja_visto {
+        if let Some(janela) = app.get_webview_window("main") {
+            let _escondida = janela.hide();
+        }
+    } else {
+        emitir(app, &JanelaParaBandeja { primeira_vez: true });
+    }
 }
 
 /// Mostra e foca a janela principal.

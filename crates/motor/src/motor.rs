@@ -36,6 +36,8 @@ pub struct Motor {
     pub(crate) picos_recentes: [(f32, f32); BLOCOS_RETENCAO_PICO],
     pub(crate) indice_pico: usize,
     pub(crate) retorno: Retorno,
+    pub(crate) mudo: bool,
+    pub(crate) ganho_mudo: f32,
 }
 
 /// Blocos de 10 ms em que um pico continua publicado (cobre uma leitura a cada 33 ms).
@@ -60,8 +62,9 @@ impl Motor {
         self.medidas.blocos_em_bypass_forcado += u64::from(relatorio.com_bypass_forcado);
         self.registrar_picos(pico_entrada, pico(bloco));
         self.medidas.rms_saida_db = em_decibeis(rms(bloco));
-        empurrar(&mut self.espectro, bloco);
         self.retorno.processar(bloco);
+        self.aplicar_mudo(bloco);
+        empurrar(&mut self.espectro, bloco);
         self.medidas.gravacao_progresso = self.retorno.progresso_gravacao();
         self.medidas.voz_ativa = self.cadeia.registrar_medidas(&mut self.medidas.reducao);
         self.medidas.blocos_processados += 1;
@@ -70,6 +73,24 @@ impl Motor {
             self.medidas.carga_cpu = inicio.elapsed().as_secs_f32() / disponivel_s;
         }
         self.telemetria.write(self.medidas);
+    }
+
+    /// Rampa linear de um bloco até 0 (mudo) ou 1: nunca estala.
+    fn aplicar_mudo(&mut self, bloco: &mut [f32]) {
+        let alvo = if self.mudo { 0.0 } else { 1.0 };
+        if (self.ganho_mudo - alvo).abs() < f32::EPSILON {
+            if self.mudo {
+                bloco.fill(0.0);
+            }
+            return;
+        }
+        #[allow(clippy::cast_precision_loss, reason = "blocos de centenas de amostras")]
+        let passo = (alvo - self.ganho_mudo) / bloco.len().max(1) as f32;
+        for amostra in bloco.iter_mut() {
+            self.ganho_mudo += passo;
+            *amostra *= self.ganho_mudo;
+        }
+        self.ganho_mudo = alvo;
     }
 
     fn registrar_picos(&mut self, entrada: f32, saida: f32) {
@@ -120,6 +141,7 @@ impl Motor {
             ComandoMotor::Gravar(gravacao) => self.retorno.gravar(gravacao),
             ComandoMotor::Reproduzir(gravacao) => self.retorno.reproduzir(gravacao),
             ComandoMotor::PararReproducao => self.retorno.parar_reproducao(),
+            ComandoMotor::DefinirMudo(mudo) => self.mudo = mudo,
         }
     }
 }

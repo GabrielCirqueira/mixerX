@@ -81,3 +81,17 @@ sudo apt install -y pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-app
 ```
 
 No Linux o áudio não abre (WASAPI só existe no Windows): o app sobe com o motor em `Falhou` e o resto funciona.
+
+## 10. Windows: bandeja, atalhos, auto-start e overlay (tópico 19)
+
+| Peça | Comportamento |
+| :--- | :--- |
+| `bandeja.rs` | Ícone desenhado em código (5 barras): verde ao vivo, vermelho mutado, cinza bypass, âmbar parado/reconectando. Clique esquerdo abre a janela; o menu tem Abrir, Mutado, Bypass, Preset (submenu) e Sair. Redesenha só quando algo muda (verificado 1×/s pela thread de telemetria e na hora após cada ação) |
+| Fechar a janela | `fechar_para_bandeja` (padrão): esconde e o áudio continua. Na primeira vez, o evento `janela:para-bandeja` abre um aviso na interface; "Entendi" chama `confirmar_aviso_bandeja` (salva e esconde). Desligado, o X sai do app |
+| Sair | Menu "Sair do MixerX" ou `sair_do_app` → `RunEvent::Exit`: salva o preset pendente e fecha os streams |
+| Instância única | `tauri-plugin-single-instance`: abrir de novo só foca a janela |
+| `atalhos.rs` | Mutar, segurar para falar (solto = mudo), bypass, próximo e anterior. `validar` recusa formato inválido e o mesmo atalho em duas ações; `registrar` troca todos e, se outro programa já usa a combinação, `salvar_configuracao` volta à configuração anterior e devolve o erro |
+| Mudo | `ComandoMotor::DefinirMudo`: rampa linear de um bloco (10 ms) até o silêncio, sem estalo; lembrado ao reabrir dispositivos. `definir_mudo` (comando, bandeja e atalhos) |
+| Auto-start | `tauri-plugin-autostart` com `--minimizado`: com o Windows, abre direto na bandeja; a janela nasce invisível e só aparece se não for início minimizado |
+| `overlay.rs` | Janela `overlay` sem borda, transparente, sempre no topo, fora da barra de tarefas e clicável através (`set_ignore_cursor_events`), no canto superior direito. Mostra "MUTADO" enquanto mutado, se `mostrar_overlay_mudo` |
+| Configuração | Tudo em `configuracao.json`: `interface` (auto-start, minimizado, bandeja, overlay, aviso visto) e `atalhos` |

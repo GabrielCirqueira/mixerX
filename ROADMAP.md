@@ -56,7 +56,7 @@
 - [x] **16. Interface: medidores, espectro e curva do EQ**
 - [x] **17. Monitor de retorno e gravação A/B**
 - [x] **18. Robustez: reconexão e troca de dispositivos**
-- [ ] **19. Integração com o Windows: bandeja, atalhos e auto-start**
+- [x] **19. Integração com o Windows: bandeja, atalhos e auto-start**
 - [ ] **20. Release: CI, instalador e primeiro uso**
 
 ---

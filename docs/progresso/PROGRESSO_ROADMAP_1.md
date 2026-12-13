@@ -112,8 +112,11 @@
 - **Verificação**: Testes do vigia com relógios simulados (espera 1/2/4/8/16/30 s, *watchdog* só rodando, reconexão para ao voltar, hibernação, presença a cada 2 s). Verificação completa no fechamento do roadmap.
 - **Arquivos**: `crates/dispositivos/src/{monitoramento.rs, lib.rs}`, `crates/presets/src/{configuracao.rs, lib.rs}`, `app/src/{vigia.rs, telemetria.rs, ciclo_vida.rs, estado.rs, lib.rs}`, `web/src/{layouts/{BannerAudio.tsx, IndicadorStatus.tsx, LayoutPrincipal.tsx}, features/configuracoes/components/PainelConfiguracoes.tsx, index.css}`, `docs/stack/DISPOSITIVOS.md`
 
-### ⏳ Tópico 19 — Integração com o Windows: bandeja, atalhos e auto-start
-- **Status**: Pendente
+### ✅ Tópico 19 — Integração com o Windows: bandeja, atalhos e auto-start
+- **Status**: Concluído
+- **Implementação**: Mudo no motor com rampa de 10 ms (`DefinirMudo`); `bandeja.rs` (ícone por estado desenhado em código, menu com abrir, mudo, bypass, presets e sair, clique esquerdo abre); fechar para a bandeja com aviso na primeira vez (`janela:para-bandeja`); `atalhos.rs` (mutar, segurar para falar, bypass, próximo/anterior; conflitos e atalhos ocupados recusados com volta à configuração anterior); auto-start minimizado (`--minimizado`, janela nasce invisível); `overlay.rs` com "MUTADO" sempre no topo e clicável através; instância única; comandos `definir_mudo`, `confirmar_aviso_bandeja`, `sair_do_app`. Interface: botão Mutar no cabeçalho, captura de atalhos nas configurações, opção do overlay e aviso da bandeja.
+- **Verificação**: Teste de `atalhos::validar` (repetido e inválido). Verificação completa no fechamento do roadmap.
+- **Arquivos**: `Cargo.toml` (`tray-icon`), `crates/motor/src/{motor.rs, controle.rs, comandos.rs}`, `crates/presets/src/configuracao.rs`, `app/{tauri.conf.json, capabilities/default.json, src/{bandeja.rs, atalhos.rs, overlay.rs, sistema.rs, lib.rs, ciclo_vida.rs, eventos.rs, telemetria.rs, comandos/{sistema.rs, configuracoes.rs}}}`, `web/src/{main.tsx, layouts/{Cabecalho, OverlayMudo, AvisoBandeja, LayoutPrincipal}.tsx, features/{motor/**, configuracoes/components/{PainelConfiguracoes, CampoAtalho}.tsx}}`, `docs/stack/APP_TAURI.md`
 
 ### ⏳ Tópico 20 — Release: CI, instalador e primeiro uso
 - **Status**: Pendente

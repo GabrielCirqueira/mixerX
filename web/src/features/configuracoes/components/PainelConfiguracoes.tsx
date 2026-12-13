@@ -8,6 +8,7 @@ import { PainelEntrada } from '../../entrada/components/PainelEntrada'
 import { useInfoApp } from '../../motor/hooks/useMotor'
 import type { ConfiguracaoApp } from '../api'
 import { useConfiguracao, useSalvarConfiguracao } from '../hooks/useConfiguracao'
+import { CampoAtalho } from './CampoAtalho'
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -54,7 +55,16 @@ function Linha({
   )
 }
 
-type Preferencia = keyof ConfiguracaoApp['interface']
+type Preferencia = 'iniciar_com_windows' | 'iniciar_minimizado' | 'fechar_para_bandeja' | 'mostrar_overlay_mudo'
+type Acao = keyof ConfiguracaoApp['atalhos']
+
+const ACOES: ReadonlyArray<{ chave: Acao; texto: string }> = [
+  { chave: 'alternar_mudo', texto: 'Mutar / desmutar' },
+  { chave: 'push_to_talk', texto: 'Segurar para falar' },
+  { chave: 'alternar_bypass', texto: 'Bypass geral' },
+  { chave: 'proximo_preset', texto: 'Próximo preset' },
+  { chave: 'preset_anterior', texto: 'Preset anterior' },
+]
 
 /** Gaveta de configurações: dispositivos, inicialização, aparência e sobre. */
 export function PainelConfiguracoes({
@@ -86,7 +96,20 @@ export function PainelConfiguracoes({
       texto: 'Fechar para a bandeja',
       detalhe: 'O X esconde a janela e o áudio continua',
     },
+    { chave: 'mostrar_overlay_mudo', texto: 'Aviso "MUTADO" na tela', detalhe: 'Canto superior direito, por cima de jogos' },
   ]
+
+  const atalhos = configuracao.data?.atalhos
+  const repetidos = new Set(
+    ACOES.map((a) => atalhos?.[a.chave]).filter(
+      (valor, indice, todos): valor is string => !!valor && todos.indexOf(valor) !== indice
+    )
+  )
+  const mudarAtalho = (chave: Acao, valor: string | null) => {
+    if (configuracao.data) {
+      salvar.mutate({ ...configuracao.data, atalhos: { ...configuracao.data.atalhos, [chave]: valor } })
+    }
+  }
 
   return (
     <Drawer.Root
@@ -144,6 +167,20 @@ export function PainelConfiguracoes({
                       aoAlternar={(valor) => alternar(p.chave, valor)}
                     />
                   </Linha>
+                ))}
+              </Secao>
+              <Secao titulo="Atalhos globais">
+                <p style={{ margin: 0, fontSize: 12, color: cores.textoSuave }}>
+                  Funcionam com o MixerX na bandeja e com jogos em tela cheia.
+                </p>
+                {ACOES.map((acao) => (
+                  <CampoAtalho
+                    key={acao.chave}
+                    rotulo={acao.texto}
+                    valor={atalhos?.[acao.chave] ?? null}
+                    conflito={!!atalhos?.[acao.chave] && repetidos.has(atalhos?.[acao.chave] ?? '')}
+                    aoMudar={(valor) => mudarAtalho(acao.chave, valor)}
+                  />
                 ))}
               </Secao>
               <Secao titulo="Aparência">

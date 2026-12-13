@@ -14,6 +14,7 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 use tracing::{info, warn};
 
+use crate::bandeja;
 use crate::ciclo_vida::{Amostragem, Direcao, EstadoMotor};
 use crate::vigia::{Motivo, Vigia};
 use crate::estado::{travar, EstadoApp};
@@ -23,6 +24,8 @@ use crate::eventos::{
 
 /// Período de envio (≈ 30 Hz).
 pub const PERIODO: Duration = Duration::from_millis(33);
+/// Quadros por segundo da thread (para tarefas de 1 em 1 s, como a bandeja).
+const QUADROS_POR_SEGUNDO: u32 = 30;
 /// Carga a partir da qual avisamos sobrecarga.
 const CARGA_ALERTA: f32 = 0.9;
 /// Intervalo mínimo entre dois alertas do mesmo tipo.
@@ -174,6 +177,7 @@ fn laco(app: &AppHandle) {
     let mut vigilancia = Vigilancia::default();
     let mut anterior = Instant::now();
     let mut vigia = Vigia::new(anterior, SystemTime::now());
+    let mut quadros: u32 = 0;
     loop {
         thread::sleep(PERIODO);
         let estado = app.state::<EstadoApp>();
@@ -200,6 +204,10 @@ fn laco(app: &AppHandle) {
         vigiar(app, &estado, &amostragem, &mut vigia, agora);
         anterior = agora;
         salvar_se_preciso(app, &estado, agora);
+        quadros = quadros.wrapping_add(1);
+        if quadros % QUADROS_POR_SEGUNDO == 0 {
+            bandeja::atualizar(app);
+        }
     }
 }
 

@@ -67,3 +67,12 @@ pub struct MotorAlerta {
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 #[tauri_specta(event_name = "teste:pronto")]
 pub struct TesteMicPronto(pub EstadoTeste);
+
+/// O usuário fechou a janela pela primeira vez: a interface explica que o MixerX continua na bandeja.
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "janela:para-bandeja")]
+pub struct JanelaParaBandeja {
+    /// Sempre `true` (o aviso só aparece uma vez).
+    pub primeira_vez: bool,
+}

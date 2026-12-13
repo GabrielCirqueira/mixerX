@@ -7,6 +7,7 @@ import { useAlertasMotor } from '../features/motor/hooks/useMotor'
 import { Opcoes } from '../shared/components/audio'
 import { executandoNoTauri } from '../shared/tauri'
 import { cores } from '../theme/sistema'
+import { AvisoBandeja } from './AvisoBandeja'
 import { BannerAudio } from './BannerAudio'
 import { Cabecalho } from './Cabecalho'
 
@@ -125,6 +126,7 @@ export function LayoutPrincipal({ lateral }: { lateral?: React.ReactNode }) {
         </aside>
       </div>
       <PainelConfiguracoes aberto={configuracoes} aoFechar={() => setConfiguracoes(false)} />
+      <AvisoBandeja />
     </div>
   )
 }

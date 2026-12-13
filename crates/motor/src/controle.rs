@@ -92,6 +92,8 @@ fn montar_motor(
         picos_recentes: [(0.0, 0.0); BLOCOS_RETENCAO_PICO],
         indice_pico: 0,
         retorno: Retorno::new(monitor, produtor_devolucao, bloco_maximo.valor()),
+        mudo: false,
+        ganho_mudo: 1.0,
     };
     let canais = CanaisControle {
         comandos: produtor_comandos,
@@ -514,6 +516,15 @@ impl ControleMotor {
     /// [`ErroMotor::FilaDeComandosCheia`].
     pub fn desconectar_monitor(&mut self) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::DesconectarMonitor)
+    }
+
+    /// Muta ou desmuta a saída para o VB-Cable (rampa de 10 ms, sem estalo).
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::FilaDeComandosCheia`].
+    pub fn definir_mudo(&mut self, mudo: bool) -> Result<(), ErroMotor> {
+        self.enviar(ComandoMotor::DefinirMudo(mudo))
     }
 
     /// Começa a gravar 10 s do sinal cru e do tratado (buffers alocados aqui).
