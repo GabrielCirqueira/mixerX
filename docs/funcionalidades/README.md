@@ -1,0 +1,27 @@
+# Especificações de Funcionalidades e Efeitos
+
+Cada efeito da cadeia de áudio ou recurso visível ao usuário possui um arquivo curto e objetivo nesta pasta, mantendo **sempre a mesma ordem de seções**.
+
+---
+
+## Modelo Obrigatório para Efeitos de Áudio
+
+1. **Título + uma frase** definindo o que o efeito faz para o usuário.
+2. **`## Como funciona`**: tabela `Parte → Comportamento` com as regras audíveis e visíveis.
+3. **`## Parâmetros`**: tabela `Nome | Faixa | Padrão | Unidade | Suavizado`.
+4. **`## Na cadeia`**: posição exata na cadeia, latência adicionada em amostras e orçamento estimado de CPU por bloco de 480 amostras.
+5. **`## Preset (JSON)`**: recorte exato do bloco serializado em `mic_presets`.
+6. **`## Comandos Tauri`**: tabela `Comando | Descrição`.
+7. **`## Testes`**: caminho dos testes e invariantes verificadas.
+8. **`## Código`**: localização das peças em `mic_dsp`, `mic_presets`, `mic_motor`, `app` e `web`.
+
+---
+
+## Catálogo Inicial
+
+| Arquivo | Escopo |
+| :--- | :--- |
+| [SUPRESSAO_RUIDO.md](SUPRESSAO_RUIDO.md) | Supressão neural de ruído em tempo real (DeepFilterNet3) |
+| [NOISE_GATE.md](NOISE_GATE.md) | Silenciamento suave abaixo do limiar de voz |
+| [EQ_PARAMETRICO.md](EQ_PARAMETRICO.md) | Equalizador paramétrico multibanda com gráfico de resposta |
+| [PRESETS.md](PRESETS.md) | Salvamento, carregamento, importação/exportação e migração de versão |

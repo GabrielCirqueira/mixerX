@@ -1,0 +1,39 @@
+# Roadmap — Nome do lote
+
+> Substitua este arquivo na raiz (`ROADMAP.md`) a cada novo lote.
+> O histórico concluído não fica aqui — ele vive em `docs/progresso/`.
+> Spec: [README.md](README.md) · depois de preencher: `just progresso`
+
+**Numeração:** tópicos 3–20.
+
+## Índice
+
+| # | Tópico |
+|---|---|
+| 3 | Título curto da primeira tarefa |
+| 4 | Título curto da segunda tarefa |
+
+## Checklist
+
+- [ ] **3. Título curto da primeira tarefa**
+- [ ] **4. Título curto da segunda tarefa**
+
+## Detalhamento
+
+### Tópico 3 — Título curto da primeira tarefa
+
+**O que existe hoje:** o problema ou a lacuna atual.
+
+**Por que importa:** o impacto técnico ou acústico se isso não for feito.
+
+**O que precisa acontecer:** o resultado esperado, com testes e orçamento de desempenho.
+
+---
+
+### Tópico 4 — Título curto da segunda tarefa
+
+**O que existe hoje:** …
+
+**Por que importa:** …
+
+**O que precisa acontecer:** …
