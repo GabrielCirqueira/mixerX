@@ -18,11 +18,15 @@ pub use cadeia::{CadeiaMontada, CadeiaPreparada, RelatorioBloco, BLOCOS_BYPASS_F
 pub use comandos::ComandoMotor;
 pub use controle::{criar_motor, ControleMotor};
 pub use efeito::{Bypass, Efeito, Estado};
+pub use efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 pub use efeitos::ganho::EfeitoGanho;
 pub use efeitos::limiter::EfeitoLimiter;
 pub use erro::ErroMotor;
 pub use motor::Motor;
-pub use parametros::{ParametroAtomico, ParametrosAtomicos, ParametrosLimiter, ValorAtomico};
+pub use parametros::{
+    ParametroAtomico, ParametroDiscreto, ParametrosAtomicos, ParametrosLimiter, ParametrosNotch,
+    ParametrosPassaAlta, ValorAtomico, ValorDiscreto,
+};
 pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,
     TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,

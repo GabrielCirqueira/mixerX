@@ -16,7 +16,7 @@
 | 5 | Motor de áudio: cadeia, comandos e descarte | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 6 | Parâmetros suavizados e telemetria | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 7 | Ganho de entrada, ganho de saída e limiter | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 8 | Filtro passa-alta e notch anti-zumbido | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 8 | Filtro passa-alta e notch anti-zumbido | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 9 | Supressão de ruído com DeepFilterNet | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 10 | Noise gate | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 11 | Compressor | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

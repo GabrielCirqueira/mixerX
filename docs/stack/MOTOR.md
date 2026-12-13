@@ -144,3 +144,7 @@ de `ParametrosAtomicos`; a cada bloco lê o atômico e passa o alvo ao processad
 (`Efeito::e_obrigatorio`, hoje só o limiter) continuam no bypass geral e
 `definir_estado_efeito(_, Ignorado)` neles devolve `ErroMotor::EfeitoObrigatorio`.
 Detalhes do efeito: [GANHO_E_LIMITER.md](../funcionalidades/GANHO_E_LIMITER.md).
+
+**Tópico 8:** a cadeia padrão passou a ser `GanhoEntrada → PassaAlta → Notch (ignorado) → GanhoSaida → Limiter`.
+Escolhas discretas (inclinação, rede, harmônicos) usam `ParametroDiscreto<T>` (`AtomicU8` + trait
+`ValorDiscreto`); um código desconhecido vira o padrão.

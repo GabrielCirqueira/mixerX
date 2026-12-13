@@ -1,5 +1,6 @@
 //! Efeitos reais da cadeia: cada um junta o processador do `dsp` à sua parte dos
 //! parâmetros atômicos, lida uma vez por bloco.
 
+pub mod filtros;
 pub mod ganho;
 pub mod limiter;

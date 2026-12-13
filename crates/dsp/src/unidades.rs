@@ -209,6 +209,9 @@ impl fmt::Display for TaxaAmostragem {
 pub struct Hertz(f32);
 
 impl Hertz {
+    /// Limite inferior da audição humana (20 Hz); válido em qualquer taxa.
+    pub const LIMITE_AUDIVEL_INFERIOR: Self = Self(20.0);
+
     /// Cria uma frequência validada contra o limite de Nyquist da [`TaxaAmostragem`] informada.
     ///
     /// # Erros

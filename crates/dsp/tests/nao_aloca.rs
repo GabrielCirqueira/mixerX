@@ -6,7 +6,10 @@
 
 use assert_no_alloc::{assert_no_alloc, AllocDisabler};
 use dsp::testes::{bloco_hostil, ruido_branco, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
-use dsp::{Amostras, Decibeis, Ganho, Limiter, Milissegundos, Processador, TaxaAmostragem};
+use dsp::{
+    Amostras, Decibeis, Ganho, Harmonicos, Hertz, Inclinacao, Limiter, Milissegundos, Notch,
+    PassaAlta, Processador, RedeEletrica, TaxaAmostragem,
+};
 
 #[global_allocator]
 static ALOCADOR: AllocDisabler = AllocDisabler;
@@ -38,4 +41,10 @@ fn todos_os_efeitos_nao_alocam() {
         Decibeis::try_from(-1.0).unwrap(),
         Milissegundos::try_from(50.0).unwrap(),
     ));
+    let mut passa_alta = PassaAlta::new(Hertz::try_from(80.0).unwrap(), Inclinacao::Db24);
+    passa_alta.definir_frequencia(Hertz::try_from(250.0).unwrap());
+    verificar_nao_aloca(passa_alta);
+    let mut notch = Notch::new(RedeEletrica::Hz60, Harmonicos::Atenuados);
+    notch.definir_rede(RedeEletrica::Hz50);
+    verificar_nao_aloca(notch);
 }

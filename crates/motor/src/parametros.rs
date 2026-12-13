@@ -10,12 +10,13 @@
 
 use std::fmt::Debug;
 use std::marker::PhantomData;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 
 use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
-use dsp::{Decibeis, GanhoLinear, Hertz, Milissegundos};
+use dsp::filtros::passa_alta::FREQUENCIA_PADRAO_HZ;
+use dsp::{Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos, RedeEletrica};
 
 /// Unidade que pode morar num `AtomicF32`.
 pub trait ValorAtomico: Copy + Debug {
@@ -58,6 +59,91 @@ impl ValorAtomico for Milissegundos {
     }
     fn de_f32(valor: f32) -> Option<Self> {
         Self::try_from(valor).ok()
+    }
+}
+
+/// Escolha discreta (enum) que pode morar num `AtomicU8`.
+pub trait ValorDiscreto: Copy + Debug {
+    /// Código gravado no atômico.
+    fn para_u8(self) -> u8;
+    /// Reconstrói a escolha; `None` para um código desconhecido.
+    fn de_u8(codigo: u8) -> Option<Self>;
+}
+
+impl ValorDiscreto for Inclinacao {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Db12 => 12,
+            Self::Db24 => 24,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            12 => Some(Self::Db12),
+            24 => Some(Self::Db24),
+            _ => None,
+        }
+    }
+}
+
+impl ValorDiscreto for RedeEletrica {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Hz50 => 50,
+            Self::Hz60 => 60,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            50 => Some(Self::Hz50),
+            60 => Some(Self::Hz60),
+            _ => None,
+        }
+    }
+}
+
+impl ValorDiscreto for Harmonicos {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Desligados => 0,
+            Self::Atenuados => 1,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            0 => Some(Self::Desligados),
+            1 => Some(Self::Atenuados),
+            _ => None,
+        }
+    }
+}
+
+/// Uma escolha discreta compartilhada sem lock (`Ordering::Relaxed`, como os contínuos).
+#[derive(Debug)]
+pub struct ParametroDiscreto<T> {
+    codigo: AtomicU8,
+    padrao: T,
+}
+
+impl<T: ValorDiscreto> ParametroDiscreto<T> {
+    /// Cria a escolha com o valor padrão.
+    #[must_use]
+    pub fn new(padrao: T) -> Self {
+        Self {
+            codigo: AtomicU8::new(padrao.para_u8()),
+            padrao,
+        }
+    }
+
+    /// Grava uma nova escolha.
+    pub fn definir(&self, valor: T) {
+        self.codigo.store(valor.para_u8(), Ordering::Relaxed);
+    }
+
+    /// Lê a escolha atual.
+    #[must_use]
+    pub fn ler(&self) -> T {
+        T::de_u8(self.codigo.load(Ordering::Relaxed)).unwrap_or(self.padrao)
     }
 }
 
@@ -137,11 +223,75 @@ impl ParametrosLimiter {
     }
 }
 
-/// Todos os parâmetros contínuos da cadeia. Cada efeito recebe um `Arc` da sua parte.
+/// Frequência de corte e inclinação do passa-alta.
+#[derive(Debug)]
+pub struct ParametrosPassaAlta {
+    frequencia: ParametroAtomico<Hertz>,
+    inclinacao: ParametroDiscreto<Inclinacao>,
+}
+
+impl Default for ParametrosPassaAlta {
+    fn default() -> Self {
+        Self {
+            frequencia: ParametroAtomico::new(
+                Hertz::try_from(FREQUENCIA_PADRAO_HZ).unwrap_or(Hertz::LIMITE_AUDIVEL_INFERIOR),
+            ),
+            inclinacao: ParametroDiscreto::new(Inclinacao::Db12),
+        }
+    }
+}
+
+impl ParametrosPassaAlta {
+    /// Frequência de corte (20 a 300 Hz).
+    #[must_use]
+    pub fn frequencia(&self) -> &ParametroAtomico<Hertz> {
+        &self.frequencia
+    }
+
+    /// 12 ou 24 dB por oitava.
+    #[must_use]
+    pub fn inclinacao(&self) -> &ParametroDiscreto<Inclinacao> {
+        &self.inclinacao
+    }
+}
+
+/// Rede elétrica e harmônicos do notch.
+#[derive(Debug)]
+pub struct ParametrosNotch {
+    rede: ParametroDiscreto<RedeEletrica>,
+    harmonicos: ParametroDiscreto<Harmonicos>,
+}
+
+impl Default for ParametrosNotch {
+    fn default() -> Self {
+        Self {
+            rede: ParametroDiscreto::new(RedeEletrica::Hz60),
+            harmonicos: ParametroDiscreto::new(Harmonicos::Atenuados),
+        }
+    }
+}
+
+impl ParametrosNotch {
+    /// 50 ou 60 Hz.
+    #[must_use]
+    pub fn rede(&self) -> &ParametroDiscreto<RedeEletrica> {
+        &self.rede
+    }
+
+    /// Se 2× e 3× também são atenuados.
+    #[must_use]
+    pub fn harmonicos(&self) -> &ParametroDiscreto<Harmonicos> {
+        &self.harmonicos
+    }
+}
+
+/// Todos os parâmetros da cadeia. Cada efeito recebe um `Arc` da sua parte.
 #[derive(Debug, Clone)]
 pub struct ParametrosAtomicos {
     ganho_entrada: Arc<ParametroAtomico<Decibeis>>,
     ganho_saida: Arc<ParametroAtomico<Decibeis>>,
+    passa_alta: Arc<ParametrosPassaAlta>,
+    notch: Arc<ParametrosNotch>,
     limiter: Arc<ParametrosLimiter>,
 }
 
@@ -150,6 +300,8 @@ impl Default for ParametrosAtomicos {
         Self {
             ganho_entrada: Arc::new(ParametroAtomico::new(Decibeis::ZERO)),
             ganho_saida: Arc::new(ParametroAtomico::new(Decibeis::ZERO)),
+            passa_alta: Arc::new(ParametrosPassaAlta::default()),
+            notch: Arc::new(ParametrosNotch::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
         }
     }
@@ -166,6 +318,18 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn ganho_saida(&self) -> &Arc<ParametroAtomico<Decibeis>> {
         &self.ganho_saida
+    }
+
+    /// Corte e inclinação do passa-alta.
+    #[must_use]
+    pub fn passa_alta(&self) -> &Arc<ParametrosPassaAlta> {
+        &self.passa_alta
+    }
+
+    /// Rede e harmônicos do notch.
+    #[must_use]
+    pub fn notch(&self) -> &Arc<ParametrosNotch> {
+        &self.notch
     }
 
     /// Teto e release do limiter.
@@ -195,6 +359,21 @@ mod tests {
         assert!((parametros.ganho_entrada().ler().valor() + 12.5).abs() < f32::EPSILON);
         parametros.ganho_entrada().restaurar_padrao();
         assert!(parametros.ganho_entrada().ler().valor().abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn escolhas_discretas_fazem_ida_e_volta_e_codigo_invalido_vira_padrao() {
+        let inclinacao = ParametroDiscreto::new(Inclinacao::Db12);
+        inclinacao.definir(Inclinacao::Db24);
+        assert_eq!(inclinacao.ler(), Inclinacao::Db24);
+        inclinacao.codigo.store(99, Ordering::Relaxed);
+        assert_eq!(inclinacao.ler(), Inclinacao::Db12);
+        for rede in [RedeEletrica::Hz50, RedeEletrica::Hz60] {
+            assert_eq!(RedeEletrica::de_u8(rede.para_u8()), Some(rede));
+        }
+        for harmonicos in [Harmonicos::Desligados, Harmonicos::Atenuados] {
+            assert_eq!(Harmonicos::de_u8(harmonicos.para_u8()), Some(harmonicos));
+        }
     }
 
     #[test]

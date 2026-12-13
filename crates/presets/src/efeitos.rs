@@ -3,5 +3,6 @@
 //! Os valores são números simples no JSON; a validação de faixa acontece ao aplicar
 //! o preset no motor, que satura cada campo na faixa do efeito.
 
+pub mod filtros;
 pub mod ganho;
 pub mod limiter;

@@ -74,3 +74,11 @@ A cada bloco: `definir_alvo(alvo)` (lido do atômico); dentro do bloco, `proximo
 - **Exponencial:** constante de tempo igual a `tempo` (63 % em 20 ms). Use para frequências.
 - Alvo novo no meio de uma rampa recomeça do valor atual (sem salto). Alvo não finito é ignorado.
 - Testado: salto de −60 para 0 dB sem nenhum passo maior que 1/960 do total; `proptest` mantém o valor entre o início e o alvo.
+
+---
+
+## Filtros IIR (`filtros/`, Tópico 8)
+
+- `biquad.rs`: `Coeficientes::{passa_alta, notch, sino}` (Audio EQ Cookbook, calculados em `f64` e guardados em `f32`), `resposta_db(f, taxa)` para curvas; `Biquad` em *Transposed Direct Form II*, com `definir()` que troca coeficientes sem zerar o estado e `higienizar()` que zera denormais e não finitos uma vez por bloco. Implementação própria (o crate `biquad` não oferece troca de coeficientes com estado nem resposta em frequência).
+- Frequências são `ParametroSuavizado` exponenciais; enquanto a rampa dura, os coeficientes são recalculados a cada `SUBBLOCO_COEFICIENTES` (32) amostras, nunca por amostra.
+- `PassaAlta` (Butterworth 12/24 dB) e `Notch` (rede 50/60 Hz + harmônicos, largura fixa de 4 Hz). Detalhes em [FILTROS.md](../funcionalidades/FILTROS.md).

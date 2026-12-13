@@ -1,11 +1,17 @@
-//! Cadeia padrão `GanhoEntrada → GanhoSaida → Limiter` ligada aos parâmetros do controle.
+//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → GanhoSaida → Limiter`.
 
 use dsp::testes::seno;
-use dsp::{pico, Amostras, Decibeis, GanhoLinear, Milissegundos, TaxaAmostragem};
+use dsp::{
+    pico, rms, Amostras, Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos,
+    RedeEletrica, TaxaAmostragem,
+};
 use motor::{criar_motor, Bypass, ControleMotor, ErroMotor, Estado, Motor};
 
 const BLOCO: usize = 480;
 const LATENCIA_LIMITER: usize = 72;
+const INDICE_PASSA_ALTA: usize = 1;
+const INDICE_NOTCH: usize = 2;
+const INDICE_LIMITER: usize = 4;
 
 #[allow(
     clippy::unwrap_used,
@@ -83,16 +89,24 @@ fn bypass_geral_ignora_os_ganhos_mas_mantem_o_limiter() {
 fn limiter_nao_pode_ser_desligado() {
     let (_motor, mut controle) = motor_padrao();
     assert!(matches!(
-        controle.definir_estado_efeito(2, Estado::Ignorado),
-        Err(ErroMotor::EfeitoObrigatorio { indice: 2 })
+        controle.definir_estado_efeito(INDICE_LIMITER, Estado::Ignorado),
+        Err(ErroMotor::EfeitoObrigatorio {
+            indice: INDICE_LIMITER
+        })
     ));
-    controle.definir_estado_efeito(2, Estado::Ativo).unwrap();
+    controle
+        .definir_estado_efeito(INDICE_LIMITER, Estado::Ativo)
+        .unwrap();
     controle.definir_estado_efeito(0, Estado::Ignorado).unwrap();
 }
 
 #[test]
 fn mudar_o_ganho_no_meio_nao_estala() {
-    let (mut motor, controle) = motor_padrao();
+    let (mut motor, mut controle) = motor_padrao();
+    // Sinal contínuo para medir só a rampa do ganho: o passa-alta cortaria o DC.
+    controle
+        .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
+        .unwrap();
     let mut sinal = vec![0.05_f32; 9_600];
     processar(&mut motor, &mut sinal[..4_800]);
     controle.definir_ganho_entrada(Decibeis::try_from(18.0).unwrap());
@@ -107,7 +121,10 @@ fn mudar_o_ganho_no_meio_nao_estala() {
 
 #[test]
 fn release_do_limiter_vem_do_controle() {
-    let (mut motor, controle) = motor_padrao();
+    let (mut motor, mut controle) = motor_padrao();
+    controle
+        .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
+        .unwrap();
     controle.definir_release_limiter(Milissegundos::try_from(10.0).unwrap());
     let mut alto = vec![3.0_f32; 480];
     processar(&mut motor, &mut alto);
@@ -115,4 +132,46 @@ fn release_do_limiter_vem_do_controle() {
     processar(&mut motor, &mut baixo);
     // Release de 10 ms: 100 ms depois (10 constantes) o ganho já voltou.
     assert!((baixo[4_799] - 0.1).abs() < 1e-4, "{}", baixo[4_799]);
+}
+
+fn ganho_em_regime(motor: &mut Motor, frequencia: f32) -> f32 {
+    let entrada = seno(frequencia, 0.25, TaxaAmostragem::HZ_48000, 96_000);
+    let mut saida = entrada.clone();
+    processar(motor, &mut saida);
+    db(rms(&saida[72_000..])) - db(rms(&entrada[72_000..]))
+}
+
+#[test]
+fn passa_alta_ativo_corta_o_ronco_e_preserva_a_voz() {
+    let (mut motor, mut controle) = motor_padrao();
+    controle.definir_inclinacao_passa_alta(Inclinacao::Db24);
+    controle.definir_frequencia_passa_alta(Hertz::try_from(120.0).unwrap());
+    assert!(ganho_em_regime(&mut motor, 30.0) < -40.0);
+    assert!(ganho_em_regime(&mut motor, 1_000.0).abs() < 0.1);
+
+    controle
+        .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
+        .unwrap();
+    assert!(ganho_em_regime(&mut motor, 30.0).abs() < 0.1);
+}
+
+#[test]
+fn notch_comeca_ignorado_e_tira_o_zumbido_quando_ligado() {
+    let (mut motor, mut controle) = motor_padrao();
+    controle.definir_frequencia_passa_alta(Hertz::try_from(20.0).unwrap());
+    assert!(
+        ganho_em_regime(&mut motor, 60.0) > -3.5,
+        "notch ignorado por padrão"
+    );
+
+    controle
+        .definir_estado_efeito(INDICE_NOTCH, Estado::Ativo)
+        .unwrap();
+    assert!(ganho_em_regime(&mut motor, 60.0) < -30.0);
+    assert!(ganho_em_regime(&mut motor, 180.0) < -30.0);
+
+    controle.definir_rede_notch(RedeEletrica::Hz50);
+    controle.definir_harmonicos_notch(Harmonicos::Desligados);
+    assert!(ganho_em_regime(&mut motor, 50.0) < -30.0);
+    assert!(ganho_em_regime(&mut motor, 150.0) > -1.0);
 }

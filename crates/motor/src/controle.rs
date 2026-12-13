@@ -2,13 +2,16 @@
 
 use std::sync::Arc;
 
-use dsp::{Amostras, Decibeis, Milissegundos, TaxaAmostragem};
+use dsp::{
+    Amostras, Decibeis, Harmonicos, Hertz, Inclinacao, Milissegundos, RedeEletrica, TaxaAmostragem,
+};
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
 
 use crate::cadeia::{CadeiaMontada, CadeiaPreparada};
 use crate::comandos::{ComandoMotor, CAPACIDADE_FILA_COMANDOS};
 use crate::efeito::{Bypass, Efeito, Estado};
+use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
 use crate::efeitos::limiter::EfeitoLimiter;
 use crate::erro::ErroMotor;
@@ -76,7 +79,8 @@ impl ControleMotor {
     }
 
     /// Cadeia padrão ligada aos parâmetros deste controle:
-    /// `GanhoEntrada → GanhoSaida → Limiter` (o limiter sempre por último).
+    /// `GanhoEntrada → PassaAlta → Notch → GanhoSaida → Limiter` (o limiter sempre por último).
+    /// O notch começa ignorado: só faz sentido quando há zumbido.
     #[must_use]
     pub fn cadeia_padrao(&self) -> CadeiaMontada {
         CadeiaMontada::new()
@@ -85,6 +89,16 @@ impl ControleMotor {
                     self.parametros.ganho_entrada(),
                 ))),
                 Estado::Ativo,
+            )
+            .com(
+                Efeito::PassaAlta(EfeitoPassaAlta::new(Arc::clone(
+                    self.parametros.passa_alta(),
+                ))),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::Notch(EfeitoNotch::new(Arc::clone(self.parametros.notch()))),
+                Estado::Ignorado,
             )
             .com(
                 Efeito::GanhoSaida(EfeitoGanho::new(Arc::clone(self.parametros.ganho_saida()))),
@@ -110,6 +124,32 @@ impl ControleMotor {
     /// Ganho de saída, antes do limiter (−24 a +36 dB).
     pub fn definir_ganho_saida(&self, ganho: Decibeis) {
         self.parametros.ganho_saida().definir(ganho);
+    }
+
+    /// Frequência de corte do passa-alta (20 a 300 Hz; fora da faixa, satura). Com rampa.
+    pub fn definir_frequencia_passa_alta(&self, frequencia: Hertz) {
+        self.parametros
+            .passa_alta()
+            .frequencia()
+            .definir(frequencia);
+    }
+
+    /// Inclinação do passa-alta.
+    pub fn definir_inclinacao_passa_alta(&self, inclinacao: Inclinacao) {
+        self.parametros
+            .passa_alta()
+            .inclinacao()
+            .definir(inclinacao);
+    }
+
+    /// Frequência da rede elétrica do notch.
+    pub fn definir_rede_notch(&self, rede: RedeEletrica) {
+        self.parametros.notch().rede().definir(rede);
+    }
+
+    /// Liga ou desliga a atenuação dos harmônicos no notch.
+    pub fn definir_harmonicos_notch(&self, harmonicos: Harmonicos) {
+        self.parametros.notch().harmonicos().definir(harmonicos);
     }
 
     /// Teto do limiter (−12 a 0 dBFS).

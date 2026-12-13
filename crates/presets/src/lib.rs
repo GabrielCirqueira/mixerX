@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Error as ErroJson;
 use thiserror::Error;
 
+pub use efeitos::filtros::{ConfigNotch, ConfigPassaAlta};
 pub use efeitos::ganho::ConfigGanho;
 pub use efeitos::limiter::ConfigLimiter;
 
