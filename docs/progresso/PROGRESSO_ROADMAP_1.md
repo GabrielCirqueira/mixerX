@@ -88,8 +88,11 @@
 - **Verificação**: testes de `ErroComando` (códigos e JSON) e de `SessaoPresets` (cópia "(editado)" após 1 s, troca salvando o pendente, apagar o ativo volta ao "Padrão"); teste de `recriar_motor` no motor; `tsc` e Biome limpos sobre os bindings gerados; `make check` verde (agora com clippy e testes do `app`).
 - **Arquivos**: `Cargo.toml`, `Makefile`, `app/{Cargo.toml, build.rs, capabilities/default.json, src/{lib.rs, estado.rs, erro.rs, eventos.rs, telemetria.rs, ciclo_vida.rs, fluxos.rs, sessao.rs, comandos.rs, comandos/*.rs, bin/exportar_bindings.rs}}`, `crates/presets/{Cargo.toml, src/**}`, `crates/motor/src/controle.rs`, `crates/motor/tests/presets_no_motor.rs`, `web/{package.json, biome.json, src/{bindings/index.ts, main.tsx, App.tsx, shared/{tauri.ts, hooks/*}, features/*/api.ts}}`, `docs/stack/APP_TAURI.md`
 
-### ⏳ Tópico 15 — Interface: tela principal e controles da cadeia
-- **Status**: Pendente
+### ✅ Tópico 15 — Interface: tela principal e controles da cadeia
+- **Status**: Concluído
+- **Implementação**: interface preta com Chakra UI v3 (tema próprio: preto, grafite, verde de sinal, âmbar e vermelho só para alerta) e TanStack Query. Cabeçalho com marca, seletor de preset (menu com fábrica/meus, ponto âmbar de "alterado", salvar, salvar como, renomear, duplicar, importar, exportar e apagar com confirmação), status (verde ao vivo / âmbar iniciando ou reconectando / vermelho parado, clique liga) e bypass geral. Cadeia com um cartão por efeito na ordem do áudio (número, nome, frase explicando, interruptor, indicador de redução de ganho nos dinâmicos), modo Simples/Avançado e EQ de 6 bandas. Componentes `Knob`, `Fader`, `Interruptor`, `Opcoes` e `ValorComUnidade` (arrastar, roda, teclado, duplo clique = padrão vindo do Rust por `efeitos_padrao`, digitação com unidade). Painel de entrada com microfone, saída, aviso e link do VB-Cable e dica do Discord; gaveta de configurações (dispositivos, inicialização, tema e idioma fixos). Toasts para erros, alertas e dispositivos. Ajustes otimistas com no máximo um envio em voo por efeito.
+- **Verificação**: `tsc` e Biome limpos, `vite build` ok, nenhum tipo do Rust escrito à mão (tudo de `bindings`); `make check` verde.
+- **Arquivos**: `web/{package.json, index.html, src/{main.tsx, App.tsx, index.css, theme/sistema.ts, layouts/*, features/{efeitos,presets,entrada,configuracoes,motor}/**, shared/{components/**, hooks/useConsulta.ts, utils/unidades.ts}}}`, `app/src/{comandos/efeitos.rs, lib.rs}`, `docs/guias/DESIGN.md`, `docs/stack/FRONTEND.md`
 
 ### ⏳ Tópico 16 — Interface: medidores, espectro e curva do EQ
 - **Status**: Pendente

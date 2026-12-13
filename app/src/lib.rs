@@ -47,6 +47,7 @@ pub fn especificacao() -> Especificacao<Wry> {
             motor::parar_motor,
             motor::definir_bypass_geral,
             efeitos::ajustar_efeito,
+            efeitos::efeitos_padrao,
             presets::listar_presets,
             presets::preset_atual,
             presets::aplicar_preset,

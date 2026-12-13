@@ -30,6 +30,8 @@ export const commands = {
 	definirBypassGeral: (bypass: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StatusMotor_Serialize>("definir_bypass_geral", { bypass }, options),
 	/** Ajusta um efeito (configuração completa, inclusive ligado/desligado) e aplica no áudio. */
 	ajustarEfeito: (ajuste: AjusteEfeito_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PresetAtual_Serialize>("ajustar_efeito", { ajuste }, options),
+	/** Valores padrão de todos os efeitos (o duplo clique num controle volta a eles). */
+	efeitosPadrao: (options?: InvokeOptions) => __TAURI_INVOKE<EfeitosPreset_Serialize>("efeitos_padrao", undefined, options),
 	/** Fábrica e usuário. */
 	listarPresets: (options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset[]>("listar_presets", undefined, options),
 	/** O preset tocando agora. */

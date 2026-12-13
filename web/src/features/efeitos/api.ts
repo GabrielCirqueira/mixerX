@@ -2,6 +2,7 @@ import { type AjusteEfeito_Deserialize, commands } from '../../bindings'
 
 export const apiEfeitos = {
   ajustar: (ajuste: AjusteEfeito_Deserialize) => commands.ajustarEfeito(ajuste),
+  padrao: () => commands.efeitosPadrao(),
 }
 
 export type {

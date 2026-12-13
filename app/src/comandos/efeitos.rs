@@ -1,5 +1,6 @@
 //! Ajuste dos efeitos em tempo real.
 
+use presets::EfeitosPreset;
 use tauri::State;
 
 use crate::erro::ErroComando;
@@ -13,4 +14,10 @@ pub async fn ajustar_efeito(
     estado: State<'_, EstadoApp>,
 ) -> Result<PresetAtual, ErroComando> {
     estado.ajustar_efeito(ajuste)
+}
+
+/// Valores padrão de todos os efeitos (o duplo clique num controle volta a eles).
+#[tauri::command]
+pub async fn efeitos_padrao() -> Result<EfeitosPreset, ErroComando> {
+    Ok(EfeitosPreset::default())
 }

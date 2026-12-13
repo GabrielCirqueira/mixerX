@@ -1,0 +1,156 @@
+import { Drawer, Portal } from '@chakra-ui/react'
+import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Botao } from '../../../shared/components/Botao'
+import { Interruptor } from '../../../shared/components/audio'
+import { cores } from '../../../theme/sistema'
+import { PainelEntrada } from '../../entrada/components/PainelEntrada'
+import { useInfoApp } from '../../motor/hooks/useMotor'
+import type { ConfiguracaoApp } from '../api'
+import { useConfiguracao, useSalvarConfiguracao } from '../hooks/useConfiguracao'
+
+function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        paddingBottom: 20,
+        borderBottom: `1px solid ${cores.borda}`,
+      }}
+    >
+      <h3
+        style={{
+          margin: 0,
+          fontSize: 11,
+          letterSpacing: 0.8,
+          textTransform: 'uppercase',
+          color: cores.textoApagado,
+        }}
+      >
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+function Linha({
+  texto,
+  detalhe,
+  children,
+}: { texto: string; detalhe?: string; children: ReactNode }) {
+  return (
+    <div
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+    >
+      <div>
+        <div style={{ fontSize: 13 }}>{texto}</div>
+        {detalhe && <div style={{ fontSize: 12, color: cores.textoSuave }}>{detalhe}</div>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+type Preferencia = keyof ConfiguracaoApp['interface']
+
+/** Gaveta de configurações: dispositivos, inicialização, aparência e sobre. */
+export function PainelConfiguracoes({
+  aberto,
+  aoFechar,
+}: { aberto: boolean; aoFechar: () => void }) {
+  const configuracao = useConfiguracao()
+  const salvar = useSalvarConfiguracao()
+  const info = useInfoApp()
+
+  const alternar = (chave: Preferencia, valor: boolean) => {
+    if (configuracao.data) {
+      salvar.mutate({
+        ...configuracao.data,
+        interface: { ...configuracao.data.interface, [chave]: valor },
+      })
+    }
+  }
+
+  const preferencias: ReadonlyArray<{ chave: Preferencia; texto: string; detalhe: string }> = [
+    {
+      chave: 'iniciar_com_windows',
+      texto: 'Iniciar com o Windows',
+      detalhe: 'O mic já sai tratado ao ligar o PC',
+    },
+    { chave: 'iniciar_minimizado', texto: 'Iniciar minimizado', detalhe: 'Abre direto na bandeja' },
+    {
+      chave: 'fechar_para_bandeja',
+      texto: 'Fechar para a bandeja',
+      detalhe: 'O X esconde a janela e o áudio continua',
+    },
+  ]
+
+  return (
+    <Drawer.Root
+      open={aberto}
+      onOpenChange={(detalhes) => !detalhes.open && aoFechar()}
+      placement="end"
+      size="sm"
+    >
+      <Portal>
+        <Drawer.Backdrop style={{ background: 'rgba(0,0,0,0.6)' }} />
+        <Drawer.Positioner>
+          <Drawer.Content
+            style={{
+              background: cores.painel,
+              borderLeft: `1px solid ${cores.bordaForte}`,
+              color: cores.texto,
+            }}
+          >
+            <Drawer.Header
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <Drawer.Title style={{ fontSize: 16 }}>Configurações</Drawer.Title>
+              <Botao
+                variante="fantasma"
+                compacto
+                aria-label="Fechar"
+                icone={<X size={16} />}
+                onClick={aoFechar}
+              />
+            </Drawer.Header>
+            <Drawer.Body style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <Secao titulo="Dispositivos">
+                <PainelEntrada />
+              </Secao>
+              <Secao titulo="Inicialização">
+                {preferencias.map((p) => (
+                  <Linha key={p.chave} texto={p.texto} detalhe={p.detalhe}>
+                    <Interruptor
+                      ligado={configuracao.data?.interface[p.chave] ?? false}
+                      rotulo={p.texto}
+                      desabilitado={!configuracao.data}
+                      aoAlternar={(valor) => alternar(p.chave, valor)}
+                    />
+                  </Linha>
+                ))}
+              </Secao>
+              <Secao titulo="Aparência">
+                <Linha
+                  texto="Tema"
+                  detalhe="O MixerX é escuro de propósito: some na tela durante jogos e lives"
+                >
+                  <span style={{ fontSize: 13, color: cores.textoSuave }}>Escuro</span>
+                </Linha>
+                <Linha texto="Idioma">
+                  <span style={{ fontSize: 13, color: cores.textoSuave }}>Português (Brasil)</span>
+                </Linha>
+              </Secao>
+              <section style={{ fontSize: 12, color: cores.textoApagado }}>
+                MixerX {info.data?.versao ?? ''} · áudio {info.data?.backendAudio ?? ''}
+              </section>
+            </Drawer.Body>
+          </Drawer.Content>
+        </Drawer.Positioner>
+      </Portal>
+    </Drawer.Root>
+  )
+}

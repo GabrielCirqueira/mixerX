@@ -1,0 +1,6 @@
+export { Fader } from './Fader'
+export { IndicadorReducao, type CampoReducao } from './IndicadorReducao'
+export { Interruptor } from './Interruptor'
+export { Knob } from './Knob'
+export { Opcoes } from './Opcoes'
+export { ValorComUnidade } from './ValorComUnidade'

@@ -6,7 +6,7 @@ Interface gráfica construída com **React 19 + TypeScript + Vite**, executando 
 
 ## 1. Arquitetura de Pastas
 
-- `web/bindings/`: tipos TypeScript e wrappers `invoke` gerados automaticamente por `tauri-specta` via `just bindings`. **Nunca editado manualmente.**
+- `web/src/bindings/`: tipos TypeScript e wrappers `invoke` gerados automaticamente por `tauri-specta` via `make bindings`. **Nunca editado manualmente.**
 - `web/src/features/`: módulos isolados por domínio (`entrada/`, `efeitos/`, `presets/`, `medidores/`, `configuracoes/`). Cada feature contém seu próprio `api.ts`, `hooks/` e `components/`.
 - `web/src/shared/`: primitivos reutilizáveis de áudio (`Knob`, `Fader`, `MedidorCanvas`), hooks globais (`useEventoTauri`, `useCanalTelemetria`) e formatadores de unidade (`formatarDecibeis`, `formatarHertz`, `formatarMs`).
 
@@ -33,3 +33,24 @@ Interface gráfica construída com **React 19 + TypeScript + Vite**, executando 
 
 - Renderização textual sempre pelo auto-escaping nativo do JSX (**proibido** `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` ou `document.write`, fiscalizado pelo Biome com `noDangerouslySetInnerHtml: "error"`).
 - Servidor de desenvolvimento Vite restrito exclusivamente a `127.0.0.1:5173` (`strictPort: true`).
+
+---
+
+## 5. Implementação (tópico 15)
+
+| Peça | Local |
+| :--- | :--- |
+| Tema Chakra v3 (preto) | `src/theme/sistema.ts`, ver [DESIGN.md](../guias/DESIGN.md) |
+| Layout | `src/layouts/{LayoutPrincipal, Cabecalho, IndicadorStatus}.tsx` |
+| Cadeia | `src/features/efeitos/{definicoes.ts, components/*, hooks/useEfeitos.ts}` |
+| Presets | `src/features/presets/{hooks/usePresets.ts, components/SeletorPreset.tsx}` |
+| Dispositivos | `src/features/entrada/{hooks/useDispositivos.ts, components/PainelEntrada.tsx}` |
+| Configurações | `src/features/configuracoes/{hooks/useConfiguracao.ts, components/PainelConfiguracoes.tsx}` |
+| Motor | `src/features/motor/hooks/useMotor.ts` |
+| Compartilhado | `src/shared/{components/{audio/*, Botao, Dialogo, Selecao, Notificacoes}, hooks/{useConsulta, useEventoTauri, useCanalTelemetria}, utils/unidades.ts}` |
+
+**Ajuste em tempo real:** `useAjustarEfeito` atualiza o cache do TanStack Query na hora (o controle responde sem esperar o Rust) e envia `ajustar_efeito` com no máximo **um envio em voo por efeito**: ajustes que chegam durante o envio ficam só com o mais recente. Arrastar um knob a 60 Hz nunca empilha comandos, e o Rust aplica com rampa (sem estalo).
+
+**Definições declarativas:** `features/efeitos/definicoes.ts` descreve cada efeito (título, frase, parâmetros com faixa/passo/unidade/escala, discretos, quais aparecem no modo simples). Os padrões do duplo clique vêm do Rust (`efeitos_padrao`), nunca escritos no TypeScript.
+
+**Sem `useEffect` nas features:** eventos via `useEventoTauri`, telemetria via `useCanalTelemetria` (ambos em `shared/hooks`). Erros dos comandos viram toasts (`avisar.erro`) com a mensagem do `ErroComando`.
