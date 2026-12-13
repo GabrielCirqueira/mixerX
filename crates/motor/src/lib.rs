@@ -10,8 +10,8 @@ mod erro;
 pub mod espectro;
 pub mod gravacao;
 pub mod inferencia;
-pub mod montagem;
 pub mod monitor;
+pub mod montagem;
 pub mod motor;
 pub mod parametros;
 pub mod ponte;
@@ -35,8 +35,8 @@ pub use espectro::{
     frequencias_das_bandas, AnalisadorEspectro, QUANTIDADE_BANDAS_ESPECTRO, TAMANHO_FFT,
 };
 pub use gravacao::{EstatisticasAudio, GravacaoAB, VersaoAB, AMOSTRAS_GRAVACAO};
-pub use monitor::{FonteMonitor, ParametrosMonitor};
 pub use inferencia::{EstatisticasIa, RetratoIa, ServicoInferencia};
+pub use monitor::{FonteMonitor, ParametrosMonitor};
 pub use montagem::{posicao, ESTADOS_PADRAO};
 pub use motor::Motor;
 pub use parametros::{

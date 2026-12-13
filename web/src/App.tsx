@@ -8,12 +8,12 @@ export function App() {
     <>
       <BoasVindas />
       <LayoutPrincipal
-      lateral={
-        <>
-          <PainelMedidores />
-          <PainelTesteMic />
-        </>
-      }
+        lateral={
+          <>
+            <PainelMedidores />
+            <PainelTesteMic />
+          </>
+        }
       />
     </>
   )

@@ -3,12 +3,12 @@
 //! O [`ControleMotor`] vive aqui a vida toda do app (parâmetros e IA de ruído carregada);
 //! a cada abertura um motor novo é criado e entregue ao callback do microfone.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use dispositivos::{
     detectar_cabo_virtual, escolher_configuracao, listar_entradas, listar_saidas, presente,
-    ErroDispositivo, TipoDispositivo,
-    FalhaFluxo, IdDispositivo, InfoDispositivo, Preferencia,
+    ErroDispositivo, FalhaFluxo, IdDispositivo, InfoDispositivo, Preferencia, TipoDispositivo,
 };
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{
@@ -131,6 +131,10 @@ pub struct Amostragem {
 
 /// Dono do motor e dos fluxos.
 #[derive(Debug)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "flags independentes do serviço (bypass, mudo, monitor, teste)"
+)]
 pub struct ServicoAudio {
     controle: ControleMotor,
     fluxos: GuardiaoFluxos,
@@ -141,8 +145,10 @@ pub struct ServicoAudio {
     ponte: Option<Arc<EstatisticasPonte>>,
     bypass: bool,
     monitor: Option<InfoDispositivo>,
-    /// Fones escolhidos e o monitor deve reabrir junto com o áudio.
-    monitor_pedido: Option<Option<String>>,
+    /// O monitor deve reabrir junto com o áudio.
+    monitor_desejado: bool,
+    /// Fones escolhidos (`None` = saída padrão).
+    monitor_fones: Option<String>,
     gravando_antes: bool,
     mudo: bool,
 }
@@ -167,7 +173,8 @@ impl ServicoAudio {
             ponte: None,
             bypass: false,
             monitor: None,
-            monitor_pedido: None,
+            monitor_desejado: false,
+            monitor_fones: None,
             gravando_antes: false,
             mudo: false,
         })
@@ -259,7 +266,8 @@ impl ServicoAudio {
         self.entrada = Some(mic);
         self.saida = Some(cabo);
         self.bypass = preset.bypass_geral;
-        if let Some(fones) = self.monitor_pedido.clone() {
+        if self.monitor_desejado {
+            let fones = self.monitor_fones.clone();
             if let Err(erro) = self.abrir_monitor(fones.as_deref()) {
                 warn!(%erro, "audio.monitor.nao_reaberto");
             }
@@ -279,7 +287,8 @@ impl ServicoAudio {
                 &"Ligue o áudio antes do monitor.",
             ));
         }
-        self.monitor_pedido = Some(fones.map(str::to_owned));
+        self.monitor_desejado = true;
+        self.monitor_fones = fones.map(str::to_owned);
         self.abrir_monitor(fones).map_err(ErroComando::from)
     }
 
@@ -288,8 +297,16 @@ impl ServicoAudio {
         let saidas = listar_saidas()?;
         let escolhida = fones
             .and_then(|id| saidas.iter().find(|d| d.id.as_str() == id))
-            .or_else(|| saidas.iter().find(|d| d.padrao && !dispositivos::e_cabo_virtual(&d.nome)))
-            .or_else(|| saidas.iter().find(|d| !dispositivos::e_cabo_virtual(&d.nome)))
+            .or_else(|| {
+                saidas
+                    .iter()
+                    .find(|d| d.padrao && !dispositivos::e_cabo_virtual(&d.nome))
+            })
+            .or_else(|| {
+                saidas
+                    .iter()
+                    .find(|d| !dispositivos::e_cabo_virtual(&d.nome))
+            })
             .cloned()
             .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
                 id: fones.unwrap_or("fones").to_owned(),
@@ -313,7 +330,8 @@ impl ServicoAudio {
                 id: escolhida.id.as_str().to_owned(),
             });
         }
-        self.falhas.retain(|(direcao, _)| *direcao != Direcao::Monitor);
+        self.falhas
+            .retain(|(direcao, _)| *direcao != Direcao::Monitor);
         self.falhas.push((Direcao::Monitor, leitor));
         self.monitor = Some(escolhida);
         Ok(())
@@ -321,7 +339,7 @@ impl ServicoAudio {
 
     /// Desliga o monitor e fecha o stream dos fones.
     pub fn desligar_monitor(&mut self) {
-        self.monitor_pedido = None;
+        self.monitor_desejado = false;
         self.fechar_monitor();
     }
 
@@ -329,7 +347,8 @@ impl ServicoAudio {
         if self.monitor.take().is_some() {
             let _sem_motor = self.controle.desconectar_monitor();
             self.fluxos.fechar_monitor();
-            self.falhas.retain(|(direcao, _)| *direcao != Direcao::Monitor);
+            self.falhas
+                .retain(|(direcao, _)| *direcao != Direcao::Monitor);
         }
     }
 
@@ -389,7 +408,7 @@ impl ServicoAudio {
     /// # Errors
     ///
     /// Sem gravação (ou tocando) ou falha de escrita.
-    pub fn exportar_teste(&self, pasta: &std::path::Path) -> Result<(), ErroComando> {
+    pub fn exportar_teste(&self, pasta: &Path) -> Result<(), ErroComando> {
         let gravacao = self
             .controle
             .gravacao()
@@ -571,7 +590,10 @@ fn taxa(hz: u32) -> TaxaAmostragem {
 }
 
 /// O microfone pedido; se sumiu, o padrão do Windows só quando `usar_padrao`.
-fn escolher_entrada(id: Option<&str>, usar_padrao: bool) -> Result<InfoDispositivo, ErroDispositivo> {
+fn escolher_entrada(
+    id: Option<&str>,
+    usar_padrao: bool,
+) -> Result<InfoDispositivo, ErroDispositivo> {
     let entradas = listar_entradas()?;
     let pedido = id.and_then(|id| entradas.iter().find(|d| d.id.as_str() == id));
     if let (Some(id), None, false) = (id, pedido, usar_padrao) {

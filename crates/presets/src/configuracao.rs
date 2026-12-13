@@ -11,6 +11,10 @@ pub const VERSAO_CONFIGURACAO: u32 = 1;
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "preferências liga/desliga independentes, gravadas como JSON plano"
+)]
 pub struct PreferenciasInterface {
     /// Abrir junto com o Windows.
     pub iniciar_com_windows: bool,

@@ -1,4 +1,4 @@
-import { type AjusteMonitor, type VersaoTeste, commands, events } from '../../bindings'
+import { events, type AjusteMonitor, type VersaoTeste, commands } from '../../bindings'
 
 export const apiTesteMic = {
   statusMonitor: () => commands.statusMonitor(),
@@ -12,7 +12,7 @@ export const apiTesteMic = {
 }
 
 export const eventosTesteMic = {
-  pronto: events.testeMicPronto,
+  pronto: events.testePronto,
 }
 
 export type {

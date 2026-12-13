@@ -55,7 +55,11 @@ function Linha({
   )
 }
 
-type Preferencia = 'iniciar_com_windows' | 'iniciar_minimizado' | 'fechar_para_bandeja' | 'mostrar_overlay_mudo'
+type Preferencia =
+  | 'iniciar_com_windows'
+  | 'iniciar_minimizado'
+  | 'fechar_para_bandeja'
+  | 'mostrar_overlay_mudo'
 type Acao = keyof ConfiguracaoApp['atalhos']
 
 const ACOES: ReadonlyArray<{ chave: Acao; texto: string }> = [
@@ -96,7 +100,11 @@ export function PainelConfiguracoes({
       texto: 'Fechar para a bandeja',
       detalhe: 'O X esconde a janela e o áudio continua',
     },
-    { chave: 'mostrar_overlay_mudo', texto: 'Aviso "MUTADO" na tela', detalhe: 'Canto superior direito, por cima de jogos' },
+    {
+      chave: 'mostrar_overlay_mudo',
+      texto: 'Aviso "MUTADO" na tela',
+      detalhe: 'Canto superior direito, por cima de jogos',
+    },
   ]
 
   const atalhos = configuracao.data?.atalhos
@@ -107,7 +115,10 @@ export function PainelConfiguracoes({
   )
   const mudarAtalho = (chave: Acao, valor: string | null) => {
     if (configuracao.data) {
-      salvar.mutate({ ...configuracao.data, atalhos: { ...configuracao.data.atalhos, [chave]: valor } })
+      salvar.mutate({
+        ...configuracao.data,
+        atalhos: { ...configuracao.data.atalhos, [chave]: valor },
+      })
     }
   }
 

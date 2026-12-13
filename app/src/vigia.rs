@@ -33,7 +33,9 @@ impl Motivo {
     pub fn mensagem(self) -> &'static str {
         match self {
             Self::CallbackParado => "O áudio parou de responder. Reabrindo os dispositivos…",
-            Self::DispositivoSumiu => "Um dispositivo de áudio foi desconectado. Esperando ele voltar…",
+            Self::DispositivoSumiu => {
+                "Um dispositivo de áudio foi desconectado. Esperando ele voltar…"
+            }
             Self::VoltouDaHibernacao => "O PC voltou da suspensão. Reabrindo o áudio…",
         }
     }
@@ -76,7 +78,12 @@ impl Vigia {
     }
 
     /// *Watchdog*: devolve falha se, rodando, o contador de blocos não anda há 500 ms.
-    pub fn observar_blocos(&mut self, rodando: bool, blocos: u64, agora: Instant) -> Option<Motivo> {
+    pub fn observar_blocos(
+        &mut self,
+        rodando: bool,
+        blocos: u64,
+        agora: Instant,
+    ) -> Option<Motivo> {
         if !rodando || blocos != self.ultimo_bloco {
             self.ultimo_bloco = blocos;
             self.desde = agora;
@@ -160,14 +167,23 @@ mod testes {
         let t0 = Instant::now();
         let mut vigia = Vigia::new(t0, SystemTime::now());
         assert_eq!(vigia.observar_blocos(true, 10, t0), None);
-        assert_eq!(vigia.observar_blocos(true, 20, t0 + Duration::from_millis(300)), None);
-        assert_eq!(vigia.observar_blocos(true, 20, t0 + Duration::from_millis(700)), None);
+        assert_eq!(
+            vigia.observar_blocos(true, 20, t0 + Duration::from_millis(300)),
+            None
+        );
+        assert_eq!(
+            vigia.observar_blocos(true, 20, t0 + Duration::from_millis(700)),
+            None
+        );
         assert_eq!(
             vigia.observar_blocos(true, 20, t0 + Duration::from_millis(900)),
             Some(Motivo::CallbackParado)
         );
         // Parado de propósito: nunca é falha.
-        assert_eq!(vigia.observar_blocos(false, 20, t0 + Duration::from_secs(5)), None);
+        assert_eq!(
+            vigia.observar_blocos(false, 20, t0 + Duration::from_secs(5)),
+            None
+        );
     }
 
     #[test]
@@ -192,7 +208,9 @@ mod testes {
         let t0 = Instant::now();
         let p0 = SystemTime::now();
         let mut vigia = Vigia::new(t0, p0);
-        assert!(!vigia.voltou_de_suspensao(t0 + Duration::from_secs(1), p0 + Duration::from_secs(1)));
+        assert!(
+            !vigia.voltou_de_suspensao(t0 + Duration::from_secs(1), p0 + Duration::from_secs(1))
+        );
         // 33 ms de monotônico, mas 2 h de parede: o PC dormiu.
         let t1 = t0 + Duration::from_millis(1_033);
         assert!(vigia.voltou_de_suspensao(t1, p0 + Duration::from_secs(7_200)));

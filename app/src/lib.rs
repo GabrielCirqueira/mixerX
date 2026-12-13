@@ -15,18 +15,19 @@ pub mod sistema;
 pub mod telemetria;
 pub mod vigia;
 
+use std::env;
 use std::sync::atomic::Ordering;
 use std::thread;
 
 use anyhow::{Context, Result};
 use comandos::{
-    ambiente, configuracoes, dispositivos, efeitos, motor, presets, telemetria as canal, teste_mic,
-    sistema as sistema_cmd,
+    ambiente, configuracoes, dispositivos, efeitos, motor, presets, sistema as sistema_cmd,
+    telemetria as canal, teste_mic,
 };
 use estado::{travar, EstadoApp};
 use eventos::{
-    DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado,
-    JanelaParaBandeja, TesteMicPronto,
+    DispositivoDesconectado, DispositivoReconectado, JanelaParaBandeja, MotorAlerta, MotorEstado,
+    PresetAlterado, TesteMicPronto,
 };
 use tauri::{
     generate_context, App, AppHandle, Builder, CloseRequestApi, Manager, RunEvent, WindowEvent, Wry,
@@ -167,7 +168,7 @@ fn preparar(app: &mut App) -> Result<()> {
         warn!(mensagem = %erro.mensagem, "configuracao.sistema.parcial");
     }
     let minimizado = configuracao.interface.iniciar_minimizado
-        || std::env::args().any(|argumento| argumento == ARGUMENTO_MINIMIZADO);
+        || env::args().any(|argumento| argumento == ARGUMENTO_MINIMIZADO);
     if !minimizado {
         focar_janela(&identificador);
     }

@@ -175,7 +175,7 @@ fn atender(pedidos: &Receiver<Pedido>) {
                 let _entregue = resposta.send(());
             }
             Pedido::AbrirMonitor(pedido, resposta) => {
-                monitor = None;
+                let _fechado = monitor.take();
                 let pedido = *pedido;
                 let resultado = abrir_saida(
                     &pedido.saida,
@@ -183,11 +183,13 @@ fn atender(pedidos: &Receiver<Pedido>) {
                     pedido.ao_pedir,
                     pedido.ao_falhar,
                 )
-                .map(|fluxo| monitor = Some(fluxo));
+                .map(|fluxo| {
+                    monitor.replace(fluxo);
+                });
                 let _entregue = resposta.send(resultado);
             }
             Pedido::FecharMonitor(resposta) => {
-                monitor = None;
+                let _fechado = monitor.take();
                 let _entregue = resposta.send(());
             }
         }

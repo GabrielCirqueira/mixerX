@@ -33,8 +33,9 @@ export function AvisoBandeja() {
       }
     >
       <p style={{ margin: 0, color: cores.textoSuave, fontSize: 14, lineHeight: 1.55 }}>
-        Fechar a janela só esconde o MixerX na bandeja, perto do relógio: sua voz continua tratada no Discord.
-        Para sair, use <strong style={{ color: cores.texto }}>Sair do MixerX</strong> no menu do ícone.
+        Fechar a janela só esconde o MixerX na bandeja, perto do relógio: sua voz continua tratada
+        no Discord. Para sair, use <strong style={{ color: cores.texto }}>Sair do MixerX</strong> no
+        menu do ícone.
       </p>
     </Dialogo>
   )

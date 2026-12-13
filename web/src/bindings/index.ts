@@ -62,15 +62,39 @@ export const commands = {
 	salvarConfiguracao: (configuracao: ConfiguracaoApp_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ConfiguracaoApp_Serialize>("salvar_configuracao", { configuracao }, options),
 	/** Registra o canal por onde a interface recebe a telemetria (~30 Hz). Um novo substitui o anterior. */
 	abrirCanalTelemetria: (canal: Channel<PacoteTelemetria>, options?: InvokeOptions) => __TAURI_INVOKE<null>("abrir_canal_telemetria", { canal }, options),
+	/** Situação do monitor. */
+	statusMonitor: (options?: InvokeOptions) => __TAURI_INVOKE<StatusMonitor_Serialize>("status_monitor", undefined, options),
+	/** Liga, desliga ou ajusta o monitor (o volume e os fones ficam salvos; ligado não). */
+	definirMonitor: (ajuste: AjusteMonitor_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<StatusMonitor_Serialize>("definir_monitor", { ajuste }, options),
+	/** Começa a gravar 10 s do microfone cru e do tratado. */
+	iniciarTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<EstadoTeste_Serialize>("iniciar_teste_mic", undefined, options),
+	/** Situação do teste. */
+	estadoTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<EstadoTeste_Serialize>("estado_teste_mic", undefined, options),
+	/** Toca a gravação no monitor, começando pela versão escolhida. */
+	tocarTesteMic: (versao: VersaoTeste, options?: InvokeOptions) => __TAURI_INVOKE<EstadoTeste_Serialize>("tocar_teste_mic", { versao }, options),
+	/** Troca a versão (A/B) durante a reprodução, sem parar. */
+	escolherVersaoTeste: (versao: VersaoTeste, options?: InvokeOptions) => __TAURI_INVOKE<EstadoTeste_Serialize>("escolher_versao_teste", { versao }, options),
+	/** Para a reprodução. */
+	pararTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<EstadoTeste_Serialize>("parar_teste_mic", undefined, options),
+	/** Escolhe uma pasta e grava `mixerx-original.wav` e `mixerx-com-mixerx.wav`. */
+	exportarTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<null>("exportar_teste_mic", undefined, options),
+	/** Muta ou desmuta (silêncio para o Discord, rampa sem estalo). */
+	definirMudo: (mudo: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StatusMotor_Serialize>("definir_mudo", { mudo }, options),
+	/** O usuário leu o aviso "o MixerX continua na bandeja": esconde a janela. */
+	confirmarAvisoBandeja: (options?: InvokeOptions) => __TAURI_INVOKE<null>("confirmar_aviso_bandeja", undefined, options),
+	/** Sai de verdade (salva e fecha os streams). */
+	sairDoApp: (options?: InvokeOptions) => __TAURI_INVOKE<null>("sair_do_app", undefined, options),
 };
 
 /** Events */
 export const events = {
 	dispositivoDesconectado: makeEvent<DispositivoDesconectado, DispositivoDesconectado>("dispositivo:desconectado"),
 	dispositivoReconectado: makeEvent<DispositivoReconectado, DispositivoReconectado>("dispositivo:reconectado"),
+	janelaParaBandeja: makeEvent<JanelaParaBandeja, JanelaParaBandeja>("janela:para-bandeja"),
 	motorAlerta: makeEvent<MotorAlerta, MotorAlerta>("motor:alerta"),
 	motorEstado: makeEvent<MotorEstado_Serialize, MotorEstado_Deserialize>("motor:estado"),
 	presetAlterado: makeEvent<PresetAlterado_Serialize, PresetAlterado_Deserialize>("preset:alterado"),
+	testePronto: makeEvent<TesteMicPronto_Serialize, TesteMicPronto_Deserialize>("teste:pronto"),
 };
 
 /** Built-in Tauri events */
@@ -159,6 +183,33 @@ export type AjusteEfeito_Serialize =
 /**  Limiter. */
 { efeito: "limiter"; config: ConfigLimiter_Serialize };
 
+/**  Pedido da interface para o monitor. */
+export type AjusteMonitor = AjusteMonitor_Serialize | AjusteMonitor_Deserialize;
+
+/**  Pedido da interface para o monitor. */
+export type AjusteMonitor_Deserialize = {
+	/**  Ligado. */
+	ativo: boolean,
+	/**  Fones (`None` = saída padrão do Windows). */
+	dispositivo?: string | null,
+	/**  Volume, em dB (−60 a +6). */
+	volumeDb: number | null,
+	/**  Fonte ao vivo. */
+	fonte: FonteRetorno,
+};
+
+/**  Pedido da interface para o monitor. */
+export type AjusteMonitor_Serialize = {
+	/**  Ligado. */
+	ativo: boolean,
+	/**  Fones (`None` = saída padrão do Windows). */
+	dispositivo: string | null,
+	/**  Volume, em dB (−60 a +6). */
+	volumeDb: number | null,
+	/**  Fonte ao vivo. */
+	fonte: FonteRetorno,
+};
+
 /**  Atalhos globais (texto no formato do Tauri, como `"Ctrl+Alt+M"`; tópico 19). */
 export type Atalhos = Atalhos_Serialize | Atalhos_Deserialize;
 
@@ -170,6 +221,10 @@ export type Atalhos_Deserialize = {
 	alternar_bypass?: string | null,
 	/**  Vai para o próximo preset. */
 	proximo_preset?: string | null,
+	/**  Volta para o preset anterior. */
+	preset_anterior?: string | null,
+	/**  Segurar para falar (solto = mudo). */
+	push_to_talk?: string | null,
 };
 
 /**  Atalhos globais (texto no formato do Tauri, como `"Ctrl+Alt+M"`; tópico 19). */
@@ -180,6 +235,10 @@ export type Atalhos_Serialize = {
 	alternar_bypass: string | null,
 	/**  Vai para o próximo preset. */
 	proximo_preset: string | null,
+	/**  Volta para o preset anterior. */
+	preset_anterior: string | null,
+	/**  Segurar para falar (solto = mudo). */
+	push_to_talk: string | null,
 };
 
 /**  Categoria do erro, para a interface decidir o que mostrar (toast, banner, link). */
@@ -486,6 +545,10 @@ export type ConfiguracaoApp_Deserialize = {
 	interface?: PreferenciasInterface_Deserialize,
 	/**  Atalhos globais. */
 	atalhos?: Atalhos_Deserialize,
+	/**  Monitor nos fones. */
+	monitor?: PreferenciasMonitor_Deserialize,
+	/**  Microfone sumiu: esperar ou usar o padrão. */
+	fallback_entrada?: FallbackEntrada,
 };
 
 /**  O que o app lembra entre execuções (`configuracao.json`). */
@@ -502,6 +565,10 @@ export type ConfiguracaoApp_Serialize = {
 	interface: PreferenciasInterface_Serialize,
 	/**  Atalhos globais. */
 	atalhos: Atalhos_Serialize,
+	/**  Monitor nos fones. */
+	monitor: PreferenciasMonitor_Serialize,
+	/**  Microfone sumiu: esperar ou usar o padrão. */
+	fallback_entrada: FallbackEntrada,
 };
 
 /**  Como o compressor mede o nível. */
@@ -516,7 +583,9 @@ export type Direcao =
 /**  Microfone. */
 "entrada" | 
 /**  Saída (VB-Cable). */
-"saida";
+"saida" | 
+/**  Fones do monitor. */
+"monitor";
 
 /**  Dispositivo como a interface mostra. */
 export type Dispositivo = {
@@ -613,14 +682,57 @@ export type EstadoMotor =
 { tipo: "iniciando" } | 
 /**  Áudio passando pela cadeia. */
 { tipo: "rodando" } | 
-/**  Dispositivo sumiu; tentando reabrir. */
+/**  Dispositivo sumiu; tentando reabrir sozinho. */
 { tipo: "reconectando"; 
 /**  Tentativas feitas até agora. */
-tentativas: number } | 
+tentativas: number; 
+/**  O que aconteceu, para o banner. */
+motivo: string } | 
 /**  Não foi possível abrir o áudio. */
 { tipo: "falhou"; 
 /**  Mensagem para o usuário. */
 motivo: string };
+
+/**  Situação do teste A/B. */
+export type EstadoTeste = EstadoTeste_Serialize | EstadoTeste_Deserialize;
+
+/**  Situação do teste A/B. */
+export type EstadoTeste_Deserialize = {
+	/**  Gravando os 10 s. */
+	gravando: boolean,
+	/**  Tocando no monitor. */
+	tocando: boolean,
+	/**  Versão escolhida no seletor A/B. */
+	versao: VersaoTeste,
+	/**  Medidas da última gravação completa. */
+	resultado?: ResultadoTeste | null,
+};
+
+/**  Situação do teste A/B. */
+export type EstadoTeste_Serialize = {
+	/**  Gravando os 10 s. */
+	gravando: boolean,
+	/**  Tocando no monitor. */
+	tocando: boolean,
+	/**  Versão escolhida no seletor A/B. */
+	versao: VersaoTeste,
+	/**  Medidas da última gravação completa. */
+	resultado: ResultadoTeste | null,
+};
+
+/**  O que fazer quando o microfone escolhido some. */
+export type FallbackEntrada = 
+/**  Fica mudo e avisa, esperando o microfone escolhido voltar. */
+"esperar_escolhido" | 
+/**  Usa o microfone padrão do Windows enquanto isso. */
+"usar_padrao";
+
+/**  O que o monitor toca ao vivo. */
+export type FonteRetorno = 
+/**  Voz tratada (o que o Discord recebe). */
+"tratada" | 
+/**  Microfone cru, para comparar. */
+"original";
 
 /**  Versão e backend de áudio. */
 export type InfoApp = {
@@ -628,6 +740,22 @@ export type InfoApp = {
 	versao: string,
 	/**  Backend de áudio da plataforma. */
 	backendAudio: string,
+};
+
+/**  O usuário fechou a janela pela primeira vez: a interface explica que o MixerX continua na bandeja. */
+export type JanelaParaBandeja = {
+	/**  Sempre `true` (o aviso só aparece uma vez). */
+	primeiraVez: boolean,
+};
+
+/**  Medidas de uma versão gravada. */
+export type MedidasVersao = {
+	/**  RMS de toda a gravação, em dBFS. */
+	nivelMedioDb: number | null,
+	/**  Maior pico, em dBFS. */
+	picoDb: number | null,
+	/**  Ruído de fundo estimado (trechos sem voz), em dBFS. */
+	ruidoFundoDb: number | null,
 };
 
 /**  Nível de um medidor, já com balística (subida instantânea, queda suave, pico retido). */
@@ -688,6 +816,8 @@ export type PacoteTelemetria = {
 	underruns: number,
 	/**  Espectro da saída: 96 bandas log de 20 Hz a 20 kHz, em dB (piso −100). */
 	espectro: (number | null)[],
+	/**  Fração gravada do teste A/B (0 quando não está gravando). */
+	gravacaoProgresso: number | null,
 };
 
 /**  Preferências da janela e da bandeja. */
@@ -701,6 +831,12 @@ export type PreferenciasInterface_Deserialize = {
 	iniciar_minimizado?: boolean,
 	/**  O "X" da janela esconde na bandeja em vez de fechar. */
 	fechar_para_bandeja?: boolean,
+	/**  Mostra o aviso "MUTADO" no canto da tela enquanto mutado. */
+	mostrar_overlay_mudo?: boolean,
+	/**  O aviso "o MixerX continua na bandeja" já foi mostrado. */
+	aviso_bandeja_visto?: boolean,
+	/**  O primeiro uso guiado já foi concluído. */
+	boas_vindas_concluidas?: boolean,
 };
 
 /**  Preferências da janela e da bandeja. */
@@ -711,6 +847,31 @@ export type PreferenciasInterface_Serialize = {
 	iniciar_minimizado: boolean,
 	/**  O "X" da janela esconde na bandeja em vez de fechar. */
 	fechar_para_bandeja: boolean,
+	/**  Mostra o aviso "MUTADO" no canto da tela enquanto mutado. */
+	mostrar_overlay_mudo: boolean,
+	/**  O aviso "o MixerX continua na bandeja" já foi mostrado. */
+	aviso_bandeja_visto: boolean,
+	/**  O primeiro uso guiado já foi concluído. */
+	boas_vindas_concluidas: boolean,
+};
+
+/**  Monitor nos fones (começa sempre desligado; só o dispositivo e o volume são lembrados). */
+export type PreferenciasMonitor = PreferenciasMonitor_Serialize | PreferenciasMonitor_Deserialize;
+
+/**  Monitor nos fones (começa sempre desligado; só o dispositivo e o volume são lembrados). */
+export type PreferenciasMonitor_Deserialize = {
+	/**  Id da saída dos fones. */
+	dispositivo?: string | null,
+	/**  Volume do monitor, em dB inteiros (−60 a +6). */
+	volume_db?: number,
+};
+
+/**  Monitor nos fones (começa sempre desligado; só o dispositivo e o volume são lembrados). */
+export type PreferenciasMonitor_Serialize = {
+	/**  Id da saída dos fones. */
+	dispositivo: string | null,
+	/**  Volume do monitor, em dB inteiros (−60 a +6). */
+	volume_db: number,
 };
 
 /**  Um preset salvo. */
@@ -798,6 +959,14 @@ export type RespostaEq = {
 	ganhosDb: (number | null)[],
 };
 
+/**  Resultado do teste A/B. */
+export type ResultadoTeste = {
+	/**  Microfone cru. */
+	original: MedidasVersao,
+	/**  Com o MixerX. */
+	tratada: MedidasVersao,
+};
+
 /**  Item da lista de presets. */
 export type ResumoPreset = {
 	/**  Id do preset. */
@@ -833,6 +1002,37 @@ export type StatusCaboVirtual_Serialize = {
 	urlDownload: string,
 };
 
+/**  Situação do monitor. */
+export type StatusMonitor = StatusMonitor_Serialize | StatusMonitor_Deserialize;
+
+/**  Situação do monitor. */
+export type StatusMonitor_Deserialize = {
+	/**  Stream dos fones aberto. */
+	ativo: boolean,
+	/**  Fones em uso (ou escolhidos). */
+	dispositivo?: Dispositivo | null,
+	/**  Volume, em dB. */
+	volumeDb: number | null,
+	/**  Fonte ao vivo. */
+	fonte: FonteRetorno,
+	/**  O nome parece de alto-falante: risco de microfonia. */
+	avisoAltoFalante: boolean,
+};
+
+/**  Situação do monitor. */
+export type StatusMonitor_Serialize = {
+	/**  Stream dos fones aberto. */
+	ativo: boolean,
+	/**  Fones em uso (ou escolhidos). */
+	dispositivo: Dispositivo | null,
+	/**  Volume, em dB. */
+	volumeDb: number | null,
+	/**  Fonte ao vivo. */
+	fonte: FonteRetorno,
+	/**  O nome parece de alto-falante: risco de microfonia. */
+	avisoAltoFalante: boolean,
+};
+
 /**  Resumo do motor para o cabeçalho da interface. */
 export type StatusMotor = StatusMotor_Serialize | StatusMotor_Deserialize;
 
@@ -848,6 +1048,8 @@ export type StatusMotor_Deserialize = {
 	bypass: boolean,
 	/**  IA de ruído carregada. */
 	supressaoRuidoDisponivel: boolean,
+	/**  Mutado (silêncio para o VB-Cable). */
+	mudo: boolean,
 };
 
 /**  Resumo do motor para o cabeçalho da interface. */
@@ -862,7 +1064,18 @@ export type StatusMotor_Serialize = {
 	bypass: boolean,
 	/**  IA de ruído carregada. */
 	supressaoRuidoDisponivel: boolean,
+	/**  Mutado (silêncio para o VB-Cable). */
+	mudo: boolean,
 };
+
+/**  O teste A/B terminou de gravar (resultado pronto para ouvir e exportar). */
+export type TesteMicPronto = TesteMicPronto_Serialize | TesteMicPronto_Deserialize;
+
+/**  O teste A/B terminou de gravar (resultado pronto para ouvir e exportar). */
+export type TesteMicPronto_Deserialize = EstadoTeste_Deserialize;
+
+/**  O teste A/B terminou de gravar (resultado pronto para ouvir e exportar). */
+export type TesteMicPronto_Serialize = EstadoTeste_Serialize;
 
 /**  Tipo de alerta do motor. */
 export type TipoAlerta = 
@@ -887,6 +1100,13 @@ export type TipoBandaConfig =
 "passa_baixa" | 
 /**  Notch. */
 "notch";
+
+/**  Versão do teste A/B. */
+export type VersaoTeste = 
+/**  Microfone sem tratamento. */
+"original" | 
+/**  Com o MixerX. */
+"tratada";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

@@ -138,14 +138,21 @@ pub struct EstadoTeste {
     pub resultado: Option<ResultadoTeste>,
 }
 
-const PALAVRAS_ALTO_FALANTE: [&str; 5] = ["alto-falante", "alto falante", "speaker", "altifalante", "monitor de"];
+const PALAVRAS_ALTO_FALANTE: [&str; 5] = [
+    "alto-falante",
+    "alto falante",
+    "speaker",
+    "altifalante",
+    "monitor de",
+];
 const PALAVRAS_FONE: [&str; 5] = ["fone", "headphone", "headset", "earphone", "auricular"];
 
 /// Pelo nome, a saída parece um alto-falante (e não fones)?
 #[must_use]
 pub fn parece_alto_falante(nome: &str) -> bool {
     let nome = nome.to_lowercase();
-    PALAVRAS_ALTO_FALANTE.iter().any(|p| nome.contains(p)) && !PALAVRAS_FONE.iter().any(|p| nome.contains(p))
+    PALAVRAS_ALTO_FALANTE.iter().any(|p| nome.contains(p))
+        && !PALAVRAS_FONE.iter().any(|p| nome.contains(p))
 }
 
 #[cfg(test)]

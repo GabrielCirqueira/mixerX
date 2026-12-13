@@ -15,7 +15,7 @@ export function BannerAudio() {
   const cor = reconectando ? cores.alerta : cores.perigo
   return (
     <div
-      role="status"
+      aria-live="polite"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -31,7 +31,10 @@ export function BannerAudio() {
       <span style={{ flex: 1, color: cores.texto }}>
         {estado.motivo}
         {reconectando && (
-          <span style={{ color: cores.textoSuave }}> · seu microfone está mudo no Discord até voltar.</span>
+          <span style={{ color: cores.textoSuave }}>
+            {' '}
+            · seu microfone está mudo no Discord até voltar.
+          </span>
         )}
       </span>
       <Botao compacto onClick={() => iniciar.mutate()} disabled={iniciar.isPending}>

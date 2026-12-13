@@ -19,7 +19,8 @@ pub async fn confirmar_aviso_bandeja(
     estado: State<'_, EstadoApp>,
     app: AppHandle,
 ) -> Result<(), ErroComando> {
-    estado.alterar_configuracao(|configuracao| configuracao.interface.aviso_bandeja_visto = true)?;
+    estado
+        .alterar_configuracao(|configuracao| configuracao.interface.aviso_bandeja_visto = true)?;
     if let Some(janela) = app.get_webview_window("main") {
         janela
             .hide()

@@ -11,7 +11,9 @@ use std::thread::JoinHandle;
 use std::time::Instant;
 
 use motor::ServicoInferencia;
-use presets::{Armazenamento, ConfiguracaoApp, FallbackEntrada, OrigemPreset, Preset, PresetId, ResumoPreset};
+use presets::{
+    Armazenamento, ConfiguracaoApp, FallbackEntrada, OrigemPreset, Preset, PresetId, ResumoPreset,
+};
 use tauri::ipc::Channel;
 use tracing::{info, warn};
 
@@ -132,7 +134,12 @@ impl EstadoApp {
         };
         let sessao = travar(&self.presets);
         let mut audio = travar(&self.audio);
-        audio.iniciar(entrada.as_deref(), saida.as_deref(), usar_padrao, sessao.preset())?;
+        audio.iniciar(
+            entrada.as_deref(),
+            saida.as_deref(),
+            usar_padrao,
+            sessao.preset(),
+        )?;
         Ok(audio.status())
     }
 

@@ -124,3 +124,9 @@
 - **Verificação**: Verificação completa no fechamento do roadmap (`make check`). Instalador e teste manual: em Windows, pela CI e por `docs/ops/TESTE_MANUAL.md`.
 - **Arquivos**: `.github/workflows/ci.yml`, `Cargo.toml`, `app/{tauri.conf.json, src/lib.rs}`, `web/{package.json, src/{App.tsx, features/boas-vindas/components/BoasVindas.tsx}}`, `CHANGELOG.md`, `README.md`, `docs/ops/{CI.md, BUILD_E_INSTALADOR.md, TESTE_MANUAL.md}`
 
+
+---
+
+### Fechamento do lote 1 (2026-12-13)
+
+Os tópicos 16 a 20 foram escritos em sequência e verificados juntos no fim. Correções desse fechamento: empréstimo duplo no `Retorno::processar` (rascunho emprestado com `mem::take`, sem alocar), `Option<Option<_>>` do monitor trocado por flag + fones, atribuições mortas na thread de fluxos, nome do evento `teste:pronto` nos bindings (`testePronto`) e ajustes de lint (caminhos absolutos, `is_multiple_of`, `struct_excessive_bools` justificado, acessibilidade com `<dialog>`/`aria-live`). Resultado: `make check` verde com **223 testes**, clippy sem avisos no núcleo e no `app`, bindings em dia, `tsc`, Biome e `vite build` limpos. Pendente fora do WSL: rodar o `TESTE_MANUAL.md` num Windows e a primeira execução da CI (`windows-latest`), que compila `dsp`/`motor` com o MSVC e gera o instalador.

@@ -68,9 +68,10 @@ impl GravacaoAB {
             .min(tratada.len())
             .min(AMOSTRAS_GRAVACAO.saturating_sub(inicio));
         let fim = inicio + quantidade;
-        if let (Some(destino), Some(origem)) =
-            (self.original.get_mut(inicio..fim), original.get(..quantidade))
-        {
+        if let (Some(destino), Some(origem)) = (
+            self.original.get_mut(inicio..fim),
+            original.get(..quantidade),
+        ) {
             destino.copy_from_slice(origem);
         }
         if let (Some(destino), Some(origem)) =
@@ -196,6 +197,9 @@ fn escrever_wav(amostras: &[f32], destino: &Path) -> IoResult<()> {
 
 #[cfg(test)]
 mod testes {
+    use std::env::temp_dir;
+    use std::fs::{create_dir_all, metadata};
+
     use super::*;
 
     #[test]
@@ -207,11 +211,11 @@ mod testes {
             blocos += 1;
         }
         assert_eq!(blocos + 1, 1_000);
-        let pasta = std::env::temp_dir().join("mixerx-teste-wav");
-        std::fs::create_dir_all(&pasta).unwrap();
+        let pasta = temp_dir().join("mixerx-teste-wav");
+        create_dir_all(&pasta).unwrap();
         let arquivo = pasta.join("original.wav");
         gravacao.exportar_wav(VersaoAB::Original, &arquivo).unwrap();
-        let tamanho = std::fs::metadata(&arquivo).unwrap().len();
+        let tamanho = metadata(&arquivo).unwrap().len();
         assert_eq!(tamanho, 44 + AMOSTRAS_GRAVACAO as u64 * 4);
         let medidas = gravacao.estatisticas(VersaoAB::Tratada);
         assert!((medidas.pico_db + 12.04).abs() < 0.1);

@@ -22,15 +22,15 @@ use crate::efeitos::gate::EfeitoGate;
 use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::erro::ErroMotor;
-use crate::gravacao::GravacaoAB;
-use crate::monitor::{Devolucao, ParametrosMonitor, Retorno, CAPACIDADE_DEVOLUCAO};
-use crate::ponte::LadoEntrada;
 use crate::espectro::{criar_canal_espectro, AnalisadorEspectro};
+use crate::gravacao::GravacaoAB;
 use crate::inferencia::ServicoInferencia;
+use crate::monitor::{Devolucao, ParametrosMonitor, Retorno, CAPACIDADE_DEVOLUCAO};
 use crate::montagem::{escrever_parametros, estados, lookahead_gate, posicao, ESTADOS_PADRAO};
 use crate::motor::{Motor, BLOCOS_RETENCAO_PICO, CAPACIDADE_FILA_DESCARTE};
 use crate::parametros::ParametrosAtomicos;
 use crate::ponte::EstatisticasPonte;
+use crate::ponte::LadoEntrada;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 
 /// Cria o par motor (thread de áudio) e controle (thread de controle).

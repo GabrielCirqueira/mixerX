@@ -16,11 +16,12 @@ use tracing::{info, warn};
 
 use crate::bandeja;
 use crate::ciclo_vida::{Amostragem, Direcao, EstadoMotor};
-use crate::vigia::{Motivo, Vigia};
 use crate::estado::{travar, EstadoApp};
 use crate::eventos::{
-    DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado, TesteMicPronto, TipoAlerta,
+    DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado,
+    TesteMicPronto, TipoAlerta,
 };
+use crate::vigia::{Motivo, Vigia};
 
 /// Período de envio (≈ 30 Hz).
 pub const PERIODO: Duration = Duration::from_millis(33);
@@ -205,7 +206,7 @@ fn laco(app: &AppHandle) {
         anterior = agora;
         salvar_se_preciso(app, &estado, agora);
         quadros = quadros.wrapping_add(1);
-        if quadros % QUADROS_POR_SEGUNDO == 0 {
+        if quadros.is_multiple_of(QUADROS_POR_SEGUNDO) {
             bandeja::atualizar(app);
         }
     }
@@ -232,7 +233,9 @@ fn vigiar(
             cair(app, estado, vigia, Motivo::VoltouDaHibernacao, agora);
             return;
         }
-        if vigia.hora_de_verificar_presenca(agora) && !travar(&estado.audio).dispositivos_presentes() {
+        if vigia.hora_de_verificar_presenca(agora)
+            && !travar(&estado.audio).dispositivos_presentes()
+        {
             cair(app, estado, vigia, Motivo::DispositivoSumiu, agora);
         }
         return;

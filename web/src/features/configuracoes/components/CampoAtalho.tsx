@@ -1,7 +1,12 @@
 import { type KeyboardEvent, useState } from 'react'
 import { cores, fontes } from '../../../theme/sistema'
 
-const MODIFICADORES: Record<string, string> = { Control: 'Ctrl', Alt: 'Alt', Shift: 'Shift', Meta: 'Super' }
+const MODIFICADORES: Record<string, string> = {
+  Control: 'Ctrl',
+  Alt: 'Alt',
+  Shift: 'Shift',
+  Meta: 'Super',
+}
 
 /** Converte o evento de teclado no formato do Tauri (`Ctrl+Alt+M`). `null` = só modificadores. */
 function combinacao(evento: KeyboardEvent): string | null {
@@ -12,7 +17,11 @@ function combinacao(evento: KeyboardEvent): string | null {
   if (evento.shiftKey) partes.push('Shift')
   if (evento.metaKey) partes.push('Super')
   const codigo = evento.code
-  const tecla = codigo.startsWith('Key') ? codigo.slice(3) : codigo.startsWith('Digit') ? codigo.slice(5) : codigo
+  const tecla = codigo.startsWith('Key')
+    ? codigo.slice(3)
+    : codigo.startsWith('Digit')
+      ? codigo.slice(5)
+      : codigo
   partes.push(tecla)
   return partes.join('+')
 }
@@ -48,7 +57,9 @@ export function CampoAtalho({ rotulo, valor, conflito, aoMudar }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+    <div
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+    >
       <span style={{ fontSize: 13 }}>{rotulo}</span>
       <button
         type="button"

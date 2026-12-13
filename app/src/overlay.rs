@@ -16,22 +16,26 @@ const MARGEM: i32 = 24;
 ///
 /// Se o sistema recusar a janela.
 pub fn criar(app: &AppHandle) -> tauri::Result<()> {
-    let janela = WebviewWindowBuilder::new(app, ROTULO, WebviewUrl::App("index.html#overlay".into()))
-        .title("MixerX: mutado")
-        .inner_size(LARGURA, ALTURA)
-        .decorations(false)
-        .transparent(true)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .resizable(false)
-        .focused(false)
-        .shadow(false)
-        .visible(false)
-        .build()?;
+    let janela =
+        WebviewWindowBuilder::new(app, ROTULO, WebviewUrl::App("index.html#overlay".into()))
+            .title("MixerX: mutado")
+            .inner_size(LARGURA, ALTURA)
+            .decorations(false)
+            .transparent(true)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .focused(false)
+            .shadow(false)
+            .visible(false)
+            .build()?;
     if let Some(monitor) = janela.primary_monitor()? {
         let escala = monitor.scale_factor();
         let largura = monitor.size().width;
-        #[allow(clippy::cast_possible_truncation, reason = "dimensões de tela cabem em i32")]
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "dimensões de tela cabem em i32"
+        )]
         let x = i32::try_from(largura).unwrap_or(1920) - (LARGURA * escala) as i32 - MARGEM;
         janela.set_position(PhysicalPosition::new(x, MARGEM))?;
     }
@@ -48,7 +52,11 @@ pub fn atualizar(app: &AppHandle, mudo: bool) {
     let Some(janela) = app.get_webview_window(ROTULO) else {
         return;
     };
-    let resultado = if mostrar { janela.show() } else { janela.hide() };
+    let resultado = if mostrar {
+        janela.show()
+    } else {
+        janela.hide()
+    };
     if let Err(erro) = resultado {
         warn!(%erro, "overlay.falhou");
     }

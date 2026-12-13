@@ -44,8 +44,14 @@ pub async fn definir_monitor(
 ) -> Result<StatusMonitor, ErroComando> {
     let volume = ajuste.volume_db.clamp(VOLUME_MINIMO_DB, VOLUME_MAXIMO_DB);
     estado.alterar_configuracao(|configuracao| {
-        configuracao.monitor.dispositivo.clone_from(&ajuste.dispositivo);
-        #[allow(clippy::cast_possible_truncation, reason = "volume limitado a −60..6 dB")]
+        configuracao
+            .monitor
+            .dispositivo
+            .clone_from(&ajuste.dispositivo);
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "volume limitado a −60..6 dB"
+        )]
         let inteiro = volume.round() as i32;
         configuracao.monitor.volume_db = inteiro;
     })?;
@@ -87,7 +93,12 @@ pub async fn tocar_teste_mic(
     estado: State<'_, EstadoApp>,
 ) -> Result<EstadoTeste, ErroComando> {
     let mut audio = travar(&estado.audio);
-    audio.controle().parametros().monitor().versao().definir(versao.into());
+    audio
+        .controle()
+        .parametros()
+        .monitor()
+        .versao()
+        .definir(versao.into());
     audio.tocar_teste()?;
     Ok(audio.estado_teste())
 }
@@ -99,7 +110,12 @@ pub async fn escolher_versao_teste(
     estado: State<'_, EstadoApp>,
 ) -> Result<EstadoTeste, ErroComando> {
     let audio = travar(&estado.audio);
-    audio.controle().parametros().monitor().versao().definir(versao.into());
+    audio
+        .controle()
+        .parametros()
+        .monitor()
+        .versao()
+        .definir(versao.into());
     Ok(audio.estado_teste())
 }
 

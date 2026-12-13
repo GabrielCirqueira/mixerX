@@ -66,7 +66,10 @@ pub fn trocar_preset_relativo(app: &AppHandle, passo: isize) {
     let estado = app.state::<EstadoApp>();
     let (lista, atual) = {
         let sessao = travar(&estado.presets);
-        (sessao.listar().unwrap_or_default(), sessao.preset().id.clone())
+        (
+            sessao.listar().unwrap_or_default(),
+            sessao.preset().id.clone(),
+        )
     };
     if lista.is_empty() {
         return;
@@ -85,7 +88,10 @@ pub fn trocar_preset_relativo(app: &AppHandle, passo: isize) {
 /// # Errors
 ///
 /// Atalho inválido, repetido ou já usado por outro programa.
-pub fn aplicar_configuracao(app: &AppHandle, configuracao: &ConfiguracaoApp) -> Result<(), ErroComando> {
+pub fn aplicar_configuracao(
+    app: &AppHandle,
+    configuracao: &ConfiguracaoApp,
+) -> Result<(), ErroComando> {
     atalhos::registrar(app, &configuracao.atalhos)?;
     let autostart = app.autolaunch();
     let ligado = autostart.is_enabled().unwrap_or(false);

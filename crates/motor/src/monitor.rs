@@ -224,9 +224,22 @@ impl Retorno {
                 }
             }
         }
-        let Some(saida) = self.saida.get_mut(..n) else {
-            return;
-        };
+        // Empresta o rascunho (troca por um `Vec` vazio, sem alocar) para poder devolver itens.
+        let mut rascunho = mem::take(&mut self.saida);
+        self.preencher_saida(rascunho.get_mut(..n).unwrap_or_default(), tratado);
+        if let (Some(monitor), Some(saida)) = (self.monitor.as_mut(), rascunho.get_mut(..n)) {
+            let ganho = self.parametros.volume.ler().to_linear().valor();
+            for amostra in saida.iter_mut() {
+                *amostra *= ganho;
+            }
+            monitor.receber(saida, |_bloco| {});
+        }
+        self.saida = rascunho;
+    }
+
+    /// Escolhe o que o monitor toca: a reprodução do teste, o original ou o tratado.
+    fn preencher_saida(&mut self, saida: &mut [f32], tratado: &[f32]) {
+        let n = saida.len();
         if let Some(gravacao) = self.tocando.as_mut() {
             if !gravacao.tocar(self.parametros.versao.ler(), saida) {
                 if let Some(fim) = self.tocando.take() {
@@ -238,13 +251,5 @@ impl Retorno {
         } else if let Some(origem) = tratado.get(..n) {
             saida.copy_from_slice(origem);
         }
-        let Some(monitor) = self.monitor.as_mut() else {
-            return;
-        };
-        let ganho = self.parametros.volume.ler().to_linear().valor();
-        for amostra in saida.iter_mut() {
-            *amostra *= ganho;
-        }
-        monitor.receber(saida, |_bloco| {});
     }
 }

@@ -6,9 +6,13 @@ import { useCanalTelemetria } from '../../../shared/hooks/useCanalTelemetria'
 import { useCanvasAnimado } from '../../../shared/hooks/useCanvasAnimado'
 import { cores } from '../../../theme/sistema'
 import { useConfiguracao, useSalvarConfiguracao } from '../../configuracoes/hooks/useConfiguracao'
-import { useCaboVirtual, useEntradas, useEscolherEntrada } from '../../entrada/hooks/useDispositivos'
+import {
+  useCaboVirtual,
+  useEntradas,
+  useEscolherEntrada,
+} from '../../entrada/hooks/useDispositivos'
 import { useStatusMotor } from '../../motor/hooks/useMotor'
-import { useListaPresets, usePresetAtual, usarAplicarPreset } from '../../presets/hooks/usePresets'
+import { usarAplicarPreset, useListaPresets, usePresetAtual } from '../../presets/hooks/usePresets'
 import { useEstadoTeste, useIniciarTeste } from '../../teste-mic/hooks/useTesteMic'
 
 const PASSOS = ['VB-Cable', 'Microfone', 'Preset', 'Teste', 'Discord'] as const
@@ -24,7 +28,14 @@ function NivelAoVivo() {
     ctx.fillStyle = fracao > 0.95 ? cores.perigo : cores.sinal
     ctx.fillRect(0, 0, largura * fracao, altura)
   })
-  return <canvas ref={canvas} role="img" aria-label="Nível do microfone" style={{ width: '100%', height: 10, borderRadius: 6, display: 'block' }} />
+  return (
+    <canvas
+      ref={canvas}
+      role="img"
+      aria-label="Nível do microfone"
+      style={{ width: '100%', height: 10, borderRadius: 6, display: 'block' }}
+    />
+  )
 }
 
 function Passo({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -58,19 +69,64 @@ export function BoasVindas() {
   }
   const concluir = () => {
     if (configuracao.data) {
-      salvar.mutate({ ...configuracao.data, interface: { ...configuracao.data.interface, boas_vindas_concluidas: true } })
+      salvar.mutate({
+        ...configuracao.data,
+        interface: { ...configuracao.data.interface, boas_vindas_concluidas: true },
+      })
     }
   }
   const ultimo = passo === PASSOS.length - 1
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Primeiro uso do MixerX" style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(6px)', display: 'grid', placeItems: 'center' }}>
-      <div style={{ width: 560, maxWidth: 'calc(100vw - 40px)', background: cores.cartao, border: `1px solid ${cores.bordaForte}`, borderRadius: 20, padding: 28, display: 'flex', flexDirection: 'column', gap: 24, boxShadow: '0 30px 100px rgba(0,0,0,0.9)' }}>
+    <dialog
+      open
+      aria-modal="true"
+      aria-label="Primeiro uso do MixerX"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1000,
+        width: '100%',
+        height: '100%',
+        maxWidth: 'none',
+        maxHeight: 'none',
+        margin: 0,
+        padding: 0,
+        border: 'none',
+        color: cores.texto,
+        background: 'rgba(0,0,0,0.92)',
+        backdropFilter: 'blur(6px)',
+        display: 'grid',
+        placeItems: 'center',
+      }}
+    >
+      <div
+        style={{
+          width: 560,
+          maxWidth: 'calc(100vw - 40px)',
+          background: cores.cartao,
+          border: `1px solid ${cores.bordaForte}`,
+          borderRadius: 20,
+          padding: 28,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 24,
+          boxShadow: '0 30px 100px rgba(0,0,0,0.9)',
+        }}
+      >
         <ol style={{ display: 'flex', gap: 6, margin: 0, padding: 0, listStyle: 'none' }}>
           {PASSOS.map((nome, i) => (
             <li key={nome} style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ height: 3, borderRadius: 3, background: i <= passo ? cores.sinal : cores.controleRealce }} />
-              <span style={{ fontSize: 11, color: i === passo ? cores.texto : cores.textoApagado }}>{nome}</span>
+              <span
+                style={{
+                  height: 3,
+                  borderRadius: 3,
+                  background: i <= passo ? cores.sinal : cores.controleRealce,
+                }}
+              />
+              <span style={{ fontSize: 11, color: i === passo ? cores.texto : cores.textoApagado }}>
+                {nome}
+              </span>
             </li>
           ))}
         </ol>
@@ -78,18 +134,39 @@ export function BoasVindas() {
         {passo === 0 && (
           <Passo titulo="Bem-vindo ao MixerX">
             <p style={texto}>
-              O MixerX trata o seu microfone e entrega a voz limpa ao Discord por um “fio virtual”, o VB-Audio Virtual Cable.
+              O MixerX trata o seu microfone e entrega a voz limpa ao Discord por um “fio virtual”,
+              o VB-Audio Virtual Cable.
             </p>
             {cabo.data?.instalado ? (
-              <p style={{ ...texto, color: cores.sinal, display: 'flex', gap: 8, alignItems: 'center' }}>
+              <p
+                style={{
+                  ...texto,
+                  color: cores.sinal,
+                  display: 'flex',
+                  gap: 8,
+                  alignItems: 'center',
+                }}
+              >
                 <Check size={16} /> VB-Cable encontrado ({cabo.data.nome}).
               </p>
             ) : (
               <>
                 <p style={{ ...texto, color: cores.alerta }}>
-                  O VB-Cable não está instalado. Baixe, rode o instalador como administrador e reinicie o PC.
+                  O VB-Cable não está instalado. Baixe, rode o instalador como administrador e
+                  reinicie o PC.
                 </p>
-                <a href={cabo.data?.urlDownload ?? 'https://vb-audio.com/Cable/'} target="_blank" rel="noreferrer" style={{ color: cores.sinal, display: 'inline-flex', gap: 6, alignItems: 'center', fontWeight: 600 }}>
+                <a
+                  href={cabo.data?.urlDownload ?? 'https://vb-audio.com/Cable/'}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    color: cores.sinal,
+                    display: 'inline-flex',
+                    gap: 6,
+                    alignItems: 'center',
+                    fontWeight: 600,
+                  }}
+                >
                   Baixar no site oficial <ExternalLink size={14} />
                 </a>
               </>
@@ -125,7 +202,16 @@ export function BoasVindas() {
                       type="button"
                       className="mx-foco"
                       onClick={() => aplicar.mutate(p.id)}
-                      style={{ padding: '12px 14px', borderRadius: 12, textAlign: 'left', cursor: 'pointer', fontSize: 14, fontWeight: 600, background: ativo ? cores.sinalSuave : cores.controle, border: `1px solid ${ativo ? cores.sinal : cores.bordaForte}` }}
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: 12,
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        fontSize: 14,
+                        fontWeight: 600,
+                        background: ativo ? cores.sinalSuave : cores.controle,
+                        border: `1px solid ${ativo ? cores.sinal : cores.bordaForte}`,
+                      }}
                     >
                       {p.nome}
                     </button>
@@ -138,26 +224,45 @@ export function BoasVindas() {
         {passo === 3 && (
           <Passo titulo="Ouça a diferença">
             <p style={texto}>
-              Grave 10 s falando normalmente. Depois, ligue o monitor nos fones (painel lateral) e compare o original com o MixerX.
+              Grave 10 s falando normalmente. Depois, ligue o monitor nos fones (painel lateral) e
+              compare o original com o MixerX.
             </p>
-            <Botao variante="primario" onClick={() => gravar.mutate(undefined)} disabled={teste.data?.gravando || gravar.isPending}>
-              {teste.data?.gravando ? 'Gravando…' : teste.data?.resultado ? 'Gravado! Gravar de novo' : 'Gravar 10 s'}
+            <Botao
+              variante="primario"
+              onClick={() => gravar.mutate(undefined)}
+              disabled={teste.data?.gravando || gravar.isPending}
+            >
+              {teste.data?.gravando
+                ? 'Gravando…'
+                : teste.data?.resultado
+                  ? 'Gravado! Gravar de novo'
+                  : 'Gravar 10 s'}
             </Botao>
           </Passo>
         )}
 
         {passo === 4 && (
           <Passo titulo="Agora, no Discord">
-            <ol style={{ ...texto, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <ol
+              style={{
+                ...texto,
+                paddingLeft: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
               <li>
                 Abra <strong style={{ color: cores.texto }}>Configurações → Voz e vídeo</strong>.
               </li>
               <li>
-                Em <em>Dispositivo de entrada</em>, escolha <strong style={{ color: cores.texto }}>CABLE Output</strong>.
+                Em <em>Dispositivo de entrada</em>, escolha{' '}
+                <strong style={{ color: cores.texto }}>CABLE Output</strong>.
               </li>
               <li>
                 Desligue a <strong style={{ color: cores.texto }}>supressão de ruído</strong> e o{' '}
-                <strong style={{ color: cores.texto }}>ganho automático</strong> do Discord: o MixerX já faz isso.
+                <strong style={{ color: cores.texto }}>ganho automático</strong> do Discord: o
+                MixerX já faz isso.
               </li>
               <li>Fechar a janela deixa o MixerX na bandeja, sempre ligado.</li>
             </ol>
@@ -173,6 +278,6 @@ export function BoasVindas() {
           </Botao>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

@@ -46,7 +46,7 @@ fn lista(atalhos: &Atalhos) -> Vec<(Acao, &str)> {
     .collect()
 }
 
-fn erro(mensagem: String) -> ErroComando {
+fn erro(mensagem: &str) -> ErroComando {
     ErroComando::novo(CodigoErro::Interno, &mensagem)
 }
 
@@ -58,10 +58,14 @@ fn erro(mensagem: String) -> ErroComando {
 pub fn validar(atalhos: &Atalhos) -> Result<(), ErroComando> {
     let mut vistos: HashMap<Shortcut, Acao> = HashMap::new();
     for (acao, texto) in lista(atalhos) {
-        let atalho = Shortcut::from_str(texto)
-            .map_err(|_invalido| erro(format!("\"{texto}\" não é um atalho válido ({}).", acao.nome())))?;
+        let atalho = Shortcut::from_str(texto).map_err(|_invalido| {
+            erro(&format!(
+                "\"{texto}\" não é um atalho válido ({}).",
+                acao.nome()
+            ))
+        })?;
         if let Some(outra) = vistos.insert(atalho, acao) {
-            return Err(erro(format!(
+            return Err(erro(&format!(
                 "\"{texto}\" está em duas ações: {} e {}.",
                 outra.nome(),
                 acao.nome()
@@ -81,14 +85,16 @@ pub fn registrar(app: &AppHandle, atalhos: &Atalhos) -> Result<(), ErroComando> 
     let global = app.global_shortcut();
     global
         .unregister_all()
-        .map_err(|falha| erro(format!("Não foi possível limpar os atalhos: {falha}")))?;
+        .map_err(|falha| erro(&format!("Não foi possível limpar os atalhos: {falha}")))?;
     let mut push_to_talk = false;
     for (acao, texto) in lista(atalhos) {
         push_to_talk |= acao == Acao::PushToTalk;
         global
-            .on_shortcut(texto, move |app, _atalho, evento| executar(app, acao, evento.state()))
+            .on_shortcut(texto, move |app, _atalho, evento| {
+                executar(app, acao, evento.state());
+            })
             .map_err(|_ocupado| {
-                erro(format!(
+                erro(&format!(
                     "Não foi possível usar \"{texto}\" para {}: outro programa já usa esse atalho.",
                     acao.nome()
                 ))
@@ -131,7 +137,10 @@ mod testes {
         };
         assert!(validar(&atalhos).is_ok());
         atalhos.proximo_preset = Some("Ctrl+Alt+M".to_owned());
-        assert!(validar(&atalhos).unwrap_err().mensagem.contains("duas ações"));
+        assert!(validar(&atalhos)
+            .unwrap_err()
+            .mensagem
+            .contains("duas ações"));
         atalhos.proximo_preset = Some("Ctrl+Banana".to_owned());
         assert!(validar(&atalhos).is_err());
     }

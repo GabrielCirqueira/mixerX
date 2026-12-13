@@ -62,8 +62,9 @@ fn icone(aparencia: Aparencia) -> Image<'static> {
     let [r, g, b] = aparencia.cor();
     let alturas = [6_i32, 12, 18, 12, 6];
     let mut rgba = Vec::with_capacity((LADO * LADO * 4) as usize);
-    for y in 0..LADO as i32 {
-        for x in 0..LADO as i32 {
+    let lado = i32::try_from(LADO).unwrap_or(32);
+    for y in 0..lado {
+        for x in 0..lado {
             let canto = |cx: i32, cy: i32| (x - cx).pow(2) + (y - cy).pow(2) > 36;
             let fora = (x < 6 && y < 6 && canto(6, 6))
                 || (x > 25 && y < 6 && canto(25, 6))
@@ -71,7 +72,8 @@ fn icone(aparencia: Aparencia) -> Image<'static> {
                 || (x > 25 && y > 25 && canto(25, 25));
             let barra = alturas.iter().enumerate().any(|(i, &altura)| {
                 let centro = 6 + i32::try_from(i).unwrap_or(0) * 5;
-                (centro - 1..=centro + 1).contains(&x) && (16 - altura / 2..16 + altura / 2).contains(&y)
+                (centro - 1..=centro + 1).contains(&x)
+                    && (16 - altura / 2..16 + altura / 2).contains(&y)
             });
             let pixel = if fora {
                 [0, 0, 0, 0]
@@ -124,15 +126,32 @@ fn assinatura(app: &AppHandle) -> Assinatura {
 fn menu(app: &AppHandle, dados: &Assinatura) -> tauri::Result<Menu<Wry>> {
     let abrir = MenuItem::with_id(app, "abrir", "Abrir o MixerX", true, None::<&str>)?;
     let mudo = CheckMenuItem::with_id(app, "mudo", "Mutado", true, dados.mudo, None::<&str>)?;
-    let bypass = CheckMenuItem::with_id(app, "bypass", "Bypass (sem efeitos)", true, dados.bypass, None::<&str>)?;
+    let bypass = CheckMenuItem::with_id(
+        app,
+        "bypass",
+        "Bypass (sem efeitos)",
+        true,
+        dados.bypass,
+        None::<&str>,
+    )?;
     let itens = dados
         .presets
         .iter()
         .map(|(id, nome)| {
-            CheckMenuItem::with_id(app, format!("preset:{id}"), nome, true, *id == dados.preset, None::<&str>)
+            CheckMenuItem::with_id(
+                app,
+                format!("preset:{id}"),
+                nome,
+                true,
+                *id == dados.preset,
+                None::<&str>,
+            )
         })
         .collect::<tauri::Result<Vec<_>>>()?;
-    let referencias: Vec<&dyn IsMenuItem<Wry>> = itens.iter().map(|item| item as &dyn IsMenuItem<Wry>).collect();
+    let referencias: Vec<&dyn IsMenuItem<Wry>> = itens
+        .iter()
+        .map(|item| item as &dyn IsMenuItem<Wry>)
+        .collect();
     let presets = Submenu::with_id_and_items(app, "presets", "Preset", true, &referencias)?;
     let separador = PredefinedMenuItem::separator(app)?;
     let sair = MenuItem::with_id(app, "sair", "Sair do MixerX", true, None::<&str>)?;

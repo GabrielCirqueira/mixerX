@@ -1,7 +1,7 @@
 import { Download, Headphones, Mic, Play, Square } from 'lucide-react'
-import { Fader, Interruptor, Opcoes } from '../../../shared/components/audio'
 import { Botao } from '../../../shared/components/Botao'
 import { Selecao } from '../../../shared/components/Selecao'
+import { Fader, Interruptor, Opcoes } from '../../../shared/components/audio'
 import { useCanalTelemetria } from '../../../shared/hooks/useCanalTelemetria'
 import { useCanvasAnimado } from '../../../shared/hooks/useCanvasAnimado'
 import { formatarValor } from '../../../shared/utils/unidades'
@@ -19,16 +19,35 @@ import {
   useTocarTeste,
 } from '../hooks/useTesteMic'
 
-function Medidas({ titulo, medidas, destaque }: { titulo: string; medidas: MedidasVersao; destaque: boolean }) {
+function Medidas({
+  titulo,
+  medidas,
+  destaque,
+}: { titulo: string; medidas: MedidasVersao; destaque: boolean }) {
   const linha = (rotulo: string, valor: number | null) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
       <span style={{ color: cores.textoSuave }}>{rotulo}</span>
-      <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatarValor(valor ?? -120, 'dB')}</span>
+      <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {formatarValor(valor ?? -120, 'dB')}
+      </span>
     </div>
   )
   return (
-    <div style={{ flex: 1, padding: 10, borderRadius: 10, background: cores.fundo, border: `1px solid ${destaque ? cores.sinal : cores.borda}`, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <strong style={{ fontSize: 12, color: destaque ? cores.sinal : cores.texto }}>{titulo}</strong>
+    <div
+      style={{
+        flex: 1,
+        padding: 10,
+        borderRadius: 10,
+        background: cores.fundo,
+        border: `1px solid ${destaque ? cores.sinal : cores.borda}`,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4,
+      }}
+    >
+      <strong style={{ fontSize: 12, color: destaque ? cores.sinal : cores.texto }}>
+        {titulo}
+      </strong>
       {linha('Médio', medidas.nivelMedioDb)}
       {linha('Pico', medidas.picoDb)}
       {linha('Ruído', medidas.ruidoFundoDb)}
@@ -46,7 +65,14 @@ function ProgressoGravacao() {
     ctx.fillStyle = cores.perigo
     ctx.fillRect(0, 0, largura * Math.min(1, progresso ?? 0), altura)
   })
-  return <canvas ref={canvas} role="img" aria-label="Progresso da gravação" style={{ width: '100%', height: 6, borderRadius: 6, display: 'block' }} />
+  return (
+    <canvas
+      ref={canvas}
+      role="img"
+      aria-label="Progresso da gravação"
+      style={{ width: '100%', height: 6, borderRadius: 6, display: 'block' }}
+    />
+  )
 }
 
 /** Monitor nos fones + "Testar meu mic" com comparação A/B. */
@@ -62,11 +88,19 @@ export function PainelTesteMic() {
   const exportar = useExportarTeste()
 
   const atual: StatusMonitor | undefined = monitor.data
-  const ajustar = (parcial: Partial<{ ativo: boolean; dispositivo: string | null; volumeDb: number; fonte: 'tratada' | 'original' }>) => {
+  const ajustar = (
+    parcial: Partial<{
+      ativo: boolean
+      dispositivo: string | null
+      volumeDb: number
+      fonte: 'tratada' | 'original'
+    }>
+  ) => {
     if (!atual) return
     definir.mutate({
       ativo: parcial.ativo ?? atual.ativo,
-      dispositivo: parcial.dispositivo !== undefined ? parcial.dispositivo : (atual.dispositivo?.id ?? null),
+      dispositivo:
+        parcial.dispositivo !== undefined ? parcial.dispositivo : (atual.dispositivo?.id ?? null),
       volumeDb: parcial.volumeDb ?? atual.volumeDb ?? -6,
       fonte: parcial.fonte ?? atual.fonte,
     })
@@ -76,12 +110,38 @@ export function PainelTesteMic() {
   const fones = (saidas.data ?? []).filter((d) => !d.caboVirtual)
 
   return (
-    <section style={{ background: cores.painel, border: `1px solid ${cores.borda}`, borderRadius: 16, padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <section
+      style={{
+        background: cores.painel,
+        border: `1px solid ${cores.borda}`,
+        borderRadius: 16,
+        padding: 16,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+      }}
+    >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h2 style={{ margin: 0, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: cores.textoApagado, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <h2
+          style={{
+            margin: 0,
+            fontSize: 11,
+            letterSpacing: 0.8,
+            textTransform: 'uppercase',
+            color: cores.textoApagado,
+            display: 'flex',
+            gap: 6,
+            alignItems: 'center',
+          }}
+        >
           <Headphones size={13} /> Monitor nos fones
         </h2>
-        <Interruptor ligado={atual?.ativo ?? false} rotulo="Monitor" desabilitado={!atual || definir.isPending} aoAlternar={(ativo) => ajustar({ ativo })} />
+        <Interruptor
+          ligado={atual?.ativo ?? false}
+          rotulo="Monitor"
+          desabilitado={!atual || definir.isPending}
+          aoAlternar={(ativo) => ajustar({ ativo })}
+        />
       </div>
       <Selecao
         rotulo="Fones"
@@ -111,29 +171,56 @@ export function PainelTesteMic() {
         aoMudar={(fonte) => ajustar({ fonte })}
       />
       {atual?.avisoAltoFalante && (
-        <p style={{ margin: 0, fontSize: 12, color: cores.alerta }}>Parece um alto-falante: use fones para evitar microfonia.</p>
+        <p style={{ margin: 0, fontSize: 12, color: cores.alerta }}>
+          Parece um alto-falante: use fones para evitar microfonia.
+        </p>
       )}
 
       <div style={{ height: 1, background: cores.borda }} />
 
-      <h2 style={{ margin: 0, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: cores.textoApagado, display: 'flex', gap: 6, alignItems: 'center' }}>
+      <h2
+        style={{
+          margin: 0,
+          fontSize: 11,
+          letterSpacing: 0.8,
+          textTransform: 'uppercase',
+          color: cores.textoApagado,
+          display: 'flex',
+          gap: 6,
+          alignItems: 'center',
+        }}
+      >
         <Mic size={13} /> Testar meu mic
       </h2>
       <p style={{ margin: 0, fontSize: 12, color: cores.textoSuave, lineHeight: 1.5 }}>
-        Fale normalmente por 10 s. O MixerX grava o original e o tratado ao mesmo tempo para você comparar.
+        Fale normalmente por 10 s. O MixerX grava o original e o tratado ao mesmo tempo para você
+        comparar.
       </p>
       {estado?.gravando ? (
         <ProgressoGravacao />
       ) : (
-        <Botao variante="primario" icone={<Mic size={15} />} onClick={() => iniciar.mutate(undefined)} disabled={iniciar.isPending}>
+        <Botao
+          variante="primario"
+          icone={<Mic size={15} />}
+          onClick={() => iniciar.mutate(undefined)}
+          disabled={iniciar.isPending}
+        >
           {estado?.resultado ? 'Gravar de novo' : 'Gravar 10 s'}
         </Botao>
       )}
       {estado?.resultado && !estado.gravando && (
         <>
           <div style={{ display: 'flex', gap: 8 }}>
-            <Medidas titulo="Original" medidas={estado.resultado.original} destaque={estado.tocando && versao === 'original'} />
-            <Medidas titulo="Com MixerX" medidas={estado.resultado.tratada} destaque={estado.tocando && versao === 'tratada'} />
+            <Medidas
+              titulo="Original"
+              medidas={estado.resultado.original}
+              destaque={estado.tocando && versao === 'original'}
+            />
+            <Medidas
+              titulo="Com MixerX"
+              medidas={estado.resultado.tratada}
+              destaque={estado.tocando && versao === 'tratada'}
+            />
           </div>
           <Opcoes
             rotulo="Ouvir (troca sem parar)"
@@ -146,15 +233,28 @@ export function PainelTesteMic() {
           />
           <div style={{ display: 'flex', gap: 8 }}>
             {estado.tocando ? (
-              <Botao icone={<Square size={14} />} onClick={() => parar.mutate(undefined)} style={{ flex: 1 }}>
+              <Botao
+                icone={<Square size={14} />}
+                onClick={() => parar.mutate(undefined)}
+                style={{ flex: 1 }}
+              >
                 Parar
               </Botao>
             ) : (
-              <Botao icone={<Play size={14} />} onClick={() => tocar.mutate(versao)} style={{ flex: 1 }}>
+              <Botao
+                icone={<Play size={14} />}
+                onClick={() => tocar.mutate(versao)}
+                style={{ flex: 1 }}
+              >
                 Tocar
               </Botao>
             )}
-            <Botao variante="fantasma" icone={<Download size={14} />} onClick={() => exportar.mutate()} disabled={estado.tocando}>
+            <Botao
+              variante="fantasma"
+              icone={<Download size={14} />}
+              onClick={() => exportar.mutate()}
+              disabled={estado.tocando}
+            >
               .wav
             </Botao>
           </div>
