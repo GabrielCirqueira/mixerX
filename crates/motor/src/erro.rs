@@ -25,6 +25,15 @@ pub enum ErroMotor {
         indice: usize,
     },
 
+    /// A banda do equalizador não existe (são 6, de 0 a 5).
+    #[error("A banda {indice} do equalizador não existe (são {quantidade}).")]
+    BandaInexistente {
+        /// Posição pedida.
+        indice: usize,
+        /// Quantidade de bandas.
+        quantidade: usize,
+    },
+
     /// O modelo de supressão de ruído não carregou (o resto da cadeia segue funcionando).
     #[error("A supressão de ruído não pôde ser iniciada: {detalhe}")]
     SupressaoRuidoIndisponivel {

@@ -75,6 +75,74 @@ impl Coeficientes {
         )
     }
 
+    /// Passa-baixa de 2ª ordem com frequência de corte e Q.
+    #[must_use]
+    pub fn passa_baixa(frequencia_hz: f32, q: f32, taxa: TaxaAmostragem) -> Self {
+        let (cosseno, alfa) = base(frequencia_hz, q, taxa);
+        let b0 = (1.0 - cosseno) / 2.0;
+        normalizar(
+            [b0, 1.0 - cosseno, b0],
+            [1.0 + alfa, -2.0 * cosseno, 1.0 - alfa],
+        )
+    }
+
+    /// Passa-banda com ganho de 0 dB no centro (usado por detectores, como o do de-esser).
+    #[must_use]
+    pub fn passa_banda(frequencia_hz: f32, q: f32, taxa: TaxaAmostragem) -> Self {
+        let (cosseno, alfa) = base(frequencia_hz, q, taxa);
+        normalizar([alfa, 0.0, -alfa], [1.0 + alfa, -2.0 * cosseno, 1.0 - alfa])
+    }
+
+    /// Prateleira de graves (*low shelf*): `ganho_db` abaixo da frequência.
+    #[must_use]
+    pub fn prateleira_graves(
+        frequencia_hz: f32,
+        q: f32,
+        ganho_db: f32,
+        taxa: TaxaAmostragem,
+    ) -> Self {
+        let (cosseno, alfa) = base(frequencia_hz, q, taxa);
+        let a = 10.0_f64.powf(f64::from(ganho_db / FATOR_PICO_DB));
+        let raiz = 2.0 * a.sqrt() * alfa;
+        normalizar(
+            [
+                a * ((a + 1.0) - (a - 1.0) * cosseno + raiz),
+                2.0 * a * ((a - 1.0) - (a + 1.0) * cosseno),
+                a * ((a + 1.0) - (a - 1.0) * cosseno - raiz),
+            ],
+            [
+                (a + 1.0) + (a - 1.0) * cosseno + raiz,
+                -2.0 * ((a - 1.0) + (a + 1.0) * cosseno),
+                (a + 1.0) + (a - 1.0) * cosseno - raiz,
+            ],
+        )
+    }
+
+    /// Prateleira de agudos (*high shelf*): `ganho_db` acima da frequência.
+    #[must_use]
+    pub fn prateleira_agudos(
+        frequencia_hz: f32,
+        q: f32,
+        ganho_db: f32,
+        taxa: TaxaAmostragem,
+    ) -> Self {
+        let (cosseno, alfa) = base(frequencia_hz, q, taxa);
+        let a = 10.0_f64.powf(f64::from(ganho_db / FATOR_PICO_DB));
+        let raiz = 2.0 * a.sqrt() * alfa;
+        normalizar(
+            [
+                a * ((a + 1.0) + (a - 1.0) * cosseno + raiz),
+                -2.0 * a * ((a - 1.0) + (a + 1.0) * cosseno),
+                a * ((a + 1.0) + (a - 1.0) * cosseno - raiz),
+            ],
+            [
+                (a + 1.0) - (a - 1.0) * cosseno + raiz,
+                2.0 * ((a - 1.0) - (a + 1.0) * cosseno),
+                (a + 1.0) - (a - 1.0) * cosseno - raiz,
+            ],
+        )
+    }
+
     /// Ganho do filtro numa frequência, em dB (para curvas na interface e testes).
     #[must_use]
     pub fn resposta_db(&self, frequencia_hz: f32, taxa: TaxaAmostragem) -> f32 {
@@ -216,6 +284,28 @@ mod tests {
         let coeficientes = Coeficientes::sino(1_000.0, 1.0, 6.0, TAXA);
         assert!((coeficientes.resposta_db(1_000.0, TAXA) - 6.0).abs() < 0.01);
         assert!(coeficientes.resposta_db(20.0, TAXA).abs() < 0.1);
+    }
+
+    #[test]
+    fn prateleiras_chegam_ao_ganho_longe_do_corte_e_meio_ganho_no_corte() {
+        let graves = Coeficientes::prateleira_graves(200.0, FRAC_1_SQRT_2, 6.0, TAXA);
+        assert!((graves.resposta_db(20.0, TAXA) - 6.0).abs() < 0.1);
+        assert!((graves.resposta_db(200.0, TAXA) - 3.0).abs() < 0.1);
+        assert!(graves.resposta_db(10_000.0, TAXA).abs() < 0.05);
+        let agudos = Coeficientes::prateleira_agudos(5_000.0, FRAC_1_SQRT_2, -6.0, TAXA);
+        assert!((agudos.resposta_db(20_000.0, TAXA) + 6.0).abs() < 0.2);
+        assert!((agudos.resposta_db(5_000.0, TAXA) + 3.0).abs() < 0.1);
+        assert!(agudos.resposta_db(100.0, TAXA).abs() < 0.05);
+    }
+
+    #[test]
+    fn passa_baixa_e_passa_banda() {
+        let baixa = Coeficientes::passa_baixa(1_000.0, FRAC_1_SQRT_2, TAXA);
+        assert!((baixa.resposta_db(1_000.0, TAXA) + 3.01).abs() < 0.05);
+        assert!(baixa.resposta_db(50.0, TAXA).abs() < 0.01);
+        let banda = Coeficientes::passa_banda(6_500.0, 1.0, TAXA);
+        assert!(banda.resposta_db(6_500.0, TAXA).abs() < 0.01);
+        assert!(banda.resposta_db(500.0, TAXA) < -20.0);
     }
 
     #[test]

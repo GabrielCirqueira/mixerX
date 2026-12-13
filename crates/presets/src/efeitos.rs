@@ -4,6 +4,7 @@
 //! o preset no motor, que satura cada campo na faixa do efeito.
 
 pub mod compressor;
+pub mod eq;
 pub mod filtros;
 pub mod ganho;
 pub mod gate;

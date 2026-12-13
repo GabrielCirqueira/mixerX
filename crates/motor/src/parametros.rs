@@ -17,8 +17,10 @@ use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
 use dsp::filtros::passa_alta::FREQUENCIA_PADRAO_HZ;
 use dsp::{
-    Compensacao, ConfiguracaoCompressor, ConfiguracaoGate, Decibeis, ForcaSupressao, GanhoLinear,
-    Harmonicos, Hertz, Inclinacao, Milissegundos, ModoDeteccao, PosFiltro, Razao, RedeEletrica,
+    bandas_padrao, Compensacao, ConfigBanda, ConfiguracaoCompressor, ConfiguracaoDeEsser,
+    ConfiguracaoGate, Decibeis, EstadoBanda, FatorQ, ForcaSupressao, GanhoLinear, Harmonicos,
+    Hertz, Inclinacao, Milissegundos, ModoDeteccao, PosFiltro, Razao, RedeEletrica, TipoBanda,
+    QUANTIDADE_BANDAS,
 };
 
 /// Unidade que pode morar num `AtomicF32`.
@@ -88,6 +90,55 @@ impl ValorAtomico for ForcaSupressao {
     }
     fn de_f32(valor: f32) -> Option<Self> {
         Self::try_from(valor).ok()
+    }
+}
+
+impl ValorAtomico for FatorQ {
+    fn para_f32(self) -> f32 {
+        self.valor()
+    }
+    fn de_f32(valor: f32) -> Option<Self> {
+        Self::try_from(valor).ok()
+    }
+}
+
+impl ValorDiscreto for EstadoBanda {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Inativa => 0,
+            Self::Ativa => 1,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            0 => Some(Self::Inativa),
+            1 => Some(Self::Ativa),
+            _ => None,
+        }
+    }
+}
+
+impl ValorDiscreto for TipoBanda {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::PrateleiraGraves => 0,
+            Self::Sino => 1,
+            Self::PrateleiraAgudos => 2,
+            Self::PassaAlta => 3,
+            Self::PassaBaixa => 4,
+            Self::Notch => 5,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            0 => Some(Self::PrateleiraGraves),
+            1 => Some(Self::Sino),
+            2 => Some(Self::PrateleiraAgudos),
+            3 => Some(Self::PassaAlta),
+            4 => Some(Self::PassaBaixa),
+            5 => Some(Self::Notch),
+            _ => None,
+        }
     }
 }
 
@@ -213,6 +264,17 @@ impl<T: ValorDiscreto> ParametroDiscreto<T> {
     #[must_use]
     pub fn ler(&self) -> T {
         T::de_u8(self.codigo.load(Ordering::Relaxed)).unwrap_or(self.padrao)
+    }
+
+    /// Valor padrão.
+    #[must_use]
+    pub fn padrao(&self) -> T {
+        self.padrao
+    }
+
+    /// Volta ao valor padrão.
+    pub fn restaurar_padrao(&self) {
+        self.definir(self.padrao);
     }
 }
 
@@ -364,6 +426,128 @@ impl ParametrosGate {
             hold: self.hold.ler(),
             release: self.release.ler(),
             lookahead: self.lookahead.ler(),
+        }
+    }
+}
+
+/// Uma banda do equalizador.
+#[derive(Debug)]
+pub struct ParametrosBanda {
+    estado: ParametroDiscreto<EstadoBanda>,
+    tipo: ParametroDiscreto<TipoBanda>,
+    frequencia: ParametroAtomico<Hertz>,
+    ganho: ParametroAtomico<Decibeis>,
+    q: ParametroAtomico<FatorQ>,
+}
+
+impl ParametrosBanda {
+    fn new(padrao: ConfigBanda) -> Self {
+        Self {
+            estado: ParametroDiscreto::new(padrao.estado),
+            tipo: ParametroDiscreto::new(padrao.tipo),
+            frequencia: ParametroAtomico::new(padrao.frequencia),
+            ganho: ParametroAtomico::new(padrao.ganho),
+            q: ParametroAtomico::new(padrao.q),
+        }
+    }
+
+    /// Grava a banda inteira.
+    pub fn definir(&self, configuracao: ConfigBanda) {
+        self.estado.definir(configuracao.estado);
+        self.tipo.definir(configuracao.tipo);
+        self.frequencia.definir(configuracao.frequencia);
+        self.ganho.definir(configuracao.ganho);
+        self.q.definir(configuracao.q);
+    }
+
+    /// Lê a banda inteira (uma vez por bloco).
+    #[must_use]
+    pub fn configuracao(&self) -> ConfigBanda {
+        ConfigBanda {
+            estado: self.estado.ler(),
+            tipo: self.tipo.ler(),
+            frequencia: self.frequencia.ler(),
+            ganho: self.ganho.ler(),
+            q: self.q.ler(),
+        }
+    }
+
+    /// Volta a banda ao padrão.
+    pub fn restaurar_padrao(&self) {
+        self.estado.restaurar_padrao();
+        self.tipo.restaurar_padrao();
+        self.frequencia.restaurar_padrao();
+        self.ganho.restaurar_padrao();
+        self.q.restaurar_padrao();
+    }
+}
+
+/// As 6 bandas do equalizador.
+#[derive(Debug)]
+pub struct ParametrosEq {
+    bandas: [ParametrosBanda; QUANTIDADE_BANDAS],
+}
+
+impl Default for ParametrosEq {
+    fn default() -> Self {
+        Self {
+            bandas: bandas_padrao().map(ParametrosBanda::new),
+        }
+    }
+}
+
+impl ParametrosEq {
+    /// Uma banda (`None` fora de `0..6`).
+    #[must_use]
+    pub fn banda(&self, indice: usize) -> Option<&ParametrosBanda> {
+        self.bandas.get(indice)
+    }
+
+    /// Retrato das 6 bandas.
+    #[must_use]
+    pub fn configuracao(&self) -> [ConfigBanda; QUANTIDADE_BANDAS] {
+        let mut bandas = bandas_padrao();
+        for (destino, banda) in bandas.iter_mut().zip(&self.bandas) {
+            *destino = banda.configuracao();
+        }
+        bandas
+    }
+}
+
+/// Frequência, limiar e redução máxima do de-esser.
+#[derive(Debug)]
+pub struct ParametrosDeEsser {
+    frequencia: ParametroAtomico<Hertz>,
+    limiar: ParametroAtomico<Decibeis>,
+    reducao_maxima: ParametroAtomico<Decibeis>,
+}
+
+impl Default for ParametrosDeEsser {
+    fn default() -> Self {
+        let padrao = ConfiguracaoDeEsser::default();
+        Self {
+            frequencia: ParametroAtomico::new(padrao.frequencia),
+            limiar: ParametroAtomico::new(padrao.limiar),
+            reducao_maxima: ParametroAtomico::new(padrao.reducao_maxima),
+        }
+    }
+}
+
+impl ParametrosDeEsser {
+    /// Grava a configuração inteira.
+    pub fn definir(&self, configuracao: ConfiguracaoDeEsser) {
+        self.frequencia.definir(configuracao.frequencia);
+        self.limiar.definir(configuracao.limiar);
+        self.reducao_maxima.definir(configuracao.reducao_maxima);
+    }
+
+    /// Retrato dos valores (lido pelo áudio uma vez por bloco).
+    #[must_use]
+    pub fn configuracao(&self) -> ConfiguracaoDeEsser {
+        ConfiguracaoDeEsser {
+            frequencia: self.frequencia.ler(),
+            limiar: self.limiar.ler(),
+            reducao_maxima: self.reducao_maxima.ler(),
         }
     }
 }
@@ -563,6 +747,8 @@ pub struct ParametrosAtomicos {
     notch: Arc<ParametrosNotch>,
     ruido: Arc<ParametrosRuido>,
     gate: Arc<ParametrosGate>,
+    eq: Arc<ParametrosEq>,
+    de_esser: Arc<ParametrosDeEsser>,
     compressor: Arc<ParametrosCompressor>,
     limiter: Arc<ParametrosLimiter>,
 }
@@ -576,6 +762,8 @@ impl Default for ParametrosAtomicos {
             notch: Arc::new(ParametrosNotch::default()),
             ruido: Arc::new(ParametrosRuido::default()),
             gate: Arc::new(ParametrosGate::default()),
+            eq: Arc::new(ParametrosEq::default()),
+            de_esser: Arc::new(ParametrosDeEsser::default()),
             compressor: Arc::new(ParametrosCompressor::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
         }
@@ -617,6 +805,18 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn gate(&self) -> &Arc<ParametrosGate> {
         &self.gate
+    }
+
+    /// As 6 bandas do equalizador.
+    #[must_use]
+    pub fn eq(&self) -> &Arc<ParametrosEq> {
+        &self.eq
+    }
+
+    /// Frequência, limiar e redução máxima do de-esser.
+    #[must_use]
+    pub fn de_esser(&self) -> &Arc<ParametrosDeEsser> {
+        &self.de_esser
     }
 
     /// Curva, tempos e compensação do compressor.

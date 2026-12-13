@@ -108,3 +108,14 @@ A cada bloco: `definir_alvo(alvo)` (lido do atômico); dentro do bloco, `proximo
   4. um `Envelope` com ataque e release suaviza a redução em dB.
 - **Compensação:** manual ou automática (metade da redução em 0 dBFS), num `ParametroSuavizado` linear de 20 ms.
 - **Saída:** sempre finita.
+
+## Equalizador e de-esser (`eq/`, `dinamica/de_esser.rs`, Tópico 12)
+
+- **`filtros/biquad.rs`:** ganhou `passa_baixa`, `passa_banda` (0 dB no centro), `prateleira_graves` e `prateleira_agudos` (RBJ).
+- **`eq/banda.rs`:**
+  - `ConfigBanda` tem estado, tipo, frequência, ganho e `FatorQ` (0,1–10);
+  - `Banda` suaviza frequência, ganho e Q, e recalcula os coeficientes a cada 32 amostras;
+  - a presença (0–1) faz ligar, desligar e trocar de forma sem degrau.
+- **`eq/equalizador.rs`:** 6 bandas fixas em série (`bandas_padrao()`, neutras).
+- **`eq/resposta.rs`:** `resposta_em_frequencia` e `frequencias_logaritmicas`, para a interface; alocam.
+- **`dinamica/de_esser.rs`:** EQ dinâmico. O detector é um passa-banda; a prateleira de agudos recebe a redução (razão 4:1) e é recalculada a cada 32 amostras quando ela muda.

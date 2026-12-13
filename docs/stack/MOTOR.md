@@ -170,3 +170,9 @@ SupressaoRuido → GanhoSaida → Limiter`. O `ControleMotor` é dono do `Servic
 `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Compressor → GanhoSaida → Limiter`.
 `ParametrosCompressor` guarda a razão (`dsp::Razao`, que implementa `ValorAtomico`), a compensação
 e a detecção (`ValorDiscreto`). A telemetria informa `reducao.compressor_db`.
+
+**Tópico 12:**
+- A cadeia padrão completa ficou assim: `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Equalizador → DeEsser → Compressor → GanhoSaida → Limiter`, com índices de 0 a 9.
+- `ParametrosEq` tem 6 `ParametrosBanda` (estado e tipo discretos; frequência, ganho e `FatorQ` atômicos), lidos uma vez por bloco. Uma banda só é recalculada quando muda.
+- O estado do equalizador fica numa `Box`, para não inchar o enum `Efeito`.
+- No controle: `definir_banda_eq` (`ErroMotor::BandaInexistente`), `resposta_eq` e `definir_de_esser`.

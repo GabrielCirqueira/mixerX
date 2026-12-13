@@ -16,7 +16,8 @@ const INDICE_PASSA_ALTA: usize = 1;
 /// 30 ms do modelo + 10 ms da troca com a thread.
 const LATENCIA_IA: usize = 1_920;
 const INDICE_GATE: usize = 4;
-const INDICE_COMPRESSOR: usize = 5;
+const INDICE_DE_ESSER: usize = 6;
+const INDICE_COMPRESSOR: usize = 7;
 /// Latência da cadeia: IA + gate (2 ms, mesmo ignorado) + limiter (1,5 ms).
 const LATENCIA_CADEIA: usize = LATENCIA_IA + 96 + 72;
 
@@ -31,8 +32,13 @@ fn motor_com_ia() -> (Motor, ControleMotor) {
         .substituir_cadeia(controle.cadeia_padrao())
         .unwrap();
     // Só a IA e o limiter: o passa-alta mudaria a voz de referência, o gate fecharia nas
-    // pausas e o compressor mudaria o nível da voz.
-    for indice in [INDICE_PASSA_ALTA, INDICE_GATE, INDICE_COMPRESSOR] {
+    // pausas, e de-esser e compressor mudariam o nível da voz (o EQ padrão é neutro).
+    for indice in [
+        INDICE_PASSA_ALTA,
+        INDICE_GATE,
+        INDICE_DE_ESSER,
+        INDICE_COMPRESSOR,
+    ] {
         controle
             .definir_estado_efeito(indice, Estado::Ignorado)
             .unwrap();

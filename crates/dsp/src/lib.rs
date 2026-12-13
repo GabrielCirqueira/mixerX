@@ -17,10 +17,14 @@ pub mod unidades;
 
 pub use dinamica::compressor::{Compensacao, Compressor, ConfiguracaoCompressor};
 pub use dinamica::curva::Razao;
+pub use dinamica::de_esser::{ConfiguracaoDeEsser, DeEsser};
 pub use dinamica::detector::{DetectorNivel, Envelope, FiltroDetector, ModoDeteccao};
 pub use dinamica::ganho::Ganho;
 pub use dinamica::gate::{ConfiguracaoGate, Gate};
 pub use dinamica::limiter::Limiter;
+pub use eq::banda::{ConfigBanda, EstadoBanda, FatorQ, TipoBanda};
+pub use eq::equalizador::{bandas_padrao, Equalizador, QUANTIDADE_BANDAS};
+pub use eq::resposta::{frequencias_logaritmicas, resposta_em_frequencia};
 pub use erro::ErroDsp;
 pub use filtros::biquad::{Biquad, Coeficientes};
 pub use filtros::notch::{Harmonicos, Notch, RedeEletrica};

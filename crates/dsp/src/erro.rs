@@ -53,6 +53,13 @@ pub enum ErroDsp {
         valor: u32,
     },
 
+    /// O fator Q de uma banda do equalizador está fora de `0,1..=10`.
+    #[error("O fator Q {valor} está fora da faixa permitida (0,1 a 10).")]
+    FatorQForaDaFaixa {
+        /// Valor rejeitado.
+        valor: f32,
+    },
+
     /// A razão de compressão está fora de `1..=20`.
     #[error("A razão de compressão {valor}:1 está fora da faixa permitida (1:1 a 20:1).")]
     RazaoForaDaFaixa {

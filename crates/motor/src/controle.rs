@@ -3,8 +3,9 @@
 use std::sync::Arc;
 
 use dsp::{
-    Amostras, Compensacao, Decibeis, ForcaSupressao, Harmonicos, Hertz, Inclinacao, Milissegundos,
-    ModoDeteccao, PosFiltro, Razao, RedeEletrica, TaxaAmostragem,
+    resposta_em_frequencia, Amostras, Compensacao, ConfigBanda, ConfiguracaoDeEsser, Decibeis,
+    ForcaSupressao, Harmonicos, Hertz, Inclinacao, Milissegundos, ModoDeteccao, PosFiltro, Razao,
+    RedeEletrica, TaxaAmostragem, QUANTIDADE_BANDAS,
 };
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
@@ -13,6 +14,7 @@ use crate::cadeia::{CadeiaMontada, CadeiaPreparada};
 use crate::comandos::{ComandoMotor, CAPACIDADE_FILA_COMANDOS};
 use crate::efeito::{Bypass, Efeito, Estado};
 use crate::efeitos::compressor::EfeitoCompressor;
+use crate::efeitos::eq::{EfeitoDeEsser, EfeitoEqualizador};
 use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
 use crate::efeitos::gate::EfeitoGate;
@@ -107,8 +109,8 @@ impl ControleMotor {
     }
 
     /// Cadeia padrão ligada aos parâmetros deste controle:
-    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Compressor → GanhoSaida →
-    /// Limiter`
+    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Equalizador → DeEsser →
+    /// Compressor → GanhoSaida → Limiter`
     /// (o limiter sempre por último). O notch começa ignorado: só faz sentido com zumbido.
     /// Sem [`Self::iniciar_supressao_ruido`], a supressão deixa o áudio passar; com ela, cada
     /// chamada conecta a IA à cadeia nova.
@@ -139,6 +141,14 @@ impl ControleMotor {
             )
             .com(
                 Efeito::Gate(EfeitoGate::new(Arc::clone(self.parametros.gate()))),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::Equalizador(EfeitoEqualizador::new(Arc::clone(self.parametros.eq()))),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::DeEsser(EfeitoDeEsser::new(Arc::clone(self.parametros.de_esser()))),
                 Estado::Ativo,
             )
             .com(
@@ -235,6 +245,35 @@ impl ControleMotor {
     /// Lookahead do gate (0–3 ms). Muda a latência: vale na próxima cadeia montada.
     pub fn definir_lookahead_gate(&self, lookahead: Milissegundos) {
         self.parametros.gate().lookahead().definir(lookahead);
+    }
+
+    /// Muda uma banda do equalizador (0 a 5), em rampa no áudio.
+    ///
+    /// # Errors
+    ///
+    /// [`ErroMotor::BandaInexistente`] fora de `0..6`.
+    pub fn definir_banda_eq(&self, indice: usize, banda: ConfigBanda) -> Result<(), ErroMotor> {
+        let parametros = self
+            .parametros
+            .eq()
+            .banda(indice)
+            .ok_or(ErroMotor::BandaInexistente {
+                indice,
+                quantidade: QUANTIDADE_BANDAS,
+            })?;
+        parametros.definir(banda);
+        Ok(())
+    }
+
+    /// Curva do equalizador nas frequências pedidas (para a interface; aloca).
+    #[must_use]
+    pub fn resposta_eq(&self, frequencias: &[f32]) -> Vec<Decibeis> {
+        resposta_em_frequencia(&self.parametros.eq().configuracao(), frequencias, self.taxa)
+    }
+
+    /// Frequência (4–10 kHz), limiar e redução máxima (0 a −12 dB) do de-esser.
+    pub fn definir_de_esser(&self, configuracao: ConfiguracaoDeEsser) {
+        self.parametros.de_esser().definir(configuracao);
     }
 
     /// Curva do compressor: limiar (−60 a 0 dBFS), razão (1–20) e joelho (0–12 dB).

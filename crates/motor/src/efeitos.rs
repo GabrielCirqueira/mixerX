@@ -2,6 +2,7 @@
 //! parâmetros atômicos, lida uma vez por bloco.
 
 pub mod compressor;
+pub mod eq;
 pub mod filtros;
 pub mod ganho;
 pub mod gate;

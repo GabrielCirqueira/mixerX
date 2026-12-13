@@ -1,13 +1,15 @@
-//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Compressor →
-//! GanhoSaida → Limiter`.
+//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Equalizador →
+//! DeEsser → Compressor → GanhoSaida → Limiter`.
 //!
-//! Gate e compressor ficam ignorados nos testes de ganho e filtros (mudariam os níveis medidos)
-//! e têm testes próprios no fim do arquivo.
+//! Gate, de-esser e compressor ficam ignorados nos testes de ganho e filtros (mudariam os
+//! níveis medidos) e têm testes próprios no fim do arquivo. O equalizador fica ativo: as bandas
+//! padrão são neutras.
 
 use dsp::testes::{ruido_branco, seno};
 use dsp::{
-    pico, rms, Amostras, Compensacao, Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao,
-    Milissegundos, ModoDeteccao, Razao, RedeEletrica, TaxaAmostragem,
+    pico, rms, Amostras, Compensacao, ConfigBanda, Decibeis, EstadoBanda, FatorQ, GanhoLinear,
+    Harmonicos, Hertz, Inclinacao, Milissegundos, ModoDeteccao, Razao, RedeEletrica,
+    TaxaAmostragem, TipoBanda,
 };
 use motor::{criar_motor, Bypass, ControleMotor, ErroMotor, Estado, Motor};
 
@@ -17,8 +19,9 @@ const LATENCIA_CADEIA: usize = 96 + 72;
 const INDICE_PASSA_ALTA: usize = 1;
 const INDICE_NOTCH: usize = 2;
 const INDICE_GATE: usize = 4;
-const INDICE_COMPRESSOR: usize = 5;
-const INDICE_LIMITER: usize = 7;
+const INDICE_DE_ESSER: usize = 6;
+const INDICE_COMPRESSOR: usize = 7;
+const INDICE_LIMITER: usize = 9;
 
 #[allow(
     clippy::unwrap_used,
@@ -29,7 +32,7 @@ fn motor_padrao() -> (Motor, ControleMotor) {
     controle
         .substituir_cadeia(controle.cadeia_padrao())
         .unwrap();
-    for indice in [INDICE_GATE, INDICE_COMPRESSOR] {
+    for indice in [INDICE_GATE, INDICE_DE_ESSER, INDICE_COMPRESSOR] {
         controle
             .definir_estado_efeito(indice, Estado::Ignorado)
             .unwrap();
@@ -284,4 +287,38 @@ fn compressor_na_cadeia_segura_a_voz_alta_e_relata_a_reducao() {
     assert!((nivel + 17.0).abs() < 0.3, "{nivel}");
     let reducao = controle.ler_telemetria().reducao.compressor_db;
     assert!((reducao + 9.0).abs() < 0.3, "{reducao}");
+}
+
+#[test]
+fn banda_do_eq_muda_ao_vivo_e_a_curva_bate() {
+    let (mut motor, controle) = motor_padrao();
+    let sino = ConfigBanda {
+        estado: EstadoBanda::Ativa,
+        tipo: TipoBanda::Sino,
+        frequencia: Hertz::try_from(1_000.0).unwrap(),
+        ganho: Decibeis::try_from(6.0).unwrap(),
+        q: FatorQ::try_from(1.0).unwrap(),
+    };
+    controle.definir_banda_eq(2, sino).unwrap();
+    assert!(matches!(
+        controle.definir_banda_eq(6, sino),
+        Err(ErroMotor::BandaInexistente { indice: 6, .. })
+    ));
+    let mut sinal = seno(1_000.0, 0.05, TaxaAmostragem::HZ_48000, 24_000);
+    processar(&mut motor, &mut sinal);
+    let ganho = db(pico(&sinal[12_000..])) - db(0.05);
+    assert!((ganho - 6.0).abs() < 0.2, "{ganho}");
+    let curva = controle.resposta_eq(&[1_000.0]);
+    assert!((curva[0].valor() - 6.0).abs() < 0.05);
+}
+
+#[test]
+fn de_esser_na_cadeia_relata_a_reducao() {
+    let (mut motor, mut controle) = motor_padrao();
+    controle
+        .definir_estado_efeito(INDICE_DE_ESSER, Estado::Ativo)
+        .unwrap();
+    let mut sinal = seno(7_000.0, 0.25, TaxaAmostragem::HZ_48000, 24_000);
+    processar(&mut motor, &mut sinal);
+    assert!(controle.ler_telemetria().reducao.de_esser_db < -3.0);
 }

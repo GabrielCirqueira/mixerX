@@ -7,6 +7,7 @@ use serde_json::Error as ErroJson;
 use thiserror::Error;
 
 pub use efeitos::compressor::{ConfigCompressor, DeteccaoConfig};
+pub use efeitos::eq::{ConfigBandaEq, ConfigDeEsser, ConfigEq, TipoBandaConfig};
 pub use efeitos::filtros::{ConfigNotch, ConfigPassaAlta};
 pub use efeitos::ganho::ConfigGanho;
 pub use efeitos::gate::ConfigGate;

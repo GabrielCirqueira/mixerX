@@ -49,7 +49,7 @@
 - [x] **9. Supressão de ruído com DeepFilterNet**
 - [x] **10. Noise gate**
 - [x] **11. Compressor**
-- [ ] **12. Equalizador paramétrico e de-esser**
+- [x] **12. Equalizador paramétrico e de-esser**
 - [ ] **13. Presets: modelo, persistência e migração**
 - [ ] **14. Ponte Tauri: comandos, eventos, canais e bindings**
 - [ ] **15. Interface: tela principal e controles da cadeia**

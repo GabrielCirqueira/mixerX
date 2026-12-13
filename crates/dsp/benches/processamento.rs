@@ -8,11 +8,12 @@
 use std::hint::black_box;
 
 use criterion::{criterion_group, criterion_main, Criterion};
-use dsp::testes::{ruido_branco, voz_sintetica, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
+use dsp::testes::{ruido_branco, seno, voz_sintetica, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
 use dsp::{
-    Amostras, Compressor, ConfiguracaoCompressor, ConfiguracaoGate, Decibeis, ForcaSupressao,
-    Ganho, Gate, Harmonicos, Hertz, Inclinacao, Limiter, Milissegundos, ModeloRuido, Notch,
-    PassaAlta, PosFiltro, Processador, RedeEletrica, TaxaAmostragem, QUADRO_MODELO_AMOSTRAS,
+    bandas_padrao, Amostras, Compressor, ConfigBanda, ConfiguracaoCompressor, ConfiguracaoDeEsser,
+    ConfiguracaoGate, DeEsser, Decibeis, Equalizador, EstadoBanda, FatorQ, ForcaSupressao, Ganho,
+    Gate, Harmonicos, Hertz, Inclinacao, Limiter, Milissegundos, ModeloRuido, Notch, PassaAlta,
+    PosFiltro, Processador, RedeEletrica, TaxaAmostragem, TipoBanda, QUADRO_MODELO_AMOSTRAS,
 };
 
 fn bloco_ganho_unitario(criterio: &mut Criterion) {
@@ -106,6 +107,66 @@ fn bloco_compressor(criterio: &mut Criterion) {
     });
 }
 
+/// EQ de 6 bandas, o pior caso: todas ativas e a frequência de uma delas em rampa
+/// (recalcula coeficientes a cada 32 amostras). Meta do roadmap: < 0,1 ms.
+fn bloco_equalizador(criterio: &mut Criterion) {
+    let mut bandas = bandas_padrao();
+    for (indice, banda) in bandas.iter_mut().enumerate() {
+        banda.estado = EstadoBanda::Ativa;
+        banda.ganho =
+            Decibeis::try_from(if indice % 2 == 0 { 4.0 } else { -4.0 }).unwrap_or(Decibeis::ZERO);
+    }
+    let mut equalizador = Equalizador::new(bandas);
+    equalizador.preparar(
+        TaxaAmostragem::HZ_48000,
+        Amostras::new(BLOCO_PADRAO_AMOSTRAS),
+    );
+    let entrada = ruido_branco(11, 0.3, BLOCO_PADRAO_AMOSTRAS);
+    let mut bloco = entrada.clone();
+    let mut alterna = false;
+    criterio.bench_function("eq_6_bandas_em_rampa_bloco_480_amostras", |medicao| {
+        medicao.iter(|| {
+            alterna = !alterna;
+            let frequencia = if alterna { 2_000.0 } else { 3_000.0 };
+            equalizador.definir_banda(
+                2,
+                ConfigBanda {
+                    estado: EstadoBanda::Ativa,
+                    tipo: TipoBanda::Sino,
+                    frequencia: Hertz::try_from(frequencia)
+                        .unwrap_or(Hertz::LIMITE_AUDIVEL_INFERIOR),
+                    ganho: Decibeis::try_from(6.0).unwrap_or(Decibeis::ZERO),
+                    q: FatorQ::saturado(1.0),
+                },
+            );
+            bloco.copy_from_slice(&entrada);
+            equalizador.processar(black_box(&mut bloco));
+        });
+    });
+}
+
+/// De-esser atuando (seno de 7 kHz forte: a prateleira é recalculada).
+fn bloco_de_esser(criterio: &mut Criterion) {
+    let mut de_esser = DeEsser::new(ConfiguracaoDeEsser::default());
+    de_esser.preparar(
+        TaxaAmostragem::HZ_48000,
+        Amostras::new(BLOCO_PADRAO_AMOSTRAS),
+    );
+    let entrada = seno(
+        7_000.0,
+        0.3,
+        TaxaAmostragem::HZ_48000,
+        BLOCO_PADRAO_AMOSTRAS,
+    );
+    let mut bloco = entrada.clone();
+    criterio.bench_function("de_esser_bloco_480_amostras", |medicao| {
+        medicao.iter(|| {
+            bloco.copy_from_slice(&entrada);
+            de_esser.processar(black_box(&mut bloco));
+        });
+    });
+}
+
 /// Inferência do DeepFilterNet3 num quadro de 10 ms (roda na thread de IA, não no callback).
 fn quadro_supressao_ruido(criterio: &mut Criterion) {
     let Ok(mut modelo) = ModeloRuido::carregar(ForcaSupressao::PADRAO, PosFiltro::Desligado) else {
@@ -134,6 +195,8 @@ criterion_group!(
     processamento,
     bloco_gate,
     bloco_compressor,
+    bloco_equalizador,
+    bloco_de_esser,
     quadro_supressao_ruido,
     bloco_ganho_unitario,
     bloco_ganho_e_limiter,
