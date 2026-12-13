@@ -1,0 +1,55 @@
+//! Erros tipados de validação de unidades e processamento do núcleo de DSP.
+
+use thiserror::Error;
+
+/// Falhas de validação de parâmetros físicos no crate `dsp`.
+#[derive(Debug, Clone, PartialEq, Error)]
+pub enum ErroDsp {
+    /// O número informado é `NaN` ou infinito (`±inf`).
+    #[error("O valor informado não é um número finito.")]
+    ValorNaoFinito,
+
+    /// O nível em decibéis está fora do intervalo permitido (`-120.0..=24.0` dB).
+    #[error("O nível de {valor} dB está fora da faixa permitida (-120.0 a +24.0 dB).")]
+    DecibeisForaDaFaixa {
+        /// Valor em dB rejeitado na validação.
+        valor: f32,
+    },
+
+    /// O fator multiplicativo de ganho linear é menor que zero.
+    #[error("O fator de ganho linear ({valor}) não pode ser negativo.")]
+    GanhoLinearNegativo {
+        /// Valor linear negativo rejeitado.
+        valor: f32,
+    },
+
+    /// A frequência em Hertz é menor ou igual a zero.
+    #[error("A frequência de {valor} Hz deve ser maior que zero.")]
+    FrequenciaInvalida {
+        /// Frequência não positiva rejeitada.
+        valor: f32,
+    },
+
+    /// A frequência em Hertz atinge ou ultrapassa metade da taxa de amostragem.
+    #[error("A frequência de {valor} Hz deve ficar abaixo do limite de Nyquist ({nyquist} Hz).")]
+    FrequenciaAcimaDeNyquist {
+        /// Frequência solicitada em Hz.
+        valor: f32,
+        /// Limite de Nyquist da taxa de amostragem alvo em Hz.
+        nyquist: f32,
+    },
+
+    /// O intervalo de tempo em milissegundos é menor que zero.
+    #[error("O tempo de {valor} ms não pode ser negativo.")]
+    TempoNegativo {
+        /// Tempo negativo rejeitado em ms.
+        valor: f32,
+    },
+
+    /// A taxa de amostragem não faz parte do conjunto suportado pelo motor (`44100` ou `48000` Hz).
+    #[error("A taxa de amostragem de {valor} Hz não é suportada (use 44100 ou 48000 Hz).")]
+    TaxaAmostragemNaoSuportada {
+        /// Taxa em Hz rejeitada.
+        valor: u32,
+    },
+}

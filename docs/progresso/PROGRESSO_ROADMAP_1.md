@@ -4,8 +4,11 @@
 
 ---
 
-### ⏳ Tópico 1 — Tipos de unidade e utilitários de sinal
-- **Status**: Pendente
+### ✅ Tópico 1 — Tipos de unidade e utilitários de sinal
+- **Status**: Concluído
+- **Implementação**: Newtypes validados (`Decibeis`, `GanhoLinear`, `Hertz`, `Milissegundos`, `Amostras`, `TaxaAmostragem`) em `dsp/src/unidades.rs`, enum `ErroDsp` (`thiserror`), utilitários sem alocação (`pico`, `rms`, `e_finito`, `sanear`, `coeficiente_suavizacao`) em `dsp/src/sinal.rs`, trait `Processador` migrado para os novos tipos e *flush-to-zero* isolado em `dispositivos/src/cpu.rs` (único `unsafe`, com `// SAFETY:`). Lints estritos do `GUIA_RUST.md` §20 ativados no workspace e todos os `mod.rs` removidos.
+- **Verificação**: 16 testes em `dsp` (valores de referência 0 dB = 1,0, −6,02 dB ≈ 0,5, −20 dB = 0,1; ida e volta dentro de 1e-4; rejeição de NaN/infinito/fora da faixa com a variante certa; 10 ms a 48 kHz = 480 amostras; 4 `proptest` sem NaN) e 2 em `dispositivos` (FTZ restaura o MXCSR). `make check` limpo (fmt, clippy `-D warnings` no target Windows, testes, tsc e Biome).
+- **Arquivos**: `Cargo.toml`, `clippy.toml`, `crates/dsp/src/{unidades.rs, erro.rs, sinal.rs, processador.rs, lib.rs}`, `crates/dispositivos/src/{cpu.rs, lib.rs}`, `docs/stack/DSP.md`
 
 ### ⏳ Tópico 2 — Infraestrutura de testes e benchmarks de DSP
 - **Status**: Pendente

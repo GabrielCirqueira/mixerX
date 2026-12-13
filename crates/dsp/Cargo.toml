@@ -9,6 +9,10 @@ authors.workspace = true
 biquad.workspace = true
 dasp.workspace = true
 fundsp.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
 
 [lints]
 workspace = true

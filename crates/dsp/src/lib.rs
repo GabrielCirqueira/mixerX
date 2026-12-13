@@ -4,12 +4,18 @@
 
 pub mod dinamica;
 pub mod eq;
+pub mod erro;
 pub mod filtros;
 pub mod medicao;
 pub mod processador;
 pub mod ruido;
+pub mod sinal;
+pub mod unidades;
 
+pub use erro::ErroDsp;
 pub use processador::Processador;
+pub use sinal::{coeficiente_suavizacao, e_finito, pico, rms, sanear};
+pub use unidades::{Amostras, Decibeis, GanhoLinear, Hertz, Milissegundos, TaxaAmostragem};
 
 /// Reexportações controladas das bibliotecas matemáticas base para os submódulos de DSP.
 pub mod libs {

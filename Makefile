@@ -6,7 +6,7 @@ export PATH := $(HOME)/.cargo/bin:$(PATH)
 WEB_DIR       := web
 PROGRESSO_PY  := docs/progresso/update_roadmap.py
 WIN_TARGET    := x86_64-pc-windows-msvc
-CORE_CRATES   := -p dsp -p motor -p presets
+CORE_CRATES   := -p dsp -p motor -p presets -p dispositivos
 
 .PHONY: help \
 	install install-web \
@@ -52,7 +52,7 @@ clean: ## Limpar artefatos de compilação do Cargo e do frontend
 # TESTES E QUALIDADE DE CÓDIGO
 # ══════════════════════════════════════════════════
 
-test: ## Rodar testes dos crates de núcleo (dsp, motor e presets)
+test: ## Rodar testes dos crates de núcleo (dsp, motor, presets e dispositivos)
 	cargo test $(CORE_CRATES)
 
 test-all: ## Rodar testes em todo o workspace Cargo
@@ -69,7 +69,7 @@ fmt-check: ## Verificar formatação do Rust sem alterar arquivos
 	cargo fmt --all -- --check
 
 clippy: ## Executar análise estática do Rust (Clippy sem warnings)
-	cargo clippy $(CORE_CRATES) -p dispositivos --target $(WIN_TARGET) -- -D warnings
+	cargo clippy $(CORE_CRATES) --target $(WIN_TARGET) -- -D warnings
 
 lint-web: ## Validar tipos TypeScript e lint/formatação Biome em web/
 	npm --prefix $(WEB_DIR) run validate
@@ -90,7 +90,9 @@ doc: ## Gerar documentação HTML dos crates internos (cargo doc)
 progresso: ## Sincronizar ROADMAP.md com docs/progresso/
 	python3 $(PROGRESSO_PY)
 
+COMMIT_WIZARD_FLAGS ?=
+
 push: ## Adicionar alterações, rodar commit-wizard e enviar para origin main
 	git add .
-	commit-wizard
+	commit-wizard $(COMMIT_WIZARD_FLAGS)
 	git push origin main

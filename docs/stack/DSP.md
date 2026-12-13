@@ -48,3 +48,16 @@ Ganho de Entrada → Passa-Alta / Notch → Supressão de Ruído (IA) → Noise 
 - **Proteção contra `NaN` / Infinito:** se qualquer estágio produzir amostra não finita (`!x.is_finite()`), o estágio chama `resetar()`, preserva o bloco de entrada (*bypass* de segurança) e incrementa o contador de anomalia para a telemetria.
 - **Denormais (*Flush-to-Zero*):** filtros IIR (`biquad`) e envelopes exponenciais operam com *flush-to-zero* ativo na thread de áudio para evitar degradação severa de CPU em silêncio.
 - **Limiter final inegociável:** o último estágio da cadeia é sempre o `Limiter` (teto padrão `-1.0 dBFS`), garantindo ausência de *clipping* digital na entrada do VB-Cable.
+
+---
+
+## 5. Implementação atual (Tópico 1)
+
+| Arquivo | Conteúdo |
+| :--- | :--- |
+| `crates/dsp/src/unidades.rs` | `Decibeis` (−120 a +24 dB), `GanhoLinear` (≥ 0), `TaxaAmostragem` (44 100 e 48 000 Hz), `Hertz` (> 0 e < Nyquist), `Milissegundos` (≥ 0), `Amostras` (`usize`). Campo privado e construção por `TryFrom`/`new` validado |
+| `crates/dsp/src/erro.rs` | `ErroDsp` com uma variante descritiva por falha, mensagens em português |
+| `crates/dsp/src/sinal.rs` | `pico`, `rms`, `e_finito`, `sanear` e `coeficiente_suavizacao` (sem alocação, puros) |
+| `crates/dispositivos/src/cpu.rs` | `ativar_flush_to_zero()` e `GuardaFlushToZero` (bits FTZ/DAZ do MXCSR em x86_64, restaurados no `Drop`; no-op em outras arquiteturas). É o único `unsafe` do projeto e fica fora do `dsp` |
+
+Conversões: `Decibeis::to_linear()` → `GanhoLinear` e `GanhoLinear::to_decibeis()`; `Milissegundos::to_amostras(taxa)` e `Amostras::to_milissegundos(taxa)`.
