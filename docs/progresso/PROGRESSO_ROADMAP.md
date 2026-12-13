@@ -25,7 +25,7 @@
 | 14 | Ponte Tauri: comandos, eventos, canais e bindings | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 15 | Interface: tela principal e controles da cadeia | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 16 | Interface: medidores, espectro e curva do EQ | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 17 | Monitor de retorno e gravação A/B | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 17 | Monitor de retorno e gravação A/B | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 18 | Robustez: reconexão e troca de dispositivos | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 19 | Integração com o Windows: bandeja, atalhos e auto-start | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 20 | Release: CI, instalador e primeiro uso | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

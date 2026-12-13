@@ -13,6 +13,8 @@ use std::marker::PhantomData;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 
+use crate::monitor::ParametrosMonitor;
+
 use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
 use dsp::filtros::passa_alta::FREQUENCIA_PADRAO_HZ;
@@ -751,6 +753,7 @@ pub struct ParametrosAtomicos {
     de_esser: Arc<ParametrosDeEsser>,
     compressor: Arc<ParametrosCompressor>,
     limiter: Arc<ParametrosLimiter>,
+    monitor: Arc<ParametrosMonitor>,
 }
 
 impl Default for ParametrosAtomicos {
@@ -766,6 +769,7 @@ impl Default for ParametrosAtomicos {
             de_esser: Arc::new(ParametrosDeEsser::default()),
             compressor: Arc::new(ParametrosCompressor::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
+            monitor: Arc::new(ParametrosMonitor::default()),
         }
     }
 }
@@ -829,6 +833,12 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn limiter(&self) -> &Arc<ParametrosLimiter> {
         &self.limiter
+    }
+
+    /// Volume, fonte e versão A/B do monitor.
+    #[must_use]
+    pub fn monitor(&self) -> &Arc<ParametrosMonitor> {
+        &self.monitor
     }
 }
 

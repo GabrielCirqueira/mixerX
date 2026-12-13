@@ -51,9 +51,32 @@ impl Debug for PedidoAbertura {
     }
 }
 
+/// Tudo para abrir a saída dos fones (monitor).
+pub struct PedidoMonitor {
+    /// Fones.
+    pub saida: IdDispositivo,
+    /// Configuração dos fones.
+    pub configuracao: ConfiguracaoEscolhida,
+    /// Preenche os fones.
+    pub ao_pedir: AoPedir,
+    /// Falhas dos fones.
+    pub ao_falhar: AoFalhar,
+}
+
+impl Debug for PedidoMonitor {
+    fn fmt(&self, formatador: &mut Formatter<'_>) -> FmtResult {
+        formatador
+            .debug_struct("PedidoMonitor")
+            .field("saida", &self.saida)
+            .finish_non_exhaustive()
+    }
+}
+
 enum Pedido {
     Abrir(Box<PedidoAbertura>, Sender<Result<(), ErroDispositivo>>),
     Fechar(Sender<()>),
+    AbrirMonitor(Box<PedidoMonitor>, Sender<Result<(), ErroDispositivo>>),
+    FecharMonitor(Sender<()>),
 }
 
 /// Ponta de controle da thread de fluxos.
@@ -100,6 +123,26 @@ impl GuardiaoFluxos {
         let _fechado = aguardar.recv();
     }
 
+    /// Abre (ou troca) o stream dos fones.
+    ///
+    /// # Errors
+    ///
+    /// O erro do driver.
+    pub fn abrir_monitor(&self, pedido: PedidoMonitor) -> Result<(), ErroDispositivo> {
+        let (resposta, aguardar) = channel();
+        self.enviar(Pedido::AbrirMonitor(Box::new(pedido), resposta));
+        aguardar
+            .recv()
+            .unwrap_or(Err(ErroDispositivo::PlataformaNaoSuportada))
+    }
+
+    /// Fecha o stream dos fones (sem CPU gasta com o monitor desligado).
+    pub fn fechar_monitor(&self) {
+        let (resposta, aguardar) = channel();
+        self.enviar(Pedido::FecharMonitor(resposta));
+        let _fechado = aguardar.recv();
+    }
+
     fn enviar(&self, pedido: Pedido) {
         if let Some(pedidos) = &self.pedidos {
             let _entregue = pedidos.send(pedido);
@@ -119,6 +162,7 @@ impl Drop for GuardiaoFluxos {
 
 fn atender(pedidos: &Receiver<Pedido>) {
     let mut abertos: Vec<FluxoAtivo> = Vec::new();
+    let mut monitor: Option<FluxoAtivo> = None;
     while let Ok(pedido) = pedidos.recv() {
         match pedido {
             Pedido::Abrir(abertura, resposta) => {
@@ -128,6 +172,22 @@ fn atender(pedidos: &Receiver<Pedido>) {
             }
             Pedido::Fechar(resposta) => {
                 abertos.clear();
+                let _entregue = resposta.send(());
+            }
+            Pedido::AbrirMonitor(pedido, resposta) => {
+                monitor = None;
+                let pedido = *pedido;
+                let resultado = abrir_saida(
+                    &pedido.saida,
+                    pedido.configuracao,
+                    pedido.ao_pedir,
+                    pedido.ao_falhar,
+                )
+                .map(|fluxo| monitor = Some(fluxo));
+                let _entregue = resposta.send(resultado);
+            }
+            Pedido::FecharMonitor(resposta) => {
+                monitor = None;
                 let _entregue = resposta.send(());
             }
         }

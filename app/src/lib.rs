@@ -6,6 +6,7 @@ pub mod erro;
 pub mod estado;
 pub mod eventos;
 pub mod fluxos;
+pub mod retorno;
 pub mod sessao;
 pub mod telemetria;
 
@@ -14,11 +15,12 @@ use std::thread;
 
 use anyhow::{Context, Result};
 use comandos::{
-    ambiente, configuracoes, dispositivos, efeitos, motor, presets, telemetria as canal,
+    ambiente, configuracoes, dispositivos, efeitos, motor, presets, telemetria as canal, teste_mic,
 };
 use estado::{travar, EstadoApp};
 use eventos::{
     DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado,
+    TesteMicPronto,
 };
 use tauri::{generate_context, App, AppHandle, Builder, Manager, RunEvent, Wry};
 use tauri_plugin_autostart::{init as iniciar_autostart, MacosLauncher};
@@ -63,6 +65,14 @@ pub fn especificacao() -> Especificacao<Wry> {
             configuracoes::ler_configuracao,
             configuracoes::salvar_configuracao,
             canal::abrir_canal_telemetria,
+            teste_mic::status_monitor,
+            teste_mic::definir_monitor,
+            teste_mic::iniciar_teste_mic,
+            teste_mic::estado_teste_mic,
+            teste_mic::tocar_teste_mic,
+            teste_mic::escolher_versao_teste,
+            teste_mic::parar_teste_mic,
+            teste_mic::exportar_teste_mic,
         ])
         .events(collect_events![
             DispositivoDesconectado,
@@ -70,6 +80,7 @@ pub fn especificacao() -> Especificacao<Wry> {
             MotorEstado,
             PresetAlterado,
             MotorAlerta,
+            TesteMicPronto,
         ])
         .typ::<erro::ErroComando>()
         .dangerously_cast_bigints_to_number()

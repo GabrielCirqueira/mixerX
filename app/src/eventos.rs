@@ -5,6 +5,7 @@ use specta::Type;
 use tauri_specta::Event;
 
 use crate::ciclo_vida::{Direcao, StatusMotor};
+use crate::retorno::EstadoTeste;
 use crate::sessao::PresetAtual;
 
 /// Um dispositivo em uso sumiu (o áudio parou).
@@ -61,3 +62,8 @@ pub struct MotorAlerta {
     /// Mensagem para o usuário.
     pub mensagem: String,
 }
+
+/// O teste A/B terminou de gravar (resultado pronto para ouvir e exportar).
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "teste:pronto")]
+pub struct TesteMicPronto(pub EstadoTeste);

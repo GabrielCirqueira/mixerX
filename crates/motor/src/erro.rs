@@ -34,6 +34,10 @@ pub enum ErroMotor {
         quantidade: usize,
     },
 
+    /// Ainda não há gravação do teste A/B pronta para tocar ou exportar.
+    #[error("Grave o teste do microfone (10 s) antes de tocar ou exportar.")]
+    SemGravacao,
+
     /// O modelo de supressão de ruído não carregou (o resto da cadeia segue funcionando).
     #[error("A supressão de ruído não pôde ser iniciada: {detalhe}")]
     SupressaoRuidoIndisponivel {

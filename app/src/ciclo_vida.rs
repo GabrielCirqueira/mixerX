@@ -12,7 +12,7 @@ use dispositivos::{
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{
     criar_motor, criar_ponte, ConfigPonte, ControleMotor, EstatisticasPonte, ServicoInferencia,
-    TelemetriaAudio, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
+    TelemetriaAudio, VersaoAB, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
 };
 use presets::Preset;
 use rtrb::{Consumer, RingBuffer};
@@ -20,10 +20,12 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tracing::{info, warn};
 
-use crate::erro::ErroComando;
-use crate::fluxos::{GuardiaoFluxos, PedidoAbertura};
+use crate::erro::{CodigoErro, ErroComando};
+use crate::fluxos::{GuardiaoFluxos, PedidoAbertura, PedidoMonitor};
+use crate::retorno::{EstadoTeste, ResultadoTeste};
 
 const CAPACIDADE_FILA_FALHAS: usize = 64;
+const CAPACIDADE_FALHAS_MONITOR: usize = 16;
 
 /// Estado do motor visto pela interface.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -55,6 +57,8 @@ pub enum Direcao {
     Entrada,
     /// Saída (VB-Cable).
     Saida,
+    /// Fones do monitor.
+    Monitor,
 }
 
 /// Dispositivo como a interface mostra.
@@ -116,6 +120,8 @@ pub struct Amostragem {
     pub falhas: Vec<FalhaDispositivo>,
     /// Espectro da saída (96 bandas, dB), vazio se parado.
     pub espectro: Vec<f32>,
+    /// O teste A/B acabou de terminar de gravar.
+    pub teste_concluido: bool,
 }
 
 /// Dono do motor e dos fluxos.
@@ -129,6 +135,10 @@ pub struct ServicoAudio {
     falhas: Vec<(Direcao, Consumer<FalhaFluxo>)>,
     ponte: Option<Arc<EstatisticasPonte>>,
     bypass: bool,
+    monitor: Option<InfoDispositivo>,
+    /// Fones escolhidos e o monitor deve reabrir junto com o áudio.
+    monitor_pedido: Option<Option<String>>,
+    gravando_antes: bool,
 }
 
 impl ServicoAudio {
@@ -150,6 +160,9 @@ impl ServicoAudio {
             falhas: Vec::new(),
             ponte: None,
             bypass: false,
+            monitor: None,
+            monitor_pedido: None,
+            gravando_antes: false,
         })
     }
 
@@ -234,11 +247,170 @@ impl ServicoAudio {
         self.entrada = Some(mic);
         self.saida = Some(cabo);
         self.bypass = preset.bypass_geral;
+        if let Some(fones) = self.monitor_pedido.clone() {
+            if let Err(erro) = self.abrir_monitor(fones.as_deref()) {
+                warn!(%erro, "audio.monitor.nao_reaberto");
+            }
+        }
         Ok(())
+    }
+
+    /// Liga o monitor nos fones (ou troca os fones).
+    ///
+    /// # Errors
+    ///
+    /// Áudio parado, fones ausentes ou driver recusando.
+    pub fn ligar_monitor(&mut self, fones: Option<&str>) -> Result<(), ErroComando> {
+        if self.estado != EstadoMotor::Rodando {
+            return Err(ErroComando::novo(
+                CodigoErro::Motor,
+                &"Ligue o áudio antes do monitor.",
+            ));
+        }
+        self.monitor_pedido = Some(fones.map(str::to_owned));
+        self.abrir_monitor(fones).map_err(ErroComando::from)
+    }
+
+    fn abrir_monitor(&mut self, fones: Option<&str>) -> Result<(), ErroDispositivo> {
+        self.fechar_monitor();
+        let saidas = listar_saidas()?;
+        let escolhida = fones
+            .and_then(|id| saidas.iter().find(|d| d.id.as_str() == id))
+            .or_else(|| saidas.iter().find(|d| d.padrao && !dispositivos::e_cabo_virtual(&d.nome)))
+            .or_else(|| saidas.iter().find(|d| !dispositivos::e_cabo_virtual(&d.nome)))
+            .cloned()
+            .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
+                id: fones.unwrap_or("fones").to_owned(),
+            })?;
+        let configuracao = escolher_configuracao(&escolhida, Preferencia::SAIDA)?;
+        let (lado_entrada, mut lado_saida, _estatisticas) =
+            criar_ponte(ConfigPonte::new(TAXA_INTERNA, taxa(configuracao.taxa_hz)));
+        let (mut falhas, leitor) = RingBuffer::new(CAPACIDADE_FALHAS_MONITOR);
+        self.fluxos.abrir_monitor(PedidoMonitor {
+            saida: escolhida.id.clone(),
+            configuracao,
+            ao_pedir: Box::new(move |bloco| lado_saida.preencher(bloco)),
+            ao_falhar: Box::new(move |falha| {
+                let _descartada = falhas.push(falha);
+            }),
+        })?;
+        if let Err(erro) = self.controle.conectar_monitor(lado_entrada) {
+            self.fluxos.fechar_monitor();
+            warn!(%erro, "audio.monitor.sem_conexao");
+            return Err(ErroDispositivo::DispositivoNaoEncontrado {
+                id: escolhida.id.as_str().to_owned(),
+            });
+        }
+        self.falhas.retain(|(direcao, _)| *direcao != Direcao::Monitor);
+        self.falhas.push((Direcao::Monitor, leitor));
+        self.monitor = Some(escolhida);
+        Ok(())
+    }
+
+    /// Desliga o monitor e fecha o stream dos fones.
+    pub fn desligar_monitor(&mut self) {
+        self.monitor_pedido = None;
+        self.fechar_monitor();
+    }
+
+    fn fechar_monitor(&mut self) {
+        if self.monitor.take().is_some() {
+            let _sem_motor = self.controle.desconectar_monitor();
+            self.fluxos.fechar_monitor();
+            self.falhas.retain(|(direcao, _)| *direcao != Direcao::Monitor);
+        }
+    }
+
+    /// Fones abertos.
+    #[must_use]
+    pub fn monitor(&self) -> Option<&InfoDispositivo> {
+        self.monitor.as_ref()
+    }
+
+    /// Começa a gravar o teste A/B (10 s).
+    ///
+    /// # Errors
+    ///
+    /// Áudio parado ou fila cheia.
+    pub fn iniciar_teste(&mut self) -> Result<(), ErroComando> {
+        if self.estado != EstadoMotor::Rodando {
+            return Err(ErroComando::novo(
+                CodigoErro::Motor,
+                &"Ligue o áudio antes de testar o microfone.",
+            ));
+        }
+        if self.controle.tocando() {
+            self.controle.parar_reproducao()?;
+        }
+        self.controle.iniciar_gravacao()?;
+        self.gravando_antes = true;
+        Ok(())
+    }
+
+    /// Toca a gravação no monitor.
+    ///
+    /// # Errors
+    ///
+    /// Monitor desligado ou sem gravação.
+    pub fn tocar_teste(&mut self) -> Result<(), ErroComando> {
+        if self.monitor.is_none() {
+            return Err(ErroComando::novo(
+                CodigoErro::Motor,
+                &"Ligue o monitor nos fones para ouvir o teste.",
+            ));
+        }
+        self.controle.reproduzir_gravacao()?;
+        Ok(())
+    }
+
+    /// Para a reprodução.
+    ///
+    /// # Errors
+    ///
+    /// Fila cheia.
+    pub fn parar_teste(&mut self) -> Result<(), ErroComando> {
+        Ok(self.controle.parar_reproducao()?)
+    }
+
+    /// Exporta as duas versões em `pasta`.
+    ///
+    /// # Errors
+    ///
+    /// Sem gravação (ou tocando) ou falha de escrita.
+    pub fn exportar_teste(&self, pasta: &std::path::Path) -> Result<(), ErroComando> {
+        let gravacao = self
+            .controle
+            .gravacao()
+            .ok_or_else(|| ErroComando::from(motor::ErroMotor::SemGravacao))?;
+        for (versao, nome) in [
+            (VersaoAB::Original, "mixerx-original.wav"),
+            (VersaoAB::Tratada, "mixerx-com-mixerx.wav"),
+        ] {
+            gravacao
+                .exportar_wav(versao, &pasta.join(nome))
+                .map_err(|erro| ErroComando::novo(CodigoErro::Interno, &erro))?;
+        }
+        Ok(())
+    }
+
+    /// Situação do teste.
+    #[must_use]
+    pub fn estado_teste(&self) -> EstadoTeste {
+        let resultado = self.controle.gravacao().map(|gravacao| ResultadoTeste {
+            original: gravacao.estatisticas(VersaoAB::Original).into(),
+            tratada: gravacao.estatisticas(VersaoAB::Tratada).into(),
+        });
+        EstadoTeste {
+            gravando: self.controle.gravando(),
+            tocando: self.controle.tocando(),
+            versao: self.controle.parametros().monitor().versao().ler().into(),
+            resultado,
+        }
     }
 
     /// Para o áudio e fecha os fluxos.
     pub fn parar(&mut self) {
+        self.fechar_monitor();
         self.parar_fluxos();
         self.estado = EstadoMotor::Parado;
         info!("audio.parado");
@@ -318,10 +490,16 @@ impl ServicoAudio {
         } else {
             Vec::new()
         };
+        let teste_concluido =
+            self.gravando_antes && !self.controle.gravando() && self.controle.gravacao().is_some();
+        if teste_concluido || !self.controle.gravando() {
+            self.gravando_antes = self.controle.gravando();
+        }
         Amostragem {
             telemetria,
             falhas,
             espectro,
+            teste_concluido,
         }
     }
 
@@ -337,6 +515,7 @@ impl ServicoAudio {
         let info = match direcao {
             Direcao::Entrada => self.entrada.as_ref(),
             Direcao::Saida => self.saida.as_ref(),
+            Direcao::Monitor => self.monitor.as_ref(),
         };
         info.map_or_else(String::new, |d| d.nome.clone())
     }

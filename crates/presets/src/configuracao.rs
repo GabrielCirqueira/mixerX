@@ -18,6 +18,12 @@ pub struct PreferenciasInterface {
     pub iniciar_minimizado: bool,
     /// O "X" da janela esconde na bandeja em vez de fechar.
     pub fechar_para_bandeja: bool,
+    /// Mostra o aviso "MUTADO" no canto da tela enquanto mutado.
+    pub mostrar_overlay_mudo: bool,
+    /// O aviso "o MixerX continua na bandeja" já foi mostrado.
+    pub aviso_bandeja_visto: bool,
+    /// O primeiro uso guiado já foi concluído.
+    pub boas_vindas_concluidas: bool,
 }
 
 impl Default for PreferenciasInterface {
@@ -26,6 +32,9 @@ impl Default for PreferenciasInterface {
             iniciar_com_windows: false,
             iniciar_minimizado: false,
             fechar_para_bandeja: true,
+            mostrar_overlay_mudo: true,
+            aviso_bandeja_visto: false,
+            boas_vindas_concluidas: false,
         }
     }
 }
@@ -41,6 +50,30 @@ pub struct Atalhos {
     pub alternar_bypass: Option<String>,
     /// Vai para o próximo preset.
     pub proximo_preset: Option<String>,
+    /// Volta para o preset anterior.
+    pub preset_anterior: Option<String>,
+    /// Segurar para falar (solto = mudo).
+    pub push_to_talk: Option<String>,
+}
+
+/// Monitor nos fones (começa sempre desligado; só o dispositivo e o volume são lembrados).
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PreferenciasMonitor {
+    /// Id da saída dos fones.
+    pub dispositivo: Option<String>,
+    /// Volume do monitor, em dB inteiros (−60 a +6).
+    pub volume_db: i32,
+}
+
+impl Default for PreferenciasMonitor {
+    fn default() -> Self {
+        Self {
+            dispositivo: None,
+            volume_db: -6,
+        }
+    }
 }
 
 /// O que o app lembra entre execuções (`configuracao.json`).
@@ -60,6 +93,8 @@ pub struct ConfiguracaoApp {
     pub interface: PreferenciasInterface,
     /// Atalhos globais.
     pub atalhos: Atalhos,
+    /// Monitor nos fones.
+    pub monitor: PreferenciasMonitor,
 }
 
 impl Default for ConfiguracaoApp {
@@ -71,6 +106,7 @@ impl Default for ConfiguracaoApp {
             preset_ativo: None,
             interface: PreferenciasInterface::default(),
             atalhos: Atalhos::default(),
+            monitor: PreferenciasMonitor::default(),
         }
     }
 }

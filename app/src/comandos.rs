@@ -10,3 +10,4 @@ pub mod efeitos;
 pub mod motor;
 pub mod presets;
 pub mod telemetria;
+pub mod teste_mic;

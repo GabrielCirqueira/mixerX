@@ -63,6 +63,8 @@ pub struct TelemetriaAudio {
     pub quadros_ia_atrasados: u64,
     /// Tempo médio de inferência ÷ 10 ms (idem; 1,0 = no limite do tempo real).
     pub carga_ia: f32,
+    /// Fração gravada do teste A/B (0 quando não está gravando).
+    pub gravacao_progresso: f32,
 }
 
 /// Cria o buffer triplo lock-free da telemetria.

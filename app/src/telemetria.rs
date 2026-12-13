@@ -17,7 +17,7 @@ use tracing::warn;
 use crate::ciclo_vida::{Amostragem, Direcao};
 use crate::estado::{travar, EstadoApp};
 use crate::eventos::{
-    DispositivoDesconectado, MotorAlerta, MotorEstado, PresetAlterado, TipoAlerta,
+    DispositivoDesconectado, MotorAlerta, MotorEstado, PresetAlterado, TesteMicPronto, TipoAlerta,
 };
 
 /// Período de envio (≈ 30 Hz).
@@ -65,6 +65,8 @@ pub struct PacoteTelemetria {
     pub underruns: u64,
     /// Espectro da saída: 96 bandas log de 20 Hz a 20 kHz, em dB (piso −100).
     pub espectro: Vec<f32>,
+    /// Fração gravada do teste A/B (0 quando não está gravando).
+    pub gravacao_progresso: f32,
 }
 
 /// Balística dos medidores entre um pacote e o outro.
@@ -113,6 +115,7 @@ impl Balistica {
             latencia_total_ms: t.latencia_cadeia_ms + t.latencia_ponte_ms,
             underruns: t.underruns,
             espectro,
+            gravacao_progresso: t.gravacao_progresso,
         }
     }
 }
@@ -178,6 +181,9 @@ fn laco(app: &AppHandle) {
         let agora = Instant::now();
         let amostragem = travar(&estado.audio).amostrar();
         tratar_falhas(app, &estado, &amostragem);
+        if amostragem.teste_concluido {
+            emitir(app, &TesteMicPronto(travar(&estado.audio).estado_teste()));
+        }
         if let Some(telemetria) = amostragem.telemetria.as_ref() {
             for alerta in vigilancia.alertas(telemetria, agora) {
                 emitir(app, &alerta);
@@ -202,12 +208,27 @@ fn tratar_falhas(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem) {
     else {
         return;
     };
+    if falha.direcao == Direcao::Monitor {
+        let mut audio = travar(&estado.audio);
+        let nome = audio.nome(Direcao::Monitor);
+        audio.desligar_monitor();
+        emitir(
+            app,
+            &DispositivoDesconectado {
+                direcao: Direcao::Monitor,
+                nome,
+            },
+        );
+        return;
+    }
     let status = {
         let mut audio = travar(&estado.audio);
         let nome = audio.nome(falha.direcao);
         let motivo = match falha.direcao {
             Direcao::Entrada => format!("O microfone \"{nome}\" foi desconectado."),
-            Direcao::Saida => format!("A saída \"{nome}\" foi desconectada."),
+            Direcao::Saida | Direcao::Monitor => {
+                format!("A saída \"{nome}\" foi desconectada.")
+            }
         };
         audio.marcar_falha(motivo);
         emitir(

@@ -22,6 +22,9 @@ use crate::efeitos::gate::EfeitoGate;
 use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::erro::ErroMotor;
+use crate::gravacao::GravacaoAB;
+use crate::monitor::{Devolucao, ParametrosMonitor, Retorno, CAPACIDADE_DEVOLUCAO};
+use crate::ponte::LadoEntrada;
 use crate::espectro::{criar_canal_espectro, AnalisadorEspectro};
 use crate::inferencia::ServicoInferencia;
 use crate::montagem::{escrever_parametros, estados, lookahead_gate, posicao, ESTADOS_PADRAO};
@@ -35,7 +38,8 @@ use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 /// O motor começa com uma cadeia vazia e sem bypass.
 #[must_use]
 pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, ControleMotor) {
-    let (motor, canais) = montar_motor(taxa, bloco_maximo);
+    let parametros = ParametrosAtomicos::default();
+    let (motor, canais) = montar_motor(taxa, bloco_maximo, Arc::clone(parametros.monitor()));
     let controle = ControleMotor {
         comandos: canais.comandos,
         descarte: canais.descarte,
@@ -44,11 +48,15 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         taxa,
         bloco_maximo,
         obrigatorios: Vec::new(),
-        parametros: ParametrosAtomicos::default(),
+        parametros,
         ponte: None,
         ia: None,
         lookahead_da_cadeia: None,
         estados_da_cadeia: None,
+        devolucao: canais.devolucao,
+        gravacao: None,
+        tocando: false,
+        gravando: false,
     };
     (motor, controle)
 }
@@ -59,9 +67,15 @@ struct CanaisControle {
     descarte: Consumer<CadeiaPreparada>,
     telemetria: Output<TelemetriaAudio>,
     espectro: Consumer<f32>,
+    devolucao: Consumer<Devolucao>,
 }
 
-fn montar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, CanaisControle) {
+fn montar_motor(
+    taxa: TaxaAmostragem,
+    bloco_maximo: Amostras,
+    monitor: Arc<ParametrosMonitor>,
+) -> (Motor, CanaisControle) {
+    let (produtor_devolucao, consumidor_devolucao) = RingBuffer::new(CAPACIDADE_DEVOLUCAO);
     let (produtor_comandos, consumidor_comandos) = RingBuffer::new(CAPACIDADE_FILA_COMANDOS);
     let (produtor_descarte, consumidor_descarte) = RingBuffer::new(CAPACIDADE_FILA_DESCARTE);
     let (entrada_telemetria, saida_telemetria) = criar_canal_telemetria();
@@ -77,12 +91,14 @@ fn montar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, CanaisC
         espectro: produtor_espectro,
         picos_recentes: [(0.0, 0.0); BLOCOS_RETENCAO_PICO],
         indice_pico: 0,
+        retorno: Retorno::new(monitor, produtor_devolucao, bloco_maximo.valor()),
     };
     let canais = CanaisControle {
         comandos: produtor_comandos,
         descarte: consumidor_descarte,
         telemetria: saida_telemetria,
         espectro: consumidor_espectro,
+        devolucao: consumidor_devolucao,
     };
     (motor, canais)
 }
@@ -105,6 +121,10 @@ pub struct ControleMotor {
     lookahead_da_cadeia: Option<u32>,
     /// Estados enviados por último a cada posição da cadeia padrão (para mandar só a diferença).
     estados_da_cadeia: Option<[Estado; posicao::QUANTIDADE]>,
+    devolucao: Consumer<Devolucao>,
+    gravacao: Option<Box<GravacaoAB>>,
+    tocando: bool,
+    gravando: bool,
 }
 
 impl ControleMotor {
@@ -131,11 +151,19 @@ impl ControleMotor {
     /// vazia: aplique o preset (ou envie uma cadeia) em seguida.
     #[must_use]
     pub fn recriar_motor(&mut self) -> Motor {
-        let (motor, canais) = montar_motor(self.taxa, self.bloco_maximo);
+        self.liberar_descarte();
+        let (motor, canais) = montar_motor(
+            self.taxa,
+            self.bloco_maximo,
+            Arc::clone(self.parametros.monitor()),
+        );
         self.comandos = canais.comandos;
         self.descarte = canais.descarte;
         self.telemetria = canais.telemetria;
         self.espectro.trocar_fonte(canais.espectro);
+        self.devolucao = canais.devolucao;
+        self.tocando = false;
+        self.gravando = false;
         self.obrigatorios = Vec::new();
         self.lookahead_da_cadeia = None;
         self.estados_da_cadeia = None;
@@ -455,7 +483,88 @@ impl ControleMotor {
             drop(antiga);
             liberadas += 1;
         }
+        while let Ok(item) = self.devolucao.pop() {
+            match item {
+                Devolucao::Monitor(lado) => drop(lado),
+                Devolucao::Gravacao(gravacao) => {
+                    if gravacao.completa() {
+                        self.gravacao = Some(gravacao);
+                    }
+                    self.tocando = false;
+                    self.gravando = false;
+                }
+            }
+        }
         liberadas
+    }
+
+    /// Liga o monitor: o áudio passa a alimentar o lado de entrada desta ponte.
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::FilaDeComandosCheia`].
+    pub fn conectar_monitor(&mut self, lado: LadoEntrada) -> Result<(), ErroMotor> {
+        self.enviar(ComandoMotor::ConectarMonitor(Box::new(lado)))
+    }
+
+    /// Desliga o monitor.
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::FilaDeComandosCheia`].
+    pub fn desconectar_monitor(&mut self) -> Result<(), ErroMotor> {
+        self.enviar(ComandoMotor::DesconectarMonitor)
+    }
+
+    /// Começa a gravar 10 s do sinal cru e do tratado (buffers alocados aqui).
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::FilaDeComandosCheia`].
+    pub fn iniciar_gravacao(&mut self) -> Result<(), ErroMotor> {
+        self.gravacao = None;
+        self.enviar(ComandoMotor::Gravar(GravacaoAB::nova()))?;
+        self.gravando = true;
+        Ok(())
+    }
+
+    /// Toca a última gravação no monitor.
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::SemGravacao`] se não houver gravação pronta (ou ela já estiver tocando).
+    pub fn reproduzir_gravacao(&mut self) -> Result<(), ErroMotor> {
+        let gravacao = self.gravacao.take().ok_or(ErroMotor::SemGravacao)?;
+        self.enviar(ComandoMotor::Reproduzir(gravacao))?;
+        self.tocando = true;
+        Ok(())
+    }
+
+    /// Para a reprodução (a gravação volta ao controle).
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::FilaDeComandosCheia`].
+    pub fn parar_reproducao(&mut self) -> Result<(), ErroMotor> {
+        self.enviar(ComandoMotor::PararReproducao)
+    }
+
+    /// Última gravação completa, se estiver aqui (não tocando).
+    #[must_use]
+    pub fn gravacao(&self) -> Option<&GravacaoAB> {
+        self.gravacao.as_deref()
+    }
+
+    /// Se uma gravação está tocando no monitor.
+    #[must_use]
+    pub fn tocando(&self) -> bool {
+        self.tocando
+    }
+
+    /// Se o teste está gravando.
+    #[must_use]
+    pub fn gravando(&self) -> bool {
+        self.gravando
     }
 
     /// Passa a incluir os contadores da ponte (underruns, overruns, latência) na telemetria.

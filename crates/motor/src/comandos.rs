@@ -2,6 +2,8 @@
 
 use crate::cadeia::CadeiaPreparada;
 use crate::efeito::{Bypass, Estado};
+use crate::gravacao::GravacaoAB;
+use crate::ponte::LadoEntrada;
 
 /// Capacidade padrão da fila de comandos.
 pub const CAPACIDADE_FILA_COMANDOS: usize = 64;
@@ -22,4 +24,14 @@ pub enum ComandoMotor {
     },
     /// Zera o estado interno de todos os efeitos.
     Resetar,
+    /// Liga (ou troca) o monitor nos fones.
+    ConectarMonitor(Box<LadoEntrada>),
+    /// Desliga o monitor.
+    DesconectarMonitor,
+    /// Grava 10 s do teste A/B.
+    Gravar(Box<GravacaoAB>),
+    /// Toca uma gravação no monitor.
+    Reproduzir(Box<GravacaoAB>),
+    /// Para a reprodução.
+    PararReproducao,
 }

@@ -100,8 +100,11 @@
 - **Verificação**: teste do analisador (seno de 1 kHz aparece na banda de 1 kHz a ≈ −6 dB e os graves ficam abaixo de −60 dB; ring cheio descarta sem travar); motor com 62 testes; `tsc`, Biome e `vite build` limpos; `make check` verde.
 - **Arquivos**: `Cargo.toml`, `crates/motor/{Cargo.toml, src/{espectro.rs, motor.rs, controle.rs, lib.rs}}`, `app/src/{telemetria.rs, ciclo_vida.rs, comandos/efeitos.rs, lib.rs}`, `web/src/{App.tsx, shared/hooks/useCanvasAnimado.ts, features/medidores/components/PainelMedidores.tsx, features/efeitos/{eq/CurvaEq.tsx, components/ControlesEq.tsx, api.ts}, bindings/index.ts}`, `docs/stack/{MOTOR.md, APP_TAURI.md, FRONTEND.md}`
 
-### ⏳ Tópico 17 — Monitor de retorno e gravação A/B
-- **Status**: Pendente
+### ✅ Tópico 17 — Monitor de retorno e gravação A/B
+- **Status**: Concluído
+- **Implementação**: Motor: `monitor.rs` (`Retorno` dentro do `Motor`: alimenta o lado de entrada de uma ponte para os fones, com fonte tratada/original e volume próprio; grava e reproduz o teste A/B; tudo que sai do áudio volta por uma fila de devolução, sem desalocar) e `gravacao.rs` (buffers de 10 s pré-alocados, estatísticas, WAV float 32). App: terceiro stream na thread `mixerx-fluxos`, `ligar_monitor`/`desligar_monitor` (reabre junto com o áudio), teste A/B, aviso de alto-falante, preferências do monitor na configuração, 8 comandos e o evento `teste:pronto`. Interface `features/teste-mic/`: monitor (fones, volume, fonte), gravar 10 s com barra de progresso, medidas lado a lado, seletor A/B e exportação.
+- **Verificação**: Testes de `gravacao.rs` (10 s exatos, WAV com 44 + 480 000 × 4 bytes, reprodução até o fim) e `retorno.rs` (alto-falante × fones). Verificação completa no fechamento do roadmap.
+- **Arquivos**: `crates/motor/src/{monitor.rs, gravacao.rs, motor.rs, controle.rs, comandos.rs, parametros.rs, telemetria.rs, erro.rs, lib.rs}`, `crates/presets/src/configuracao.rs`, `app/src/{fluxos.rs, ciclo_vida.rs, retorno.rs, telemetria.rs, eventos.rs, lib.rs, comandos/teste_mic.rs}`, `web/src/{App.tsx, features/teste-mic/**}`, `docs/funcionalidades/MONITOR_E_TESTE.md`
 
 ### ⏳ Tópico 18 — Robustez: reconexão e troca de dispositivos
 - **Status**: Pendente

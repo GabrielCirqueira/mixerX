@@ -14,6 +14,7 @@ use crate::cadeia::CadeiaPreparada;
 use crate::comandos::ComandoMotor;
 use crate::efeito::Bypass;
 use crate::espectro::empurrar;
+use crate::monitor::Retorno;
 use crate::telemetria::TelemetriaAudio;
 
 /// Capacidade da fila de descarte (cadeias antigas devolvidas à thread de controle).
@@ -34,6 +35,7 @@ pub struct Motor {
     /// 30 Hz não perder picos de blocos que ela pulou.
     pub(crate) picos_recentes: [(f32, f32); BLOCOS_RETENCAO_PICO],
     pub(crate) indice_pico: usize,
+    pub(crate) retorno: Retorno,
 }
 
 /// Blocos de 10 ms em que um pico continua publicado (cobre uma leitura a cada 33 ms).
@@ -49,6 +51,7 @@ impl Motor {
             self.medidas.entradas_saneadas += 1;
         }
         let pico_entrada = pico(bloco);
+        self.retorno.guardar_original(bloco);
         self.medidas.rms_entrada_db = em_decibeis(rms(bloco));
 
         let relatorio = self.cadeia.processar(bloco, self.bypass);
@@ -58,6 +61,8 @@ impl Motor {
         self.registrar_picos(pico_entrada, pico(bloco));
         self.medidas.rms_saida_db = em_decibeis(rms(bloco));
         empurrar(&mut self.espectro, bloco);
+        self.retorno.processar(bloco);
+        self.medidas.gravacao_progresso = self.retorno.progresso_gravacao();
         self.medidas.voz_ativa = self.cadeia.registrar_medidas(&mut self.medidas.reducao);
         self.medidas.blocos_processados += 1;
         let disponivel_s = bloco.len() as f32 / self.taxa.as_f32();
@@ -110,6 +115,11 @@ impl Motor {
                 self.cadeia.definir_estado(indice, estado);
             }
             ComandoMotor::Resetar => self.cadeia.resetar(),
+            ComandoMotor::ConectarMonitor(lado) => self.retorno.conectar(lado),
+            ComandoMotor::DesconectarMonitor => self.retorno.desconectar(),
+            ComandoMotor::Gravar(gravacao) => self.retorno.gravar(gravacao),
+            ComandoMotor::Reproduzir(gravacao) => self.retorno.reproduzir(gravacao),
+            ComandoMotor::PararReproducao => self.retorno.parar_reproducao(),
         }
     }
 }
