@@ -43,7 +43,7 @@
 - [x] **3. Listagem e seleção de dispositivos de áudio**
 - [x] **4. Passthrough do microfone para o VB-Cable**
 - [x] **5. Motor de áudio: cadeia, comandos e descarte**
-- [ ] **6. Parâmetros suavizados e telemetria**
+- [x] **6. Parâmetros suavizados e telemetria**
 - [ ] **7. Ganho de entrada, ganho de saída e limiter**
 - [ ] **8. Filtro passa-alta e notch anti-zumbido**
 - [ ] **9. Supressão de ruído com DeepFilterNet**

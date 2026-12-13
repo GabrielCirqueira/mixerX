@@ -12,6 +12,7 @@
 
 use std::env;
 use std::error::Error;
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -61,6 +62,7 @@ fn executar() -> Result<(), Box<dyn Error>> {
     let (mut entrada, mut saida, estatisticas) = criar_ponte(ponte);
     let (mut motor, mut controle) =
         criar_motor(TAXA_INTERNA, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
+    controle.vincular_ponte(Arc::clone(&estatisticas));
     let (mut falhas_mic, leitor_falhas_mic) = RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
     let (mut falhas_cabo, leitor_falhas_cabo) =
         RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
@@ -131,10 +133,14 @@ fn imprimir(segundos: u64, retrato: &RetratoPonte, telemetria: &TelemetriaAudio)
         retrato.overruns,
     );
     println!(
-        "         pico entrada {:.1} dBFS | pico saída {:.1} dBFS | blocos {} | efeitos isolados {}",
+        "         entrada {:.1}/{:.1} dBFS (pico/RMS) | saída {:.1}/{:.1} dBFS | CPU {:.1} % | blocos {} | isolados {} | saneados {}",
         telemetria.pico_entrada_db,
+        telemetria.rms_entrada_db,
         telemetria.pico_saida_db,
+        telemetria.rms_saida_db,
+        telemetria.carga_cpu * 100.0,
         telemetria.blocos_processados,
         telemetria.efeitos_isolados,
+        telemetria.entradas_saneadas,
     );
 }

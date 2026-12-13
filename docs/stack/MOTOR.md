@@ -106,3 +106,29 @@ fica em bypass forçado por 50 blocos (0,5 s); o resto da cadeia continua e
 **Bypass geral:** só os efeitos com `e_obrigatorio() == true` processam (o limiter do tópico 7).
 
 **Ligação com a ponte:** `LadoEntrada::receber(amostras, |bloco| motor.processar_bloco(bloco))`.
+
+---
+
+## 7. Parâmetros suavizados e telemetria (Tópico 6)
+
+**Parâmetros:** `ParametroAtomico<T>` (`parametros.rs`) guarda um `AtomicF32` tipado pela unidade
+(`Decibeis`, `Hertz`, `Milissegundos`, `GanhoLinear`). O controle só chama `definir(T)` com valores
+já validados; o áudio chama `ler()` uma vez por bloco e passa o número a um
+`dsp::ParametroSuavizado`, que caminha até o alvo em rampa linear (ganhos) ou exponencial
+(frequências), em 20 ms por padrão, sem alocar. Leitura e escrita usam `Ordering::Relaxed`: cada
+parâmetro é independente e não publica outros dados. Cada efeito terá a própria struct de
+parâmetros (`ParametrosGate`, …) compartilhada por `Arc` a partir do tópico 7.
+
+**Telemetria por bloco** (`TelemetriaAudio`, publicada no `triple_buffer`):
+
+| Campo | Origem |
+| :--- | :--- |
+| `pico_*_db`, `rms_*_db` (entrada e saída) | `Motor`, antes e depois da cadeia |
+| `reducao.{gate,compressor,de_esser,limiter}_db` | `Efeito::registrar_reducao` (efeitos dinâmicos, tópicos 7–12) |
+| `voz_ativa` | `Efeito::voz_ativa` (gate); sem gate na cadeia, sempre `true` |
+| `carga_cpu` | `Instant` no início/fim do bloco ÷ duração do bloco (não aloca) |
+| `efeitos_isolados`, `blocos_em_bypass_forcado`, `entradas_saneadas`, `blocos_processados` | `Motor` (cumulativos) |
+| `underruns`, `overruns`, `latencia_ponte_ms` | `EstatisticasPonte`, mesclados por `ControleMotor::ler_telemetria` após `vincular_ponte` |
+
+**Medidores:** `MedidorBalistico` (thread de controle ou interface, nunca o áudio) sobe na hora,
+cai a 20 dB/s e retém o pico por 1,5 s. Piso de exibição: −60 dBFS.

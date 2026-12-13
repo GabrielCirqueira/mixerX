@@ -4,8 +4,9 @@
 //! Nada aqui aloca, solta memória, trava ou loga.
 
 use std::mem;
+use std::time::Instant;
 
-use dsp::{e_finito, pico, sanear, Decibeis, GanhoLinear, TaxaAmostragem};
+use dsp::{e_finito, pico, rms, sanear, Decibeis, GanhoLinear, TaxaAmostragem};
 use rtrb::{Consumer, Producer};
 use triple_buffer::Input;
 
@@ -32,16 +33,27 @@ pub struct Motor {
 impl Motor {
     /// Processa um bloco no lugar. Chamado pelo callback do microfone a cada bloco de 480.
     pub fn processar_bloco(&mut self, bloco: &mut [f32]) {
+        let inicio = Instant::now();
         self.aplicar_comandos_pendentes();
         if !e_finito(bloco) {
             sanear(bloco);
             self.medidas.entradas_saneadas += 1;
         }
         self.medidas.pico_entrada_db = em_decibeis(pico(bloco));
-        let isolados = self.cadeia.processar(bloco, self.bypass);
-        self.medidas.efeitos_isolados += u64::from(isolados);
+        self.medidas.rms_entrada_db = em_decibeis(rms(bloco));
+
+        let relatorio = self.cadeia.processar(bloco, self.bypass);
+
+        self.medidas.efeitos_isolados += u64::from(relatorio.isolados);
+        self.medidas.blocos_em_bypass_forcado += u64::from(relatorio.com_bypass_forcado);
         self.medidas.pico_saida_db = em_decibeis(pico(bloco));
+        self.medidas.rms_saida_db = em_decibeis(rms(bloco));
+        self.medidas.voz_ativa = self.cadeia.registrar_medidas(&mut self.medidas.reducao);
         self.medidas.blocos_processados += 1;
+        let disponivel_s = bloco.len() as f32 / self.taxa.as_f32();
+        if disponivel_s > 0.0 {
+            self.medidas.carga_cpu = inicio.elapsed().as_secs_f32() / disponivel_s;
+        }
         self.telemetria.write(self.medidas);
     }
 

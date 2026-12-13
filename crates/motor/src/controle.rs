@@ -1,5 +1,7 @@
 //! Lado de controle do motor: a única API que o `app` usa para mexer no áudio.
 
+use std::sync::Arc;
+
 use dsp::{Amostras, TaxaAmostragem};
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
@@ -9,6 +11,7 @@ use crate::comandos::{ComandoMotor, CAPACIDADE_FILA_COMANDOS};
 use crate::efeito::{Bypass, Estado};
 use crate::erro::ErroMotor;
 use crate::motor::{Motor, CAPACIDADE_FILA_DESCARTE};
+use crate::ponte::EstatisticasPonte;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 
 /// Cria o par motor (thread de áudio) e controle (thread de controle).
@@ -35,6 +38,7 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         taxa,
         bloco_maximo,
         efeitos_na_cadeia: 0,
+        ponte: None,
     };
     (motor, controle)
 }
@@ -48,6 +52,7 @@ pub struct ControleMotor {
     taxa: TaxaAmostragem,
     bloco_maximo: Amostras,
     efeitos_na_cadeia: usize,
+    ponte: Option<Arc<EstatisticasPonte>>,
 }
 
 impl ControleMotor {
@@ -113,9 +118,21 @@ impl ControleMotor {
         liberadas
     }
 
-    /// Cópia da telemetria mais recente publicada pelo áudio.
+    /// Passa a incluir os contadores da ponte (underruns, overruns, latência) na telemetria.
+    pub fn vincular_ponte(&mut self, estatisticas: Arc<EstatisticasPonte>) {
+        self.ponte = Some(estatisticas);
+    }
+
+    /// Cópia da telemetria mais recente publicada pelo áudio, com os contadores da ponte.
     pub fn ler_telemetria(&mut self) -> TelemetriaAudio {
-        *self.telemetria.read()
+        let mut telemetria = *self.telemetria.read();
+        if let Some(ponte) = &self.ponte {
+            let retrato = ponte.retrato();
+            telemetria.underruns = retrato.underruns;
+            telemetria.overruns = retrato.overruns;
+            telemetria.latencia_ponte_ms = retrato.latencia_estimada.valor();
+        }
+        telemetria
     }
 
     fn enviar(&mut self, comando: ComandoMotor) -> Result<(), ErroMotor> {

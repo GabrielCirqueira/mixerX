@@ -10,6 +10,8 @@ use std::fmt::{Debug, Formatter, Result as ResultadoFmt};
 use dsp::Processador;
 use dsp::{Amostras, TaxaAmostragem};
 
+use crate::telemetria::ReducaoGanho;
+
 /// Se um efeito participa do processamento.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Estado {
@@ -96,6 +98,27 @@ impl Efeito {
         match *self {
             #[cfg(feature = "testes")]
             Self::Teste(ref processador) => processador.latencia(),
+        }
+    }
+
+    /// Escreve a redução de ganho atual do efeito (efeitos dinâmicos) na telemetria.
+    #[allow(
+        unused_variables,
+        reason = "nenhuma variante atual é dinâmica; o limiter do tópico 7 passa a escrever aqui"
+    )]
+    pub fn registrar_reducao(&self, reducao: &mut ReducaoGanho) {
+        match *self {
+            #[cfg(feature = "testes")]
+            Self::Teste(_) => {}
+        }
+    }
+
+    /// Indica se o efeito sinaliza voz ativa (o gate aberto); `None` se não detecta voz.
+    #[must_use]
+    pub fn voz_ativa(&self) -> Option<bool> {
+        match *self {
+            #[cfg(feature = "testes")]
+            Self::Teste(_) => None,
         }
     }
 

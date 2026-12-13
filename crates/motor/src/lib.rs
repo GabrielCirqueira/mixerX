@@ -13,16 +13,16 @@ pub mod reamostragem;
 pub mod telemetria;
 
 pub use acumulador::Acumulador;
-pub use cadeia::{CadeiaMontada, CadeiaPreparada, BLOCOS_BYPASS_FORCADO};
+pub use cadeia::{CadeiaMontada, CadeiaPreparada, RelatorioBloco, BLOCOS_BYPASS_FORCADO};
 pub use comandos::ComandoMotor;
 pub use controle::{criar_motor, ControleMotor};
 pub use efeito::{Bypass, Efeito, Estado};
 pub use erro::ErroMotor;
 pub use motor::Motor;
-pub use parametros::ParametrosAtomicos;
+pub use parametros::{ParametroAtomico, ParametrosAtomicos, ValorAtomico};
 pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,
     TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
 };
 pub use reamostragem::Reamostrador;
-pub use telemetria::TelemetriaAudio;
+pub use telemetria::{LeituraMedidor, MedidorBalistico, ReducaoGanho, TelemetriaAudio};

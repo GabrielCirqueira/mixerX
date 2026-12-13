@@ -6,6 +6,7 @@
 use dsp::{e_finito, sanear, Amostras, TaxaAmostragem};
 
 use crate::efeito::{Bypass, Efeito, Estado};
+use crate::telemetria::ReducaoGanho;
 
 /// Blocos em que um efeito que produziu `NaN`/infinito fica em bypass forçado (0,5 s).
 pub const BLOCOS_BYPASS_FORCADO: u32 = 50;
@@ -67,6 +68,15 @@ impl CadeiaMontada {
     }
 }
 
+/// O que aconteceu na cadeia durante um bloco.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RelatorioBloco {
+    /// Efeitos que produziram `NaN`/infinito neste bloco e foram isolados.
+    pub isolados: u32,
+    /// Se algum efeito estava em bypass forçado neste bloco.
+    pub com_bypass_forcado: bool,
+}
+
 /// Cadeia pronta para a thread de áudio.
 #[derive(Debug, Default)]
 pub struct CadeiaPreparada {
@@ -75,14 +85,15 @@ pub struct CadeiaPreparada {
 }
 
 impl CadeiaPreparada {
-    /// Processa o bloco por todos os efeitos ativos; devolve quantos efeitos foram isolados.
+    /// Processa o bloco por todos os efeitos ativos e relata isolamentos e bypass forçado.
     ///
     /// Se um efeito produzir `NaN` ou infinito, o bloco volta ao que era antes dele (ou é
     /// saneado, se maior que o bloco máximo), o efeito é resetado e fica em bypass por
     /// [`BLOCOS_BYPASS_FORCADO`] blocos. O resto da cadeia continua.
-    pub fn processar(&mut self, bloco: &mut [f32], bypass: Bypass) -> u32 {
-        let mut isolados = 0;
+    pub fn processar(&mut self, bloco: &mut [f32], bypass: Bypass) -> RelatorioBloco {
+        let mut relatorio = RelatorioBloco::default();
         for estagio in &mut self.estagios {
+            relatorio.com_bypass_forcado |= estagio.bloqueio_restante > 0;
             if !deve_processar(estagio, bypass) {
                 continue;
             }
@@ -103,9 +114,28 @@ impl CadeiaPreparada {
             }
             estagio.efeito.resetar();
             estagio.bloqueio_restante = BLOCOS_BYPASS_FORCADO;
-            isolados += 1;
+            relatorio.isolados += 1;
         }
-        isolados
+        relatorio
+    }
+
+    /// Escreve a redução de ganho dos efeitos ativos; devolve se algum detector indica voz.
+    ///
+    /// Sem detector de voz na cadeia (sem gate), considera que há voz sempre.
+    pub fn registrar_medidas(&self, reducao: &mut ReducaoGanho) -> bool {
+        *reducao = ReducaoGanho::default();
+        let mut voz = None;
+        for estagio in self
+            .estagios
+            .iter()
+            .filter(|estagio| estagio.estado == Estado::Ativo)
+        {
+            estagio.efeito.registrar_reducao(reducao);
+            if let Some(ativa) = estagio.efeito.voz_ativa() {
+                voz = Some(voz.unwrap_or(false) || ativa);
+            }
+        }
+        voz.unwrap_or(true)
     }
 
     /// Zera o estado de todos os efeitos e encerra bloqueios.

@@ -10,6 +10,7 @@ pub mod medicao;
 pub mod processador;
 pub mod ruido;
 pub mod sinal;
+pub mod suavizacao;
 #[cfg(any(test, feature = "testes"))]
 pub mod testes;
 pub mod unidades;
@@ -17,6 +18,7 @@ pub mod unidades;
 pub use erro::ErroDsp;
 pub use processador::Processador;
 pub use sinal::{coeficiente_suavizacao, e_finito, pico, rms, sanear};
+pub use suavizacao::{ParametroSuavizado, Rampa, TEMPO_SUAVIZACAO_PADRAO_MS};
 pub use unidades::{Amostras, Decibeis, GanhoLinear, Hertz, Milissegundos, TaxaAmostragem};
 
 /// Reexportações controladas das bibliotecas matemáticas base para os submódulos de DSP.

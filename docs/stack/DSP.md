@@ -61,3 +61,16 @@ Ganho de Entrada → Passa-Alta / Notch → Supressão de Ruído (IA) → Noise 
 | `crates/dispositivos/src/cpu.rs` | `ativar_flush_to_zero()` e `GuardaFlushToZero` (bits FTZ/DAZ do MXCSR em x86_64, restaurados no `Drop`; no-op em outras arquiteturas). É o único `unsafe` do projeto e fica fora do `dsp` |
 
 Conversões: `Decibeis::to_linear()` → `GanhoLinear` e `GanhoLinear::to_decibeis()`; `Milissegundos::to_amostras(taxa)` e `Amostras::to_milissegundos(taxa)`.
+
+---
+
+## Suavização de parâmetros (`suavizacao.rs`, Tópico 6)
+
+`ParametroSuavizado::new(inicial, tempo, Rampa::Linear | Rampa::Exponencial)` → `preparar(taxa)`.
+A cada bloco: `definir_alvo(alvo)` (lido do atômico); dentro do bloco, `proximo()` por amostra ou
+`avancar(n)` por bloco (coeficientes de filtro). `encaixar()` salta para o alvo (usado em `resetar`).
+
+- **Linear:** chega exatamente no alvo após `tempo` (padrão 20 ms = 960 amostras a 48 kHz). Use para ganho, em escala **linear**.
+- **Exponencial:** constante de tempo igual a `tempo` (63 % em 20 ms). Use para frequências.
+- Alvo novo no meio de uma rampa recomeça do valor atual (sem salto). Alvo não finito é ignorado.
+- Testado: salto de −60 para 0 dB sem nenhum passo maior que 1/960 do total; `proptest` mantém o valor entre o início e o alvo.

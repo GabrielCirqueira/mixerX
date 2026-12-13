@@ -34,8 +34,11 @@
 - **Verificação**: 10.000 trocas de cadeia com `processar_bloco` dentro de `assert_no_alloc`, cada bloco conferido contra o fator da cadeia nova (nenhum bloco perdido, 10.000 contados na telemetria). Efeito que devolve NaN é isolado, a saída fica finita e intacta, e ele é retentado após o bypass forçado. Drop das cadeias antigas registrado por thread: com o áudio numa thread própria e 200 trocas, nenhum drop aconteceu na thread de áudio. Não alocação com 3 efeitos. Troca adiada com descarte cheio e retomada após liberar. Bypass geral e estado por efeito. 25 testes no `motor`, estáveis em execuções repetidas.
 - **Arquivos**: `crates/motor/{Cargo.toml, src/lib.rs, src/efeito.rs, src/cadeia.rs, src/motor.rs, src/controle.rs, src/comandos.rs, src/erro.rs, src/telemetria.rs, tests/motor_tempo_real.rs, tests/nao_aloca.rs, examples/passthrough.rs}`, `docs/stack/MOTOR.md`
 
-### ⏳ Tópico 6 — Parâmetros suavizados e telemetria
-- **Status**: Pendente
+### ✅ Tópico 6 — Parâmetros suavizados e telemetria
+- **Status**: Concluído
+- **Implementação**: `dsp::ParametroSuavizado` (rampa linear ou exponencial, 20 ms padrão, `proximo()` por amostra e `avancar(n)` por bloco, sem alocar). `motor::ParametroAtomico<T>` tipado pela unidade (`Decibeis`, `Hertz`, `Milissegundos`, `GanhoLinear`), com `Ordering::Relaxed` justificado; `ParametrosAtomicos` com ganho de entrada e saída tipados. `TelemetriaAudio` completa: pico e RMS de entrada e saída, redução de ganho por efeito dinâmico, voz ativa, carga de CPU (`Instant`), contadores de isolamento, bypass forçado e saneamento; underruns, overruns e latência da ponte mesclados por `ControleMotor::vincular_ponte`. `MedidorBalistico` (peak hold de 1,5 s, queda de 20 dB/s) na thread de controle. Exemplo `passthrough` mostra CPU e contadores.
+- **Verificação**: salto de −60 para 0 dB vira rampa sem nenhum passo acima de 1/960 do total; rampa linear chega no alvo em exatamente 960 amostras; exponencial atinge 63 % na constante de tempo; `avancar(480)` equivale a 480 `proximo()`; `proptest` da rampa. Seno de amplitude 0,5 mede −6,02 dB de pico e −9,03 dB de RMS na telemetria. Bypass forçado contado (9 de 10 blocos), contadores da ponte vinculada (4 overruns com ring cheio), balística do medidor. Testes de não alocação seguem verdes. 33 testes no `motor`, 34 no `dsp`.
+- **Arquivos**: `crates/dsp/src/{suavizacao.rs, lib.rs}`, `crates/motor/src/{parametros.rs, telemetria.rs, motor.rs, cadeia.rs, efeito.rs, controle.rs, lib.rs}`, `crates/motor/tests/motor_tempo_real.rs`, `crates/motor/examples/passthrough.rs`, `docs/stack/{MOTOR.md, DSP.md}`
 
 ### ⏳ Tópico 7 — Ganho de entrada, ganho de saída e limiter
 - **Status**: Pendente

@@ -4,10 +4,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, ThreadId};
 
+use dsp::testes::seno;
 use dsp::{Amostras, Processador, TaxaAmostragem};
 use motor::{
-    criar_motor, Bypass, CadeiaMontada, ControleMotor, Efeito, ErroMotor, Estado, Motor,
-    BLOCOS_BYPASS_FORCADO,
+    criar_motor, criar_ponte, Bypass, CadeiaMontada, ConfigPonte, ControleMotor, Efeito, ErroMotor,
+    Estado, Motor, BLOCOS_BYPASS_FORCADO,
 };
 
 const BLOCO: usize = 480;
@@ -240,4 +241,60 @@ fn cadeia_antiga_e_solta_na_thread_de_controle() {
 
 fn cadeia_que_registra(drops: &Arc<Mutex<Vec<ThreadId>>>) -> CadeiaMontada {
     CadeiaMontada::new().com(efeito(RegistraDrop(Arc::clone(drops))), Estado::Ativo)
+}
+
+#[test]
+fn telemetria_mede_pico_e_rms_de_um_seno() {
+    let (mut motor, mut controle) = novo_motor();
+    let seno = seno(1_000.0, 0.5, TaxaAmostragem::HZ_48000, BLOCO);
+    let mut bloco = seno.clone();
+    motor.processar_bloco(&mut bloco);
+    let telemetria = controle.ler_telemetria();
+    assert!(
+        (telemetria.pico_entrada_db + 6.02).abs() < 0.05,
+        "{}",
+        telemetria.pico_entrada_db
+    );
+    assert!(
+        (telemetria.rms_entrada_db + 9.03).abs() < 0.05,
+        "{}",
+        telemetria.rms_entrada_db
+    );
+    assert!((telemetria.pico_saida_db - telemetria.pico_entrada_db).abs() < 1e-4);
+    assert!(telemetria.carga_cpu.is_finite() && telemetria.carga_cpu >= 0.0);
+    assert!(
+        telemetria.voz_ativa,
+        "sem gate na cadeia, a voz conta como ativa"
+    );
+}
+
+#[test]
+fn telemetria_conta_blocos_em_bypass_forcado() {
+    let (mut motor, mut controle) = novo_motor();
+    let chamadas = Arc::new(Mutex::new((0, 0)));
+    controle
+        .substituir_cadeia(CadeiaMontada::new().com(efeito(Envenenado { chamadas }), Estado::Ativo))
+        .unwrap();
+    for _ in 0..10 {
+        motor.processar_bloco(&mut vec![0.1_f32; BLOCO]);
+    }
+    let telemetria = controle.ler_telemetria();
+    assert_eq!(telemetria.efeitos_isolados, 1);
+    assert_eq!(telemetria.blocos_em_bypass_forcado, 9);
+}
+
+#[test]
+fn telemetria_inclui_os_contadores_da_ponte_vinculada() {
+    let (mut motor, mut controle) = novo_motor();
+    let (mut entrada, _saida, estatisticas) = criar_ponte(ConfigPonte::new(
+        TaxaAmostragem::HZ_48000,
+        TaxaAmostragem::HZ_48000,
+    ));
+    controle.vincular_ponte(estatisticas);
+    for _ in 0..12 {
+        entrada.receber(&[0.1; BLOCO], |bloco| motor.processar_bloco(bloco));
+    }
+    let telemetria = controle.ler_telemetria();
+    assert_eq!(telemetria.blocos_processados, 12);
+    assert_eq!(telemetria.overruns, 4, "ring de 8 blocos sem ninguém lendo");
 }
