@@ -1,0 +1,112 @@
+//! Passthrough do microfone para o VB-Cable, sem efeitos.
+//!
+//! Uso (Windows): `cargo run -p motor --example passthrough [segundos]` (padrão: 60 s).
+//! Aponte o Discord para "CABLE Output" e fale. Ao final, imprime latência estimada,
+//! underruns, overruns e o nível médio do ring.
+
+#![allow(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "exemplo de linha de comando para diagnóstico, não é código de produção"
+)]
+
+use std::env;
+use std::error::Error;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use dispositivos::{
+    abrir_entrada, abrir_saida, detectar_cabo_virtual, escolher_configuracao, listar_entradas,
+    FalhaFluxo, Preferencia,
+};
+use dsp::TaxaAmostragem;
+use motor::{criar_ponte, ConfigPonte, RetratoPonte};
+use rtrb::RingBuffer;
+
+const DURACAO_PADRAO_S: u64 = 60;
+const INTERVALO_RELATORIO_S: u64 = 5;
+const CAPACIDADE_FILA_FALHAS: usize = 64;
+
+fn main() {
+    if let Err(erro) = executar() {
+        eprintln!("Erro: {erro}");
+    }
+}
+
+fn executar() -> Result<(), Box<dyn Error>> {
+    let duracao = env::args()
+        .nth(1)
+        .and_then(|texto| texto.parse().ok())
+        .unwrap_or(DURACAO_PADRAO_S);
+
+    let entradas = listar_entradas()?;
+    let mic = entradas
+        .iter()
+        .find(|dispositivo| dispositivo.padrao)
+        .or_else(|| entradas.first())
+        .ok_or("nenhum microfone encontrado")?;
+    let cabo = detectar_cabo_virtual()?;
+    let config_mic = escolher_configuracao(mic, Preferencia::ENTRADA)?;
+    let config_cabo = escolher_configuracao(&cabo, Preferencia::SAIDA)?;
+    println!("Microfone: {} ({config_mic:?})", mic.nome);
+    println!("Saída:     {} ({config_cabo:?})", cabo.nome);
+
+    let ponte = ConfigPonte::new(
+        TaxaAmostragem::try_from(config_mic.taxa_hz)?,
+        TaxaAmostragem::try_from(config_cabo.taxa_hz)?,
+    );
+    let (mut entrada, mut saida, estatisticas) = criar_ponte(ponte);
+    let (mut falhas_mic, mut leitor_falhas_mic) =
+        RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
+    let (mut falhas_cabo, mut leitor_falhas_cabo) =
+        RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
+
+    let _fluxo_mic = abrir_entrada(
+        &mic.id,
+        config_mic,
+        move |amostras| entrada.receber(amostras, |_| {}),
+        move |falha| {
+            let _ = falhas_mic.push(falha);
+        },
+    )?;
+    let _fluxo_cabo = abrir_saida(
+        &cabo.id,
+        config_cabo,
+        move |bloco| saida.preencher(bloco),
+        move |falha| {
+            let _ = falhas_cabo.push(falha);
+        },
+    )?;
+
+    println!("Rodando por {duracao} s. Fale no microfone com o Discord em \"CABLE Output\".");
+    let inicio = Instant::now();
+    let mut proximo_relatorio = INTERVALO_RELATORIO_S;
+    while inicio.elapsed() < Duration::from_secs(duracao) {
+        thread::sleep(Duration::from_millis(250));
+        while let Ok(falha) = leitor_falhas_mic.pop() {
+            eprintln!("Microfone: {falha:?}");
+        }
+        while let Ok(falha) = leitor_falhas_cabo.pop() {
+            eprintln!("Saída: {falha:?}");
+        }
+        if inicio.elapsed().as_secs() >= proximo_relatorio {
+            imprimir(inicio.elapsed().as_secs(), &estatisticas.retrato());
+            proximo_relatorio += INTERVALO_RELATORIO_S;
+        }
+    }
+
+    println!("\n== Resultado ==");
+    imprimir(duracao, &estatisticas.retrato());
+    Ok(())
+}
+
+fn imprimir(segundos: u64, retrato: &RetratoPonte) {
+    println!(
+        "[{segundos:>4} s] latência ≈ {:.1} ms | ring {:.0} amostras | correção {:+.0} ppm | underruns {} | overruns {}",
+        retrato.latencia_estimada.valor(),
+        retrato.nivel_medio_amostras,
+        retrato.correcao_ppm,
+        retrato.underruns,
+        retrato.overruns,
+    );
+}

@@ -14,5 +14,11 @@ atomic_float.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
+[dev-dependencies]
+dsp = { workspace = true, features = ["testes"] }
+dispositivos.workspace = true
+assert_no_alloc.workspace = true
+proptest.workspace = true
+
 [lints]
 workspace = true

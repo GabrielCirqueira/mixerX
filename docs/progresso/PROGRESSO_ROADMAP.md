@@ -12,7 +12,7 @@
 | 1 | Tipos de unidade e utilitários de sinal | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 2 | Infraestrutura de testes e benchmarks de DSP | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 3 | Listagem e seleção de dispositivos de áudio | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 4 | Passthrough do microfone para o VB-Cable | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 4 | Passthrough do microfone para o VB-Cable | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 5 | Motor de áudio: cadeia, comandos e descarte | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 6 | Parâmetros suavizados e telemetria | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 7 | Ganho de entrada, ganho de saída e limiter | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

@@ -25,6 +25,7 @@ presets = { path = "crates/presets" }
 cpal = "0.18"
 biquad = "0.6"
 dasp = "0.11"
+dasp_sample = "0.11"
 fundsp = "0.23"
 
 # Comunicação em tempo real (lock-free)

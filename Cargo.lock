@@ -1024,6 +1024,7 @@ name = "dispositivos"
 version = "0.1.0"
 dependencies = [
  "cpal",
+ "dasp_sample",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2429,9 +2430,12 @@ dependencies = [
 name = "motor"
 version = "0.1.0"
 dependencies = [
+ "assert_no_alloc",
  "atomic_float",
+ "dispositivos",
  "dsp",
  "presets",
+ "proptest",
  "rtrb",
  "thiserror 2.0.21",
  "tracing",

@@ -43,3 +43,38 @@ Como o conjunto de processadores nativos do MixerX é fechado e conhecido em tem
 2. Envia `ComandoMotor::SubstituirCadeia(nova_cadeia)` pela fila `rtrb`.
 3. No início do próximo `processar_bloco()`, a thread de áudio faz `let antiga = std::mem::replace(&mut self.cadeia, nova);` e empurra `antiga` na fila de descarte.
 4. Uma tarefa periódica na thread de controle esvazia a fila de descarte e executa o `Drop` da memória antiga longe do áudio.
+
+---
+
+## 5. Ponte entre dispositivos (Tópico 4)
+
+```text
+cpal entrada (taxa do mic, i16/f32, mono/estéreo)
+  └─ dispositivos::conversao: intercalado → mono f32 (média dos canais)
+      └─ motor::LadoEntrada::receber
+           ├─ Reamostrador 44,1 → 48 kHz (só se o mic não estiver a 48 kHz)
+           ├─ Acumulador → blocos fixos de 480 amostras (10 ms)
+           ├─ processar(bloco)   ← a cadeia entra aqui no tópico 5
+           └─ rtrb::Producer<f32> (bloco inteiro ou overrun)
+rtrb::Consumer<f32>
+  └─ motor::LadoSaida::preencher
+       ├─ pré-enchimento (1080 amostras) antes de tocar
+       ├─ controle PI da folga mínima → Reamostrador com correção em ppm
+       └─ underrun → silêncio + contador + novo pré-enchimento
+  └─ dispositivos::conversao: mono f32 → todos os canais, formato do driver
+```
+
+| Peça | Arquivo | Dono |
+| :--- | :--- | :--- |
+| `criar_ponte(ConfigPonte)` | `crates/motor/src/ponte.rs` | Thread de controle cria; cada lado é movido para o callback do seu dispositivo |
+| `LadoEntrada` | idem | Callback do microfone |
+| `LadoSaida` | idem | Callback da saída |
+| `Arc<EstatisticasPonte>` | idem | Áudio escreve (atômicos `Relaxed`); controle lê com `retrato()` |
+| `Acumulador` | `crates/motor/src/acumulador.rs` | `LadoEntrada` |
+| `Reamostrador` | `crates/motor/src/reamostragem.rs` | `LadoEntrada` (fixo) e `LadoSaida` (variável) |
+
+Falhas do driver (`FalhaFluxo`) chegam por callback de erro e vão para uma fila `rtrb` lida pela
+thread de controle; nada é logado dentro do callback. A decisão sobre a deriva de relógio está em
+[002-deriva-de-relogio.md](../decisoes/002-deriva-de-relogio.md).
+
+Diagnóstico no Windows: `cargo run -p motor --example passthrough [segundos]`.

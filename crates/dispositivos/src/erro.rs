@@ -29,6 +29,24 @@ pub enum ErroDispositivo {
     #[error("O sistema de áudio do Windows (WASAPI) não está disponível.")]
     HostIndisponivel(#[source] ErroCpal),
 
+    /// O dispositivo escolhido não está mais presente no sistema.
+    #[error("O dispositivo de áudio escolhido ({id}) não foi encontrado. Ele pode ter sido desconectado.")]
+    DispositivoNaoEncontrado {
+        /// Id estável procurado.
+        id: String,
+    },
+
+    /// O driver recusou abrir ou iniciar o fluxo com a configuração escolhida.
+    #[cfg(windows)]
+    #[error("Não foi possível abrir o fluxo de áudio do dispositivo \"{nome}\".")]
+    FalhaAoAbrirFluxo {
+        /// Nome amigável do dispositivo.
+        nome: String,
+        /// Erro original do `cpal`.
+        #[source]
+        causa: ErroCpal,
+    },
+
     /// A enumeração de dispositivos falhou.
     #[cfg(windows)]
     #[error("Não foi possível listar os dispositivos de áudio.")]

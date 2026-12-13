@@ -10,8 +10,10 @@
 
 pub mod cabo_virtual;
 pub mod configuracao;
+pub mod conversao;
 pub mod cpu;
 mod erro;
+pub mod fluxo;
 pub mod listagem;
 #[cfg(windows)]
 mod wasapi;
@@ -20,6 +22,7 @@ pub use cabo_virtual::{detectar_cabo_virtual, e_cabo_virtual, localizar_cabo_vir
 pub use configuracao::{escolher_configuracao, ConfiguracaoEscolhida, Preferencia};
 pub use cpu::{ativar_flush_to_zero, esta_flush_to_zero_ativo, GuardaFlushToZero};
 pub use erro::ErroDispositivo;
+pub use fluxo::{abrir_entrada, abrir_saida, FalhaFluxo, FluxoAtivo};
 pub use listagem::{
     backend_padrao, listar_entradas, listar_saidas, FaixaConfiguracao, FormatoAmostra,
     IdDispositivo, InfoDispositivo, TipoDispositivo,
