@@ -52,4 +52,18 @@ pub enum ErroDsp {
         /// Taxa em Hz rejeitada.
         valor: u32,
     },
+
+    /// A força da supressão de ruído está fora de `0..=100` dB.
+    #[error("A força de supressão de {valor} dB está fora da faixa permitida (0 a 100 dB).")]
+    ForcaForaDaFaixa {
+        /// Valor rejeitado em dB.
+        valor: f32,
+    },
+
+    /// O modelo de supressão de ruído não carregou ou falhou ao processar um quadro.
+    #[error("Falha no modelo de supressão de ruído: {detalhe}")]
+    ModeloDeRuido {
+        /// Mensagem da biblioteca de inferência.
+        detalhe: String,
+    },
 }

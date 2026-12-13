@@ -1,6 +1,6 @@
 # Supressão de Ruído por IA
 
-Remove ruídos estacionários e transientes (ventilador, ar-condicionado, cliques de teclado e ruído de pré-amplificador) preservando o timbre natural da voz usando **DeepFilterNet3**.
+Remove ruído de fundo (ventilador, ar-condicionado, teclado, chiado do pré-amplificador) mantendo a voz natural, com o **DeepFilterNet3** rodando na CPU.
 
 ---
 
@@ -8,51 +8,62 @@ Remove ruídos estacionários e transientes (ventilador, ar-condicionado, clique
 
 | Parte | Comportamento |
 | :--- | :--- |
-| Inferência em tempo real | Processa quadros de 10 ms (480 amostras a 48 kHz) em CPU via runtime Rust puro |
-| Controle de Força | Ajusta o limite máximo de atenuação em dB: valores moderados (25–40 dB) soam mais naturais; 100 dB remove todo o fundo |
-| Modo de modelo | Permite escolher entre perfil **Qualidade** (DeepFilterNet3 completo) e **Leve** para máquinas com CPU limitada |
-| Bypass sem clique | Alternar entre ativo e ignorado mantém o alinhamento ou aplica transição suave sem salto de amplitude |
+| Inferência | Quadros de 10 ms (480 amostras a 48 kHz) numa thread dedicada (`mixerx-ia`), nunca no callback de áudio |
+| Força | Limita quanto o ruído pode ser atenuado: 20–40 dB soa natural; 100 dB remove todo o fundo; 0 dB deixa passar |
+| Pós-filtro | Opcional: limpa um pouco mais o fundo nos trechos sem voz, deixando a voz um pouco mais seca |
+| CPU sobrecarregada | Se o resultado de um quadro não chegar a tempo, aquele quadro sai sem processar (alinhado no tempo, sem salto) e a telemetria conta `quadros_ia_atrasados` |
+| Sem o modelo | Se a IA não iniciar, o efeito deixa o áudio passar e o resto da cadeia funciona |
 
 ## Parâmetros
 
 | Nome | Faixa | Padrão | Unidade | Suavizado |
 | :--- | :--- | :--- | :--- | :--- |
-| `ativo` | `Ativo` / `Ignorado` | `Ativo` | enum | sim |
-| `forca_atenuacao` | 0 a 100 | 45 | dB | sim |
-| `perfil_modelo` | `Qualidade` / `Leve` | `Qualidade` | enum | troca de cadeia fora do áudio |
+| `ativo` | `Ativo` / `Ignorado` | `Ativo` | enum | não |
+| `forca` | 0 a 100 | 30 | dB | não (vale no próximo quadro de 10 ms) |
+| `pos_filtro` | `Desligado` / `Ligado` | `Desligado` | enum | não |
+
+Só há um modelo (DeepFilterNet3 completo): custa 0,77 ms por quadro, então o perfil "leve" não foi necessário.
 
 ## Na cadeia
 
-- **Posição:** logo após o Filtro Passa-Alta (que remove energia sub-grave antes da rede neural) e antes do Noise Gate.
-- **Latência:** `480` a `960` amostras (`10` a `20 ms` a 48 kHz, conforme lookahead STFT do modelo).
-- **Custo estimado:** `~1,5` a `2,0 ms` por bloco de 480 amostras em CPU intermediária.
+- **Posição:** `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → (Gate) → … → GanhoSaida → Limiter`. Os filtros tiram o grave antes, e a IA gasta menos esforço.
+- **Latência:** `1 920` amostras (40 ms): 30 ms do modelo (janela + 2 quadros de *lookahead*) + 10 ms da troca com a thread.
+- **Custo medido:** `0,77 ms` por quadro de 10 ms na thread de IA; no callback, só cópias (microssegundos).
 
 ## Preset (JSON)
 
 ```json
-"supressao_ruido": {
-  "ativo": true,
-  "forca_atenuacao_db": 45.0,
-  "perfil_modelo": "qualidade"
-}
+"supressao_ruido": { "ativo": true, "forca_db": 30.0, "pos_filtro": false }
 ```
 
 ## Comandos Tauri
 
 | Comando | Descrição |
 | :--- | :--- |
-| `definir_estado_supressao_ruido` | Liga ou coloca a supressão de ruído em bypass |
-| `definir_forca_supressao_ruido` | Ajusta o limite de atenuação em dB em tempo real (atômico) |
-| `selecionar_perfil_supressao_ruido` | Prepara nova cadeia com o modelo escolhido e substitui via fila `rtrb` |
+| `definir_supressao_ruido` | Força e pós-filtro (tópico 14) |
+| `definir_estado_efeito` | Liga ou ignora a supressão (tópico 14) |
+
+Hoje a API é `ControleMotor::{iniciar_supressao_ruido, definir_forca_supressao, definir_pos_filtro_supressao}`.
 
 ## Testes
 
-- `crates/mic_dsp/tests/supressao_ruido.rs`: redução mensurável de SNR em fixture `.wav` de voz com ruído branco/ventilador; força `0 dB` preserva o sinal; ausência de `NaN` e zero alocação durante `processar()`.
+- `crates/motor/tests/supressao_ruido.rs`:
+  - ruído de ventilador a −40 dBFS cai **30 dB**; a voz (nos quadros com voz) perde **1,9 dB** (critérios: ≥ 20 dB e < 3 dB);
+  - com força 0, a saída é a entrada atrasada de 40 ms (alinhamento);
+  - com a IA atrasada de propósito, a saída é a entrada crua alinhada, finita, e os atrasos são contados;
+  - sem iniciar a IA, latência zero;
+  - `assets/testes/voz_com_ruido.wav`, se existir: ruído dos 2 s iniciais cai ≥ 20 dB.
+- `crates/motor/tests/nao_aloca.rs`: o callback com a IA ligada não aloca.
+- `crates/dsp/src/ruido/modelo.rs`: faixa da força, carga do modelo e latência de 1 440 amostras, quadro de tamanho errado vira erro.
+- `crates/dsp/benches/processamento.rs`: `supressao_ruido_dfn3_quadro_480_amostras`.
 
 ## Código
 
-- **DSP:** `crates/mic_dsp/src/ruido/deep_filter.rs`
-- **Config:** `crates/mic_presets/src/efeitos/supressao_ruido.rs`
-- **Motor:** `crates/mic_motor/src/parametros/supressao_ruido.rs`
-- **Comandos:** `app/src/comandos/efeitos.rs`
-- **Interface:** `web/src/features/efeitos/supressao-ruido/`
+| Peça | Local |
+| :--- | :--- |
+| Modelo | `crates/dsp/src/ruido/modelo.rs`, `assets/modelos/DeepFilterNet3_onnx.tar.gz` |
+| Thread de IA | `crates/motor/src/inferencia.rs` |
+| Efeito | `crates/motor/src/efeitos/ruido.rs`, `Efeito::SupressaoRuido` |
+| Parâmetros | `crates/motor/src/parametros.rs` (`ParametrosRuido`) |
+| Preset | `crates/presets/src/efeitos/ruido.rs` (`ConfigSupressaoRuido`) |
+| App / Web | tópicos 14 e 15 |

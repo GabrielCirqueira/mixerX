@@ -13,8 +13,10 @@ testes = ["dep:hound"]
 [dependencies]
 biquad.workspace = true
 dasp.workspace = true
+deep_filter.workspace = true
 fundsp.workspace = true
 hound = { workspace = true, optional = true }
+ndarray.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

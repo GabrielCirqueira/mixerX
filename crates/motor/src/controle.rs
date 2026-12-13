@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use dsp::{
-    Amostras, Decibeis, Harmonicos, Hertz, Inclinacao, Milissegundos, RedeEletrica, TaxaAmostragem,
+    Amostras, Decibeis, ForcaSupressao, Harmonicos, Hertz, Inclinacao, Milissegundos, PosFiltro,
+    RedeEletrica, TaxaAmostragem,
 };
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
@@ -14,7 +15,9 @@ use crate::efeito::{Bypass, Efeito, Estado};
 use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
 use crate::efeitos::limiter::EfeitoLimiter;
+use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::erro::ErroMotor;
+use crate::inferencia::ServicoInferencia;
 use crate::motor::{Motor, CAPACIDADE_FILA_DESCARTE};
 use crate::parametros::ParametrosAtomicos;
 use crate::ponte::EstatisticasPonte;
@@ -46,6 +49,7 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         obrigatorios: Vec::new(),
         parametros: ParametrosAtomicos::default(),
         ponte: None,
+        ia: None,
     };
     (motor, controle)
 }
@@ -61,6 +65,7 @@ pub struct ControleMotor {
     obrigatorios: Vec<bool>,
     parametros: ParametrosAtomicos,
     ponte: Option<Arc<EstatisticasPonte>>,
+    ia: Option<ServicoInferencia>,
 }
 
 impl ControleMotor {
@@ -78,9 +83,32 @@ impl ControleMotor {
         Ok(())
     }
 
+    /// Carrega o modelo de supressão de ruído e sobe a thread de inferência (pesado: chame
+    /// uma vez, fora do áudio, e depois envie uma cadeia nova). Repetir não recarrega.
+    ///
+    /// # Erros
+    ///
+    /// [`ErroMotor::SupressaoRuidoIndisponivel`] se o modelo não carregar; o resto funciona.
+    pub fn iniciar_supressao_ruido(&mut self) -> Result<(), ErroMotor> {
+        if self.ia.is_none() {
+            self.ia = Some(ServicoInferencia::iniciar(Arc::clone(
+                self.parametros.ruido(),
+            ))?);
+        }
+        Ok(())
+    }
+
+    /// Indica se a supressão de ruído por IA está carregada.
+    #[must_use]
+    pub fn supressao_ruido_disponivel(&self) -> bool {
+        self.ia.is_some()
+    }
+
     /// Cadeia padrão ligada aos parâmetros deste controle:
-    /// `GanhoEntrada → PassaAlta → Notch → GanhoSaida → Limiter` (o limiter sempre por último).
-    /// O notch começa ignorado: só faz sentido quando há zumbido.
+    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → GanhoSaida → Limiter`
+    /// (o limiter sempre por último). O notch começa ignorado: só faz sentido com zumbido.
+    /// Sem [`Self::iniciar_supressao_ruido`], a supressão deixa o áudio passar; com ela, cada
+    /// chamada conecta a IA à cadeia nova.
     #[must_use]
     pub fn cadeia_padrao(&self) -> CadeiaMontada {
         CadeiaMontada::new()
@@ -99,6 +127,12 @@ impl ControleMotor {
             .com(
                 Efeito::Notch(EfeitoNotch::new(Arc::clone(self.parametros.notch()))),
                 Estado::Ignorado,
+            )
+            .com(
+                Efeito::SupressaoRuido(EfeitoSupressaoRuido::new(
+                    self.ia.as_ref().and_then(ServicoInferencia::conectar),
+                )),
+                Estado::Ativo,
             )
             .com(
                 Efeito::GanhoSaida(EfeitoGanho::new(Arc::clone(self.parametros.ganho_saida()))),
@@ -150,6 +184,16 @@ impl ControleMotor {
     /// Liga ou desliga a atenuação dos harmônicos no notch.
     pub fn definir_harmonicos_notch(&self, harmonicos: Harmonicos) {
         self.parametros.notch().harmonicos().definir(harmonicos);
+    }
+
+    /// Força da supressão de ruído (0 a 100 dB de atenuação máxima). Vale no próximo quadro.
+    pub fn definir_forca_supressao(&self, forca: ForcaSupressao) {
+        self.parametros.ruido().forca().definir(forca);
+    }
+
+    /// Liga ou desliga o pós-filtro da supressão de ruído.
+    pub fn definir_pos_filtro_supressao(&self, pos_filtro: PosFiltro) {
+        self.parametros.ruido().pos_filtro().definir(pos_filtro);
     }
 
     /// Teto do limiter (−12 a 0 dBFS).
@@ -227,6 +271,12 @@ impl ControleMotor {
             telemetria.underruns = retrato.underruns;
             telemetria.overruns = retrato.overruns;
             telemetria.latencia_ponte_ms = retrato.latencia_estimada.valor();
+        }
+        if let Some(ia) = &self.ia {
+            let retrato = ia.estatisticas().retrato();
+            telemetria.quadros_ia_processados = retrato.quadros_processados;
+            telemetria.quadros_ia_atrasados = retrato.quadros_atrasados;
+            telemetria.carga_ia = retrato.carga;
         }
         telemetria
     }

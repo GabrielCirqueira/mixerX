@@ -57,6 +57,12 @@ pub struct TelemetriaAudio {
     pub overruns: u64,
     /// Latência estimada da ponte entre dispositivos, em milissegundos (idem).
     pub latencia_ponte_ms: f32,
+    /// Quadros inferidos pela IA de ruído (preenchido pelo controle).
+    pub quadros_ia_processados: u64,
+    /// Quadros em que o resultado da IA atrasou e o áudio saiu sem processar (idem).
+    pub quadros_ia_atrasados: u64,
+    /// Tempo médio de inferência ÷ 10 ms (idem; 1,0 = no limite do tempo real).
+    pub carga_ia: f32,
 }
 
 /// Cria o buffer triplo lock-free da telemetria.

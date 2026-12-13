@@ -7,6 +7,10 @@ WEB_DIR       := web
 PROGRESSO_PY  := docs/progresso/update_roadmap.py
 WIN_TARGET    := x86_64-pc-windows-msvc
 CORE_CRATES   := -p dsp -p motor -p presets -p dispositivos
+# Crates com código `cfg(windows)`, conferidos no target Windows a partir do Linux/WSL.
+# `dsp` e `motor` ficam de fora: o `tract-linalg` (IA de ruído) monta assembly com o `ml64`
+# do MSVC, que só existe no Windows; lá eles compilam normalmente (e na CI do tópico 20).
+WIN_CRATES    := -p dispositivos -p presets
 
 .PHONY: help \
 	install install-web \
@@ -74,9 +78,9 @@ fmt: ## Formatar código Rust (rustfmt) e Frontend (Biome)
 fmt-check: ## Verificar formatação do Rust sem alterar arquivos
 	cargo fmt --all -- --check
 
-clippy: ## Clippy sem warnings: núcleo com testes/benches (nativo) e libs no target Windows
+clippy: ## Clippy sem warnings: núcleo com testes/benches (nativo) e código Windows no target Windows
 	cargo clippy $(CORE_CRATES) --all-targets -- -D warnings
-	cargo clippy $(CORE_CRATES) --target $(WIN_TARGET) -- -D warnings
+	cargo clippy $(WIN_CRATES) --target $(WIN_TARGET) -- -D warnings
 
 lint-web: ## Validar tipos TypeScript e lint/formatação Biome em web/
 	npm --prefix $(WEB_DIR) run validate

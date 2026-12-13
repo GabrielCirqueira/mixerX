@@ -7,6 +7,7 @@ pub mod controle;
 pub mod efeito;
 pub mod efeitos;
 mod erro;
+pub mod inferencia;
 pub mod motor;
 pub mod parametros;
 pub mod ponte;
@@ -21,11 +22,13 @@ pub use efeito::{Bypass, Efeito, Estado};
 pub use efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 pub use efeitos::ganho::EfeitoGanho;
 pub use efeitos::limiter::EfeitoLimiter;
+pub use efeitos::ruido::EfeitoSupressaoRuido;
 pub use erro::ErroMotor;
+pub use inferencia::{EstatisticasIa, RetratoIa, ServicoInferencia};
 pub use motor::Motor;
 pub use parametros::{
     ParametroAtomico, ParametroDiscreto, ParametrosAtomicos, ParametrosLimiter, ParametrosNotch,
-    ParametrosPassaAlta, ValorAtomico, ValorDiscreto,
+    ParametrosPassaAlta, ParametrosRuido, ValorAtomico, ValorDiscreto,
 };
 pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,

@@ -24,4 +24,11 @@ pub enum ErroMotor {
         /// Posição pedida.
         indice: usize,
     },
+
+    /// O modelo de supressão de ruído não carregou (o resto da cadeia segue funcionando).
+    #[error("A supressão de ruído não pôde ser iniciada: {detalhe}")]
+    SupressaoRuidoIndisponivel {
+        /// Causa reportada pelo modelo ou pelo sistema.
+        detalhe: String,
+    },
 }

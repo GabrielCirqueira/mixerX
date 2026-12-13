@@ -46,7 +46,7 @@
 - [x] **6. Parâmetros suavizados e telemetria**
 - [x] **7. Ganho de entrada, ganho de saída e limiter**
 - [x] **8. Filtro passa-alta e notch anti-zumbido**
-- [ ] **9. Supressão de ruído com DeepFilterNet**
+- [x] **9. Supressão de ruído com DeepFilterNet**
 - [ ] **10. Noise gate**
 - [ ] **11. Compressor**
 - [ ] **12. Equalizador paramétrico e de-esser**

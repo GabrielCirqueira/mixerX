@@ -16,7 +16,10 @@ use std::sync::Arc;
 use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
 use dsp::filtros::passa_alta::FREQUENCIA_PADRAO_HZ;
-use dsp::{Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos, RedeEletrica};
+use dsp::{
+    Decibeis, ForcaSupressao, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos, PosFiltro,
+    RedeEletrica,
+};
 
 /// Unidade que pode morar num `AtomicF32`.
 pub trait ValorAtomico: Copy + Debug {
@@ -68,6 +71,31 @@ pub trait ValorDiscreto: Copy + Debug {
     fn para_u8(self) -> u8;
     /// Reconstrói a escolha; `None` para um código desconhecido.
     fn de_u8(codigo: u8) -> Option<Self>;
+}
+
+impl ValorAtomico for ForcaSupressao {
+    fn para_f32(self) -> f32 {
+        self.valor()
+    }
+    fn de_f32(valor: f32) -> Option<Self> {
+        Self::try_from(valor).ok()
+    }
+}
+
+impl ValorDiscreto for PosFiltro {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Desligado => 0,
+            Self::Ligado => 1,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            0 => Some(Self::Desligado),
+            1 => Some(Self::Ligado),
+            _ => None,
+        }
+    }
 }
 
 impl ValorDiscreto for Inclinacao {
@@ -285,6 +313,36 @@ impl ParametrosNotch {
     }
 }
 
+/// Força e pós-filtro da supressão de ruído (lidos pela thread de inferência a cada quadro).
+#[derive(Debug)]
+pub struct ParametrosRuido {
+    forca: ParametroAtomico<ForcaSupressao>,
+    pos_filtro: ParametroDiscreto<PosFiltro>,
+}
+
+impl Default for ParametrosRuido {
+    fn default() -> Self {
+        Self {
+            forca: ParametroAtomico::new(ForcaSupressao::PADRAO),
+            pos_filtro: ParametroDiscreto::new(PosFiltro::Desligado),
+        }
+    }
+}
+
+impl ParametrosRuido {
+    /// Atenuação máxima do ruído (0 a 100 dB).
+    #[must_use]
+    pub fn forca(&self) -> &ParametroAtomico<ForcaSupressao> {
+        &self.forca
+    }
+
+    /// Pós-filtro ligado ou desligado.
+    #[must_use]
+    pub fn pos_filtro(&self) -> &ParametroDiscreto<PosFiltro> {
+        &self.pos_filtro
+    }
+}
+
 /// Todos os parâmetros da cadeia. Cada efeito recebe um `Arc` da sua parte.
 #[derive(Debug, Clone)]
 pub struct ParametrosAtomicos {
@@ -292,6 +350,7 @@ pub struct ParametrosAtomicos {
     ganho_saida: Arc<ParametroAtomico<Decibeis>>,
     passa_alta: Arc<ParametrosPassaAlta>,
     notch: Arc<ParametrosNotch>,
+    ruido: Arc<ParametrosRuido>,
     limiter: Arc<ParametrosLimiter>,
 }
 
@@ -302,6 +361,7 @@ impl Default for ParametrosAtomicos {
             ganho_saida: Arc::new(ParametroAtomico::new(Decibeis::ZERO)),
             passa_alta: Arc::new(ParametrosPassaAlta::default()),
             notch: Arc::new(ParametrosNotch::default()),
+            ruido: Arc::new(ParametrosRuido::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
         }
     }
@@ -330,6 +390,12 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn notch(&self) -> &Arc<ParametrosNotch> {
         &self.notch
+    }
+
+    /// Força e pós-filtro da supressão de ruído.
+    #[must_use]
+    pub fn ruido(&self) -> &Arc<ParametrosRuido> {
+        &self.ruido
     }
 
     /// Teto e release do limiter.

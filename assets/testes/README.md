@@ -15,5 +15,9 @@ Leitura e escrita nos testes: `dsp::testes::{ler_wav, escrever_wav}` (crate `hou
 > (silêncio de 2 s no início e no fim, para medir o ruído de fundo) e salve aqui com os nomes da tabela.
 > Os testes que dependem deles devem ignorar o caso se o arquivo não existir, avisando no resultado.
 
+Enquanto `voz_com_ruido.wav` não existe, a supressão de ruído é testada com
+`dsp::testes::voz_sintetica` (síntese de formantes com entonação e F1–F5), que o DeepFilterNet3
+trata como voz (perde 1,9 dB com força 30 dB).
+
 Os testes de DSP puro (filtros, gate, compressor) não usam arquivos: geram sinais com
 `dsp::testes::{seno, ruido_branco, varredura}`, de forma determinística.

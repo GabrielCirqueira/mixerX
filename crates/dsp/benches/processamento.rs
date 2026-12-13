@@ -8,10 +8,11 @@
 use std::hint::black_box;
 
 use criterion::{criterion_group, criterion_main, Criterion};
-use dsp::testes::{ruido_branco, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
+use dsp::testes::{ruido_branco, voz_sintetica, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
 use dsp::{
-    Amostras, Decibeis, Ganho, Harmonicos, Hertz, Inclinacao, Limiter, Milissegundos, Notch,
-    PassaAlta, Processador, RedeEletrica, TaxaAmostragem,
+    Amostras, Decibeis, ForcaSupressao, Ganho, Harmonicos, Hertz, Inclinacao, Limiter,
+    Milissegundos, ModeloRuido, Notch, PassaAlta, PosFiltro, Processador, RedeEletrica,
+    TaxaAmostragem, QUADRO_MODELO_AMOSTRAS,
 };
 
 fn bloco_ganho_unitario(criterio: &mut Criterion) {
@@ -71,8 +72,33 @@ fn bloco_filtros(criterio: &mut Criterion) {
     });
 }
 
+/// Inferência do DeepFilterNet3 num quadro de 10 ms (roda na thread de IA, não no callback).
+fn quadro_supressao_ruido(criterio: &mut Criterion) {
+    let Ok(mut modelo) = ModeloRuido::carregar(ForcaSupressao::PADRAO, PosFiltro::Desligado) else {
+        return;
+    };
+    let voz = voz_sintetica(1, TaxaAmostragem::HZ_48000, 48_000);
+    let ruido = ruido_branco(4, 0.01, 48_000);
+    let entrada: Vec<f32> = voz.iter().zip(&ruido).map(|(v, r)| v + r).collect();
+    let mut saida = vec![0.0_f32; QUADRO_MODELO_AMOSTRAS];
+    let mut quadros = entrada
+        .as_chunks::<QUADRO_MODELO_AMOSTRAS>()
+        .0
+        .iter()
+        .cycle();
+
+    criterio.bench_function("supressao_ruido_dfn3_quadro_480_amostras", |medicao| {
+        medicao.iter(|| {
+            if let Some(quadro) = quadros.next() {
+                let _ = modelo.processar_quadro(black_box(&quadro[..]), black_box(&mut saida));
+            }
+        });
+    });
+}
+
 criterion_group!(
     processamento,
+    quadro_supressao_ruido,
     bloco_ganho_unitario,
     bloco_ganho_e_limiter,
     bloco_filtros

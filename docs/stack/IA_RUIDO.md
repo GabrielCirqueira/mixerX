@@ -1,31 +1,48 @@
-# Stack — Supressão de Ruído por IA (`DeepFilterNet`)
+# Stack — Supressão de Ruído por IA (DeepFilterNet3)
 
-Integração do modelo neural **DeepFilterNet3** (`libDF` / `tract`) dentro do `mic_dsp` para remoção de ruído estacionário e não estacionário em tempo real.
+Integração do **DeepFilterNet3** oficial (`libDF` v0.5.6, inferência com `tract`, Rust puro) para
+remover ruído estacionário e transiente em tempo real. Decisão e medições: [ADR 003](../decisoes/003-deepfilternet.md).
 
 ---
 
-## 1. Características Técnicas
+## 1. Características
 
-| Propriedade | Valor de Referência |
+| Propriedade | Valor |
 | :--- | :--- |
-| Taxa de amostragem nativa | `48_000 Hz` |
-| Hop size (passo de inferência) | `480` amostras (`10 ms`) |
-| Latência algorítmica | ~`10` a `20 ms` (1–2 frames STFT conforme configuração de lookahead) |
-| Custo de CPU | Real-time factor ~`0,19` em 1 thread de CPU notebook intermediário |
-| Execução | CPU local em Rust puro (`tract`), sem dependência de GPU NVIDIA |
+| Taxa | 48 kHz (a do motor) |
+| Quadro (salto) | 480 amostras = 10 ms (o bloco do motor) |
+| Latência do modelo | 1 440 amostras = 30 ms (`fft − salto + lookahead × salto`, lida do modelo) |
+| Latência do efeito | 1 920 amostras = 40 ms (+1 quadro da thread), declarada em `latencia()` |
+| Custo | 0,77 ms por quadro (release, ~8 % de um núcleo) |
+| Modelo | `assets/modelos/DeepFilterNet3_onnx.tar.gz`, embutido com `include_bytes!` |
 
----
+## 2. Peças
 
-## 2. Adaptação ao Contrato `Processador`
+| Peça | Onde | Thread | Papel |
+| :--- | :--- | :--- | :--- |
+| `ModeloRuido` | `dsp/src/ruido/modelo.rs` | IA | Carrega o modelo, `processar_quadro` (aloca), força e pós-filtro |
+| `ForcaSupressao`, `PosFiltro` | idem | ambas | Força 0–100 dB (padrão 30), pós-filtro liga/desliga |
+| `ServicoInferencia` | `motor/src/inferencia.rs` | controle | Sobe a thread `mixerx-ia`, cria uma conexão por cadeia, encerra no `Drop` |
+| `EfeitoSupressaoRuido` | `motor/src/efeitos/ruido.rs` | áudio | Acumula, numera, entrega, recolhe; cai no cru alinhado se atrasar |
+| `ParametrosRuido` | `motor/src/parametros.rs` | ambas | Força (`ParametroAtomico`) e pós-filtro (`ParametroDiscreto`), lidos pela IA a cada quadro |
 
-- **Carregamento fora do áudio:** o arquivo `.tar.gz` / pesos embutidos em `assets/modelos/` são lidos e compilados no grafo `tract` durante a inicialização ou em `preparar()`, **nunca** em `processar()`.
-- **Alinhamento de blocos:** como o WASAPI pode entregar buffers de tamanho variável (ex.: `128`, `256` ou `512` amostras), o adaptador mantém um *ring buffer* interno pré-alocado em `preparar()` que acumula exatamente `480` amostras por passo do DeepFilterNet.
-- **Parâmetros ajustáveis em tempo real:**
-  - `limite_atenuacao_db` (*Attenuation Limit*): controla a força da supressão (`0 dB` = desligado até `100 dB` = supressão máxima), permitindo um slider contínuo "Força" sem recriar o estado da rede.
-  - `limiar_pos_filtro`: controla agressividade residual em trechos muito ruidosos.
+## 3. Fluxo de um quadro
 
----
+```text
+callback (áudio)                          thread mixerx-ia
+───────────────                           ────────────────
+acumula 480 amostras → quadro n
+historico[n] = cru
+para_ia.push(Quadro n)  ─────────────►   pop Quadro n
+unpark(mixerx-ia)                         modelo.processar_quadro (aloca, ~0,8 ms)
+                                          da_ia.push(Quadro n limpo)
+emite o quadro n−1:
+  descarta resultados < n−1
+  usa o resultado n−1 se chegou  ◄──────
+  senão: historico[n−1−3] (cru com o mesmo atraso) + conta atrasado
+```
 
-## 3. Fallback e Segurança
+## 4. Sem a IA
 
-- Se o tempo de execução de blocos consecutivos ultrapassar o orçamento de segurança (CPU sobrecarregada), o motor pode sinalizar aviso de CPU alta na telemetria e permitir alternar para o perfil **Leve** sem reiniciar o aplicativo.
+`ControleMotor::iniciar_supressao_ruido()` é opcional: sem ele (ou se o modelo falhar), o
+`EfeitoSupressaoRuido` deixa o áudio passar com latência zero, e o resto da cadeia funciona.

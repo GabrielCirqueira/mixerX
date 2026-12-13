@@ -9,6 +9,7 @@ use thiserror::Error;
 pub use efeitos::filtros::{ConfigNotch, ConfigPassaAlta};
 pub use efeitos::ganho::ConfigGanho;
 pub use efeitos::limiter::ConfigLimiter;
+pub use efeitos::ruido::ConfigSupressaoRuido;
 
 /// Versão atual do schema JSON dos arquivos de preset.
 pub const VERSAO_SCHEMA_ATUAL: u32 = 1;

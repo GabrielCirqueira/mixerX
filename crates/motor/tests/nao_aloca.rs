@@ -1,5 +1,8 @@
 //! Os callbacks de entrada e saída da ponte não podem tocar no alocador.
 
+use std::thread::sleep;
+use std::time::Duration;
+
 use assert_no_alloc::{assert_no_alloc, AllocDisabler};
 use dsp::TaxaAmostragem;
 use motor::{criar_ponte, ConfigPonte};
@@ -118,4 +121,22 @@ fn cadeia_padrao_nao_aloca_nem_mudando_parametros() {
         bloco.fill(0.3);
         assert_no_alloc(|| motor.processar_bloco(&mut bloco));
     }
+}
+
+#[test]
+fn cadeia_com_supressao_de_ruido_nao_aloca_no_callback() {
+    let (mut motor, mut controle) =
+        motor::criar_motor(TaxaAmostragem::HZ_48000, dsp::Amostras::new(480));
+    controle.iniciar_supressao_ruido().unwrap();
+    controle
+        .substituir_cadeia(controle.cadeia_padrao())
+        .unwrap();
+    let mut bloco = vec![0.0_f32; 480];
+    // A thread de IA aloca à vontade; o callback (esta thread) não pode.
+    for passo in 0..300_u16 {
+        bloco.fill(if passo % 2 == 0 { 0.2 } else { -0.2 });
+        assert_no_alloc(|| motor.processar_bloco(&mut bloco));
+        sleep(Duration::from_millis(1));
+    }
+    assert!(controle.ler_telemetria().quadros_ia_processados > 0);
 }

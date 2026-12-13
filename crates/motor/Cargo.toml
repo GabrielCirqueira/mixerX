@@ -15,6 +15,7 @@ rtrb.workspace = true
 triple_buffer.workspace = true
 atomic_float.workspace = true
 thiserror.workspace = true
+thread-priority.workspace = true
 
 [dev-dependencies]
 # Auto-dependência que liga a feature `testes` para tests/.

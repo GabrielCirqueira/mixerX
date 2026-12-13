@@ -1,4 +1,4 @@
-//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → GanhoSaida → Limiter`.
+//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → GanhoSaida → Limiter`.
 
 use dsp::testes::seno;
 use dsp::{
@@ -11,7 +11,7 @@ const BLOCO: usize = 480;
 const LATENCIA_LIMITER: usize = 72;
 const INDICE_PASSA_ALTA: usize = 1;
 const INDICE_NOTCH: usize = 2;
-const INDICE_LIMITER: usize = 4;
+const INDICE_LIMITER: usize = 5;
 
 #[allow(
     clippy::unwrap_used,

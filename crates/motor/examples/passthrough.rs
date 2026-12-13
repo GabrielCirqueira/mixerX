@@ -1,4 +1,4 @@
-//! Microfone → `Motor` (ganho de entrada → ganho de saída → limiter) → VB-Cable.
+//! Microfone → `Motor` (cadeia padrão, com a supressão de ruído por IA) → VB-Cable.
 //!
 //! Uso (Windows): `cargo run -p motor --example passthrough [segundos] [ganho_db]`
 //! (padrão: 60 s, 0 dB; o ganho de entrada vai de −24 a +36 dB e o limiter segura em −1 dBFS).
@@ -65,6 +65,9 @@ fn executar() -> Result<(), Box<dyn Error>> {
         criar_motor(TAXA_INTERNA, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
     controle.vincular_ponte(Arc::clone(&estatisticas));
     controle.definir_ganho_entrada(argumento_ganho());
+    if let Err(erro) = controle.iniciar_supressao_ruido() {
+        eprintln!("Seguindo sem a IA de ruído: {erro}");
+    }
     controle.substituir_cadeia(controle.cadeia_padrao())?;
     let (mut falhas_mic, leitor_falhas_mic) = RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
     let (mut falhas_cabo, leitor_falhas_cabo) =
@@ -155,5 +158,12 @@ fn imprimir(segundos: u64, retrato: &RetratoPonte, telemetria: &TelemetriaAudio)
         telemetria.blocos_processados,
         telemetria.efeitos_isolados,
         telemetria.entradas_saneadas,
+    );
+    println!(
+        "         IA: carga {:.0} % | quadros {} | atrasados {} | latência da cadeia {:.1} ms",
+        telemetria.carga_ia * 100.0,
+        telemetria.quadros_ia_processados,
+        telemetria.quadros_ia_atrasados,
+        telemetria.latencia_cadeia_ms,
     );
 }

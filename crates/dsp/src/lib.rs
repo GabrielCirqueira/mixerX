@@ -22,6 +22,7 @@ pub use filtros::biquad::{Biquad, Coeficientes};
 pub use filtros::notch::{Harmonicos, Notch, RedeEletrica};
 pub use filtros::passa_alta::{Inclinacao, PassaAlta};
 pub use processador::Processador;
+pub use ruido::modelo::{ForcaSupressao, ModeloRuido, PosFiltro, QUADRO_MODELO_AMOSTRAS};
 pub use sinal::{coeficiente_suavizacao, e_finito, pico, rms, sanear};
 pub use suavizacao::{ParametroSuavizado, Rampa, TEMPO_SUAVIZACAO_PADRAO_MS};
 pub use unidades::{Amostras, Decibeis, GanhoLinear, Hertz, Milissegundos, TaxaAmostragem};

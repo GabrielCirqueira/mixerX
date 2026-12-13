@@ -148,3 +148,9 @@ Detalhes do efeito: [GANHO_E_LIMITER.md](../funcionalidades/GANHO_E_LIMITER.md).
 **Tópico 8:** a cadeia padrão passou a ser `GanhoEntrada → PassaAlta → Notch (ignorado) → GanhoSaida → Limiter`.
 Escolhas discretas (inclinação, rede, harmônicos) usam `ParametroDiscreto<T>` (`AtomicU8` + trait
 `ValorDiscreto`); um código desconhecido vira o padrão.
+
+**Tópico 9:** a cadeia padrão passou a ser `GanhoEntrada → PassaAlta → Notch (ignorado) →
+SupressaoRuido → GanhoSaida → Limiter`. O `ControleMotor` é dono do `ServicoInferencia` (thread
+`mixerx-ia`, iniciada por `iniciar_supressao_ruido`); cada `cadeia_padrao()` cria uma conexão nova
+(duas filas `rtrb` de quadros numerados) e a telemetria mescla `quadros_ia_processados`,
+`quadros_ia_atrasados` e `carga_ia`. Detalhes em [IA_RUIDO.md](IA_RUIDO.md).

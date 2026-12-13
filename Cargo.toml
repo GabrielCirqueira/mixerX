@@ -28,10 +28,15 @@ dasp = "0.11"
 dasp_sample = "0.11"
 fundsp = "0.23"
 
+# Supressão de ruído por IA (DeepFilterNet3 oficial, tag fixa; ver docs/decisoes/003-deepfilternet.md)
+deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", tag = "v0.5.6", default-features = false, features = ["tract"] }
+ndarray = "0.15"
+
 # Comunicação em tempo real (lock-free)
 rtrb = "0.3"
 triple_buffer = "9"
 atomic_float = "1"
+thread-priority = "3"
 
 # Serialização, erros e logs
 serde = { version = "1", features = ["derive"] }
@@ -104,3 +109,7 @@ opt-level = 3
 # Áudio em debug sem otimização pode gerar estalos; mantém otimização básica em dev
 [profile.dev]
 opt-level = 1
+
+# Dependências otimizadas em dev: a inferência do DeepFilterNet (tract) fica ~10× mais lenta sem isso
+[profile.dev.package."*"]
+opt-level = 3
