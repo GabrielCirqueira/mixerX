@@ -13,7 +13,7 @@ function aparencia(estado: EstadoMotor | undefined): {
     case 'iniciando':
       return { cor: cores.alerta, texto: 'Iniciando', detalhe: 'Abrindo o microfone e o VB-Cable' }
     case 'reconectando':
-      return { cor: cores.alerta, texto: 'Reconectando', detalhe: `Tentativa ${estado.tentativas}` }
+      return { cor: cores.alerta, texto: 'Reconectando', detalhe: `${estado.motivo} (tentativa ${estado.tentativas + 1})` }
     case 'falhou':
       return { cor: cores.perigo, texto: 'Parado', detalhe: estado.motivo }
     default:

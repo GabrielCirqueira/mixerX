@@ -38,3 +38,13 @@ body {
 .mx-botao:not(:disabled):hover {
   filter: brightness(1.15);
 }
+
+@keyframes mx-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mx-girar {
+  animation: mx-girar 1.2s linear infinite;
+}

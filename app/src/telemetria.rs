@@ -4,7 +4,7 @@
 use std::io::Result as IoResult;
 use std::sync::atomic::Ordering;
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use dispositivos::FalhaFluxo;
 use motor::{MedidorBalistico, TelemetriaAudio};
@@ -12,12 +12,13 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
-use tracing::warn;
+use tracing::{info, warn};
 
-use crate::ciclo_vida::{Amostragem, Direcao};
+use crate::ciclo_vida::{Amostragem, Direcao, EstadoMotor};
+use crate::vigia::{Motivo, Vigia};
 use crate::estado::{travar, EstadoApp};
 use crate::eventos::{
-    DispositivoDesconectado, MotorAlerta, MotorEstado, PresetAlterado, TesteMicPronto, TipoAlerta,
+    DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado, TesteMicPronto, TipoAlerta,
 };
 
 /// Período de envio (≈ 30 Hz).
@@ -172,6 +173,7 @@ fn laco(app: &AppHandle) {
     let mut balistica = Balistica::default();
     let mut vigilancia = Vigilancia::default();
     let mut anterior = Instant::now();
+    let mut vigia = Vigia::new(anterior, SystemTime::now());
     loop {
         thread::sleep(PERIODO);
         let estado = app.state::<EstadoApp>();
@@ -180,7 +182,7 @@ fn laco(app: &AppHandle) {
         }
         let agora = Instant::now();
         let amostragem = travar(&estado.audio).amostrar();
-        tratar_falhas(app, &estado, &amostragem);
+        tratar_falhas(app, &estado, &amostragem, &mut vigia, agora);
         if amostragem.teste_concluido {
             emitir(app, &TesteMicPronto(travar(&estado.audio).estado_teste()));
         }
@@ -195,12 +197,97 @@ fn laco(app: &AppHandle) {
             );
             travar(&estado.canal).enviar(pacote);
         }
+        vigiar(app, &estado, &amostragem, &mut vigia, agora);
         anterior = agora;
         salvar_se_preciso(app, &estado, agora);
     }
 }
 
-fn tratar_falhas(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem) {
+/// *Watchdog*, hibernação, presença dos dispositivos e reconexão com espera crescente.
+fn vigiar(
+    app: &AppHandle,
+    estado: &EstadoApp,
+    amostragem: &Amostragem,
+    vigia: &mut Vigia,
+    agora: Instant,
+) {
+    let estado_motor = travar(&estado.audio).estado().clone();
+    let rodando = estado_motor == EstadoMotor::Rodando;
+    let suspensao = vigia.voltou_de_suspensao(agora, SystemTime::now());
+    if rodando {
+        let blocos = amostragem.telemetria.map_or(0, |t| t.blocos_processados);
+        if let Some(motivo) = vigia.observar_blocos(true, blocos, agora) {
+            cair(app, estado, vigia, motivo, agora);
+            return;
+        }
+        if suspensao {
+            cair(app, estado, vigia, Motivo::VoltouDaHibernacao, agora);
+            return;
+        }
+        if vigia.hora_de_verificar_presenca(agora) && !travar(&estado.audio).dispositivos_presentes() {
+            cair(app, estado, vigia, Motivo::DispositivoSumiu, agora);
+        }
+        return;
+    }
+    vigia.observar_blocos(false, 0, agora);
+    let EstadoMotor::Reconectando { motivo, .. } = estado_motor else {
+        // Parado pelo usuário ou falha definitiva: ninguém tenta reconectar.
+        vigia.encerrar(agora);
+        return;
+    };
+    if vigia.reconectando().is_none() {
+        vigia.iniciar_reconexao(agora);
+    }
+    if !vigia.hora_de_tentar(agora) {
+        return;
+    }
+    match estado.reiniciar_audio() {
+        Ok(status) => {
+            vigia.encerrar(agora);
+            info!("audio.reconectado");
+            if let Some(entrada) = status.entrada.as_ref() {
+                emitir(
+                    app,
+                    &DispositivoReconectado {
+                        direcao: Direcao::Entrada,
+                        nome: entrada.nome.clone(),
+                    },
+                );
+            }
+            emitir(app, &MotorEstado(status));
+        }
+        Err(erro) => {
+            let tentativas = vigia.falhou(agora);
+            let status = {
+                let mut audio = travar(&estado.audio);
+                audio.marcar_reconectando(tentativas, motivo);
+                audio.status()
+            };
+            info!(tentativas, mensagem = %erro.mensagem, "audio.reconexao.falhou");
+            emitir(app, &MotorEstado(status));
+        }
+    }
+}
+
+/// O áudio caiu: fecha tudo, avisa e agenda a reconexão.
+fn cair(app: &AppHandle, estado: &EstadoApp, vigia: &mut Vigia, motivo: Motivo, agora: Instant) {
+    warn!(?motivo, "audio.caiu");
+    let status = {
+        let mut audio = travar(&estado.audio);
+        audio.marcar_reconectando(0, motivo.mensagem().to_owned());
+        audio.status()
+    };
+    vigia.iniciar_reconexao(agora);
+    emitir(app, &MotorEstado(status));
+}
+
+fn tratar_falhas(
+    app: &AppHandle,
+    estado: &EstadoApp,
+    amostragem: &Amostragem,
+    vigia: &mut Vigia,
+    agora: Instant,
+) {
     let Some(falha) = amostragem
         .falhas
         .iter()
@@ -208,39 +295,19 @@ fn tratar_falhas(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem) {
     else {
         return;
     };
+    let nome = travar(&estado.audio).nome(falha.direcao);
+    emitir(
+        app,
+        &DispositivoDesconectado {
+            direcao: falha.direcao,
+            nome,
+        },
+    );
     if falha.direcao == Direcao::Monitor {
-        let mut audio = travar(&estado.audio);
-        let nome = audio.nome(Direcao::Monitor);
-        audio.desligar_monitor();
-        emitir(
-            app,
-            &DispositivoDesconectado {
-                direcao: Direcao::Monitor,
-                nome,
-            },
-        );
+        travar(&estado.audio).desligar_monitor();
         return;
     }
-    let status = {
-        let mut audio = travar(&estado.audio);
-        let nome = audio.nome(falha.direcao);
-        let motivo = match falha.direcao {
-            Direcao::Entrada => format!("O microfone \"{nome}\" foi desconectado."),
-            Direcao::Saida | Direcao::Monitor => {
-                format!("A saída \"{nome}\" foi desconectada.")
-            }
-        };
-        audio.marcar_falha(motivo);
-        emitir(
-            app,
-            &DispositivoDesconectado {
-                direcao: falha.direcao,
-                nome,
-            },
-        );
-        audio.status()
-    };
-    emitir(app, &MotorEstado(status));
+    cair(app, estado, vigia, Motivo::DispositivoSumiu, agora);
 }
 
 fn salvar_se_preciso(app: &AppHandle, estado: &EstadoApp, agora: Instant) {

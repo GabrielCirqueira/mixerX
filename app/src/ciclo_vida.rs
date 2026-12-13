@@ -6,7 +6,8 @@
 use std::sync::Arc;
 
 use dispositivos::{
-    detectar_cabo_virtual, escolher_configuracao, listar_entradas, listar_saidas, ErroDispositivo,
+    detectar_cabo_virtual, escolher_configuracao, listar_entradas, listar_saidas, presente,
+    ErroDispositivo, TipoDispositivo,
     FalhaFluxo, IdDispositivo, InfoDispositivo, Preferencia,
 };
 use dsp::{Amostras, TaxaAmostragem};
@@ -37,10 +38,12 @@ pub enum EstadoMotor {
     Iniciando,
     /// Áudio passando pela cadeia.
     Rodando,
-    /// Dispositivo sumiu; tentando reabrir.
+    /// Dispositivo sumiu; tentando reabrir sozinho.
     Reconectando {
         /// Tentativas feitas até agora.
         tentativas: u32,
+        /// O que aconteceu, para o banner.
+        motivo: String,
     },
     /// Não foi possível abrir o áudio.
     Falhou {
@@ -180,10 +183,11 @@ impl ServicoAudio {
         &mut self,
         entrada: Option<&str>,
         saida: Option<&str>,
+        usar_padrao: bool,
         preset: &Preset,
     ) -> Result<(), ErroComando> {
         self.estado = EstadoMotor::Iniciando;
-        match self.abrir(entrada, saida, preset) {
+        match self.abrir(entrada, saida, usar_padrao, preset) {
             Ok(()) => {
                 self.estado = EstadoMotor::Rodando;
                 info!(
@@ -207,10 +211,11 @@ impl ServicoAudio {
         &mut self,
         entrada: Option<&str>,
         saida: Option<&str>,
+        usar_padrao: bool,
         preset: &Preset,
     ) -> Result<(), ErroDispositivo> {
         self.parar_fluxos();
-        let mic = escolher_entrada(entrada)?;
+        let mic = escolher_entrada(entrada, usar_padrao)?;
         let cabo = escolher_saida(saida)?;
         let config_mic = escolher_configuracao(&mic, Preferencia::ENTRADA)?;
         let config_cabo = escolher_configuracao(&cabo, Preferencia::SAIDA)?;
@@ -422,10 +427,26 @@ impl ServicoAudio {
         self.ponte = None;
     }
 
-    /// Marca o motor como falho (ex.: o dispositivo sumiu) e fecha os fluxos.
-    pub fn marcar_falha(&mut self, motivo: String) {
+    /// O áudio caiu: fecha os fluxos (o monitor reabre junto depois) e passa a reconectar.
+    pub fn marcar_reconectando(&mut self, tentativas: u32, motivo: String) {
+        self.monitor = None;
+        self.fluxos.fechar_monitor();
         self.parar_fluxos();
-        self.estado = EstadoMotor::Falhou { motivo };
+        self.estado = EstadoMotor::Reconectando { tentativas, motivo };
+    }
+
+    /// Os dispositivos em uso ainda existem? (`true` se não der para saber.)
+    #[must_use]
+    pub fn dispositivos_presentes(&self) -> bool {
+        let entrada = self
+            .entrada
+            .as_ref()
+            .is_none_or(|d| presente(&d.id, TipoDispositivo::Entrada).unwrap_or(true));
+        let saida = self
+            .saida
+            .as_ref()
+            .is_none_or(|d| presente(&d.id, TipoDispositivo::Saida).unwrap_or(true));
+        entrada && saida
     }
 
     /// Aplica um preset no áudio em tempo real (rampas, sem estalo).
@@ -525,10 +546,13 @@ fn taxa(hz: u32) -> TaxaAmostragem {
     TaxaAmostragem::try_from(hz).unwrap_or(TAXA_INTERNA)
 }
 
-/// O microfone pedido ou, se sumiu/não escolhido, o padrão do Windows.
-fn escolher_entrada(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> {
+/// O microfone pedido; se sumiu, o padrão do Windows só quando `usar_padrao`.
+fn escolher_entrada(id: Option<&str>, usar_padrao: bool) -> Result<InfoDispositivo, ErroDispositivo> {
     let entradas = listar_entradas()?;
     let pedido = id.and_then(|id| entradas.iter().find(|d| d.id.as_str() == id));
+    if let (Some(id), None, false) = (id, pedido, usar_padrao) {
+        return Err(ErroDispositivo::DispositivoNaoEncontrado { id: id.to_owned() });
+    }
     pedido
         .or_else(|| entradas.iter().find(|d| d.padrao))
         .or_else(|| entradas.first())

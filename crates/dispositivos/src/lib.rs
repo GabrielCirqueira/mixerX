@@ -15,6 +15,7 @@ pub mod cpu;
 mod erro;
 pub mod fluxo;
 pub mod listagem;
+pub mod monitoramento;
 #[cfg(windows)]
 mod wasapi;
 
@@ -23,6 +24,7 @@ pub use configuracao::{escolher_configuracao, ConfiguracaoEscolhida, Preferencia
 pub use cpu::{ativar_flush_to_zero, esta_flush_to_zero_ativo, GuardaFlushToZero};
 pub use erro::ErroDispositivo;
 pub use fluxo::{abrir_entrada, abrir_saida, FalhaFluxo, FluxoAtivo};
+pub use monitoramento::presente;
 pub use listagem::{
     backend_padrao, listar_entradas, listar_saidas, FaixaConfiguracao, FormatoAmostra,
     IdDispositivo, InfoDispositivo, TipoDispositivo,

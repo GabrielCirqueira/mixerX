@@ -7,6 +7,7 @@ import { useAlertasMotor } from '../features/motor/hooks/useMotor'
 import { Opcoes } from '../shared/components/audio'
 import { executandoNoTauri } from '../shared/tauri'
 import { cores } from '../theme/sistema'
+import { BannerAudio } from './BannerAudio'
 import { Cabecalho } from './Cabecalho'
 
 function Painel({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -48,6 +49,7 @@ export function LayoutPrincipal({ lateral }: { lateral?: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
       <Cabecalho aoAbrirConfiguracoes={() => setConfiguracoes(true)} />
+      <BannerAudio />
       {!executandoNoTauri() && (
         <div
           style={{

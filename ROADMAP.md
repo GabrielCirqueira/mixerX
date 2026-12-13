@@ -55,7 +55,7 @@
 - [x] **15. Interface: tela principal e controles da cadeia**
 - [x] **16. Interface: medidores, espectro e curva do EQ**
 - [x] **17. Monitor de retorno e gravação A/B**
-- [ ] **18. Robustez: reconexão e troca de dispositivos**
+- [x] **18. Robustez: reconexão e troca de dispositivos**
 - [ ] **19. Integração com o Windows: bandeja, atalhos e auto-start**
 - [ ] **20. Release: CI, instalador e primeiro uso**
 

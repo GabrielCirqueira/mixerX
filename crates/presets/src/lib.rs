@@ -13,7 +13,9 @@ pub mod preset;
 
 pub use armazenamento::{Armazenamento, OrigemPreset, ResumoPreset, EXTENSAO_EXPORTACAO};
 pub use automatico::{SalvamentoAutomatico, ATRASO_PADRAO};
-pub use configuracao::{Atalhos, ConfiguracaoApp, PreferenciasInterface, PreferenciasMonitor};
+pub use configuracao::{
+    Atalhos, ConfiguracaoApp, FallbackEntrada, PreferenciasInterface, PreferenciasMonitor,
+};
 pub use efeitos::compressor::{ConfigCompressor, DeteccaoConfig};
 pub use efeitos::eq::{ConfigBandaEq, ConfigDeEsser, ConfigEq, TipoBandaConfig};
 pub use efeitos::filtros::{ConfigNotch, ConfigPassaAlta};

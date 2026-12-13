@@ -11,7 +11,7 @@ use std::thread::JoinHandle;
 use std::time::Instant;
 
 use motor::ServicoInferencia;
-use presets::{Armazenamento, ConfiguracaoApp, OrigemPreset, Preset, PresetId, ResumoPreset};
+use presets::{Armazenamento, ConfiguracaoApp, FallbackEntrada, OrigemPreset, Preset, PresetId, ResumoPreset};
 use tauri::ipc::Channel;
 use tracing::{info, warn};
 
@@ -122,16 +122,17 @@ impl EstadoApp {
 
     /// (Re)abre o áudio com os dispositivos da configuração e o preset atual.
     pub fn reiniciar_audio(&self) -> Result<StatusMotor, ErroComando> {
-        let (entrada, saida) = {
+        let (entrada, saida, usar_padrao) = {
             let configuracao = travar(&self.configuracao);
             (
                 configuracao.dispositivo_entrada.clone(),
                 configuracao.dispositivo_saida.clone(),
+                configuracao.fallback_entrada == FallbackEntrada::UsarPadrao,
             )
         };
         let sessao = travar(&self.presets);
         let mut audio = travar(&self.audio);
-        audio.iniciar(entrada.as_deref(), saida.as_deref(), sessao.preset())?;
+        audio.iniciar(entrada.as_deref(), saida.as_deref(), usar_padrao, sessao.preset())?;
         Ok(audio.status())
     }
 

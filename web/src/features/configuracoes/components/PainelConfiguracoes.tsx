@@ -2,7 +2,7 @@ import { Drawer, Portal } from '@chakra-ui/react'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Botao } from '../../../shared/components/Botao'
-import { Interruptor } from '../../../shared/components/audio'
+import { Interruptor, Opcoes } from '../../../shared/components/audio'
 import { cores } from '../../../theme/sistema'
 import { PainelEntrada } from '../../entrada/components/PainelEntrada'
 import { useInfoApp } from '../../motor/hooks/useMotor'
@@ -120,6 +120,19 @@ export function PainelConfiguracoes({
             <Drawer.Body style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <Secao titulo="Dispositivos">
                 <PainelEntrada />
+              </Secao>
+              <Secao titulo="Se o microfone sumir">
+                <Opcoes
+                  rotulo="Enquanto o microfone escolhido estiver desconectado"
+                  valor={configuracao.data?.fallback_entrada ?? 'esperar_escolhido'}
+                  opcoes={[
+                    { valor: 'esperar_escolhido', texto: 'Ficar mudo e esperar' },
+                    { valor: 'usar_padrao', texto: 'Usar o padrão do Windows' },
+                  ]}
+                  aoMudar={(fallback_entrada) => {
+                    if (configuracao.data) salvar.mutate({ ...configuracao.data, fallback_entrada })
+                  }}
+                />
               </Secao>
               <Secao titulo="Inicialização">
                 {preferencias.map((p) => (

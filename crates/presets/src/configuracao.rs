@@ -56,6 +56,18 @@ pub struct Atalhos {
     pub push_to_talk: Option<String>,
 }
 
+/// O que fazer quando o microfone escolhido some.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FallbackEntrada {
+    /// Fica mudo e avisa, esperando o microfone escolhido voltar.
+    #[default]
+    EsperarEscolhido,
+    /// Usa o microfone padrão do Windows enquanto isso.
+    UsarPadrao,
+}
+
 /// Monitor nos fones (começa sempre desligado; só o dispositivo e o volume são lembrados).
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,6 +107,8 @@ pub struct ConfiguracaoApp {
     pub atalhos: Atalhos,
     /// Monitor nos fones.
     pub monitor: PreferenciasMonitor,
+    /// Microfone sumiu: esperar ou usar o padrão.
+    pub fallback_entrada: FallbackEntrada,
 }
 
 impl Default for ConfiguracaoApp {
@@ -107,6 +121,7 @@ impl Default for ConfiguracaoApp {
             interface: PreferenciasInterface::default(),
             atalhos: Atalhos::default(),
             monitor: PreferenciasMonitor::default(),
+            fallback_entrada: FallbackEntrada::default(),
         }
     }
 }

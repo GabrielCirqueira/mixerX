@@ -9,6 +9,7 @@ pub mod fluxos;
 pub mod retorno;
 pub mod sessao;
 pub mod telemetria;
+pub mod vigia;
 
 use std::sync::atomic::Ordering;
 use std::thread;
@@ -146,6 +147,13 @@ fn ligar_audio(app: &AppHandle) {
     let estado = app.state::<EstadoApp>();
     if let Err(erro) = estado.subir_audio() {
         warn!(mensagem = %erro.mensagem, "audio.inicio.falhou");
+        // Microfone ou VB-Cable ausentes ao abrir: o vigia fica tentando até aparecerem.
+        if matches!(
+            erro.codigo,
+            erro::CodigoErro::Dispositivo | erro::CodigoErro::CaboVirtualAusente
+        ) {
+            travar(&estado.audio).marcar_reconectando(0, erro.mensagem);
+        }
     }
     emitir(app, &MotorEstado(estado.status_motor()));
 }

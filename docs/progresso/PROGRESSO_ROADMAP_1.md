@@ -106,8 +106,11 @@
 - **Verificação**: Testes de `gravacao.rs` (10 s exatos, WAV com 44 + 480 000 × 4 bytes, reprodução até o fim) e `retorno.rs` (alto-falante × fones). Verificação completa no fechamento do roadmap.
 - **Arquivos**: `crates/motor/src/{monitor.rs, gravacao.rs, motor.rs, controle.rs, comandos.rs, parametros.rs, telemetria.rs, erro.rs, lib.rs}`, `crates/presets/src/configuracao.rs`, `app/src/{fluxos.rs, ciclo_vida.rs, retorno.rs, telemetria.rs, eventos.rs, lib.rs, comandos/teste_mic.rs}`, `web/src/{App.tsx, features/teste-mic/**}`, `docs/funcionalidades/MONITOR_E_TESTE.md`
 
-### ⏳ Tópico 18 — Robustez: reconexão e troca de dispositivos
-- **Status**: Pendente
+### ✅ Tópico 18 — Robustez: reconexão e troca de dispositivos
+- **Status**: Concluído
+- **Implementação**: `dispositivos::presente` (`monitoramento.rs`); `app/src/vigia.rs` com *watchdog* de 500 ms, detecção de volta da hibernação pelo salto do relógio de parede, verificação de presença a cada 2 s e espera crescente até 30 s; `EstadoMotor::Reconectando { tentativas, motivo }`; reconexão automática na thread de telemetria com o mesmo preset e os mesmos ids, eventos `dispositivo:desconectado/reconectado` e `motor:estado`; início sem microfone/VB-Cable também reconecta; fallback configurável (`FallbackEntrada`: esperar o escolhido ou usar o padrão); troca a quente pela interface recriando o motor; monitor desliga sozinho se os fones somem. Interface: banner persistente com "Tentar agora", status com o motivo e a tentativa, opção de fallback nas configurações.
+- **Verificação**: Testes do vigia com relógios simulados (espera 1/2/4/8/16/30 s, *watchdog* só rodando, reconexão para ao voltar, hibernação, presença a cada 2 s). Verificação completa no fechamento do roadmap.
+- **Arquivos**: `crates/dispositivos/src/{monitoramento.rs, lib.rs}`, `crates/presets/src/{configuracao.rs, lib.rs}`, `app/src/{vigia.rs, telemetria.rs, ciclo_vida.rs, estado.rs, lib.rs}`, `web/src/{layouts/{BannerAudio.tsx, IndicadorStatus.tsx, LayoutPrincipal.tsx}, features/configuracoes/components/PainelConfiguracoes.tsx, index.css}`, `docs/stack/DISPOSITIVOS.md`
 
 ### ⏳ Tópico 19 — Integração com o Windows: bandeja, atalhos e auto-start
 - **Status**: Pendente

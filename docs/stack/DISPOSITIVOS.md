@@ -63,3 +63,19 @@ API pública (`crates/dispositivos/src/`):
 ## 4. Isolamento de `unsafe`
 
 `mic_dispositivos` é o **único** crate do workspace autorizado a usar `unsafe` (`#![allow(unsafe_code, reason = "FFI com WASAPI e COM do Windows")]`), exclusivamente quando for necessário configurar prioridade de thread MMCSS (*Pro Audio*) ou propriedades específicas do WASAPI não expostas pelo `cpal`. Todo bloco exige comentário `// SAFETY:` detalhando as pré-condições.
+
+---
+
+## Robustez (tópico 18)
+
+| Peça | O que faz |
+| :--- | :--- |
+| `dispositivos::presente(id, tipo)` | Confere se o id estável ainda está na lista do sistema (verificação a cada 2 s) |
+| `app/src/vigia.rs` | Lógica pura e testada: *watchdog* (rodando sem blocos novos por 500 ms = falha), volta da hibernação (relógio de parede salta mais de 5 s além do monotônico), espera crescente entre tentativas (1, 2, 4, 8, 16, 30, 30… s) |
+| `EstadoMotor` | `Parado`, `Iniciando`, `Rodando`, `Reconectando { tentativas, motivo }`, `Falhou { motivo }` |
+| Thread `mixerx-telemetria` | A cada 33 ms: falha do driver, *watchdog*, hibernação e presença levam a `Reconectando`; na hora agendada reabre com os mesmos ids e o mesmo preset (`reiniciar_audio`); deu certo → `dispositivo:reconectado` + `motor:estado`; falhou → próxima espera dobrada |
+| Fallback | `configuracao.fallback_entrada`: `esperar_escolhido` (padrão: fica mudo e avisa) ou `usar_padrao` (abre o microfone padrão do Windows) |
+| Troca a quente | `escolher_entrada`/`escolher_saida` fecham os fluxos, recriam o motor (cadeia nova, sem estado antigo) e reabrem com o mesmo preset; a configuração do dispositivo novo (taxa, canais) é renegociada pelo `escolher_configuracao` e a ponte reamostra |
+| Início sem dispositivo | Microfone ou VB-Cable ausentes ao abrir o app também entram em `Reconectando` |
+| Monitor | Se os fones somem, o monitor desliga (o áudio principal continua) |
+| Interface | Banner persistente enquanto reconecta/falhou (com "Tentar agora"), toast ao reconectar, status no cabeçalho |
