@@ -83,11 +83,7 @@ impl ParametroSuavizado {
         match self.rampa {
             Rampa::Linear => {
                 self.restantes -= 1;
-                self.atual = if self.restantes == 0 {
-                    self.alvo
-                } else {
-                    self.atual + self.passo_linear
-                };
+                self.atual = self.valor_linear();
             }
             Rampa::Exponencial => {
                 self.atual = self.alvo + (self.atual - self.alvo) * self.coeficiente;
@@ -108,11 +104,7 @@ impl ParametroSuavizado {
             Rampa::Linear => {
                 let passos = amostras.min(self.restantes as usize) as u32;
                 self.restantes -= passos;
-                self.atual = if self.restantes == 0 {
-                    self.alvo
-                } else {
-                    self.atual + self.passo_linear * passos as f32
-                };
+                self.atual = self.valor_linear();
             }
             Rampa::Exponencial => {
                 let fator = self
@@ -125,6 +117,19 @@ impl ParametroSuavizado {
             }
         }
         self.atual
+    }
+
+    /// Ponto da rampa linear calculado a partir do alvo (sem acumular erro de arredondamento).
+    fn valor_linear(&self) -> f32 {
+        if self.restantes == 0 {
+            return self.alvo;
+        }
+        #[allow(
+            clippy::cast_precision_loss,
+            reason = "a rampa tem no máximo milhares de amostras"
+        )]
+        let faltam = self.restantes as f32;
+        self.alvo - self.passo_linear * faltam
     }
 
     /// Valor atual, sem avançar.

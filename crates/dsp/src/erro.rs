@@ -9,8 +9,8 @@ pub enum ErroDsp {
     #[error("O valor informado não é um número finito.")]
     ValorNaoFinito,
 
-    /// O nível em decibéis está fora do intervalo permitido (`-120.0..=24.0` dB).
-    #[error("O nível de {valor} dB está fora da faixa permitida (-120.0 a +24.0 dB).")]
+    /// O nível em decibéis está fora do intervalo permitido (`-120.0..=48.0` dB).
+    #[error("O nível de {valor} dB está fora da faixa permitida (-120.0 a +48.0 dB).")]
     DecibeisForaDaFaixa {
         /// Valor em dB rejeitado na validação.
         valor: f32,

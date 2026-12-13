@@ -9,7 +9,8 @@ use std::fmt;
 use crate::erro::ErroDsp;
 
 const DECIBEIS_MINIMO_DB: f32 = -120.0;
-const DECIBEIS_MAXIMO_DB: f32 = 24.0;
+// +48 dB cobre o ganho de entrada máximo (+36 dB) com folga; níveis em dBFS nunca passam de 0.
+const DECIBEIS_MAXIMO_DB: f32 = 48.0;
 const BASE_LOGARITMICA_DB: f32 = 10.0;
 const FATOR_AMPLITUDE_DB: f32 = 20.0;
 // 10^(-120 / 20) = 10^(-6): limiar linear correspondente a Decibeis::SILENCIO.
@@ -20,7 +21,7 @@ const TAXA_48000_HZ: u32 = 48_000;
 const METADE_NYQUIST: f32 = 0.5;
 const MILISSEGUNDOS_POR_SEGUNDO: f32 = 1_000.0;
 
-/// Nível logarítmico em decibéis relativo ao fundo de escala (`-120.0..=24.0` dBFS).
+/// Nível logarítmico em decibéis relativo ao fundo de escala (`-120.0..=48.0` dB).
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Decibeis(f32);
 
@@ -34,7 +35,7 @@ impl Decibeis {
     /// Limite inferior permitido (`-120.0` dB).
     pub const MINIMO: Self = Self(DECIBEIS_MINIMO_DB);
 
-    /// Limite superior permitido (`+24.0` dB).
+    /// Limite superior permitido (`+48.0` dB).
     pub const MAXIMO: Self = Self(DECIBEIS_MAXIMO_DB);
 
     /// Retorna o valor numérico interno em dB.
@@ -49,10 +50,10 @@ impl Decibeis {
         GanhoLinear(BASE_LOGARITMICA_DB.powf(self.0 / FATOR_AMPLITUDE_DB))
     }
 
-    /// Converte um [`GanhoLinear`] para [`Decibeis`], saturando na faixa `-120.0..=24.0` dB.
+    /// Converte um [`GanhoLinear`] para [`Decibeis`], saturando na faixa `-120.0..=48.0` dB.
     ///
     /// Valores menores ou iguais a `1e-6` (`-120.0` dB), incluindo zero absoluto,
-    /// são mapeados para [`Decibeis::SILENCIO`], e valores acima de `+24.0` dB são
+    /// são mapeados para [`Decibeis::SILENCIO`], e valores acima de `+48.0` dB são
     /// limitados em [`Decibeis::MAXIMO`].
     #[must_use]
     pub fn from_linear(ganho: GanhoLinear) -> Self {
@@ -69,7 +70,7 @@ impl Decibeis {
     /// # Erros
     ///
     /// Retorna [`ErroDsp::DecibeisForaDaFaixa`] se o ganho convertido cair abaixo de
-    /// `-120.0` dB (incluindo ganho zero) ou ultrapassar `+24.0` dB.
+    /// `-120.0` dB (incluindo ganho zero) ou ultrapassar `+48.0` dB.
     pub fn try_from_linear(ganho: GanhoLinear) -> Result<Self, ErroDsp> {
         if ganho.valor() <= 0.0 {
             return Err(ErroDsp::DecibeisForaDaFaixa {
@@ -123,7 +124,7 @@ impl GanhoLinear {
         self.0
     }
 
-    /// Converte o ganho linear para [`Decibeis`], saturando na faixa `-120.0..=24.0` dB.
+    /// Converte o ganho linear para [`Decibeis`], saturando na faixa `-120.0..=48.0` dB.
     #[must_use]
     pub fn to_decibeis(self) -> Decibeis {
         Decibeis::from_linear(self)
@@ -389,7 +390,7 @@ mod tests {
     #[test]
     fn decibeis_ida_e_volta_para_linear_preserva_precisao() {
         let pontos_db = [
-            -120.0_f32, -96.0, -60.0, -20.0, -6.020_6, -1.0, 0.0, 6.0, 12.0, 24.0,
+            -120.0_f32, -96.0, -60.0, -20.0, -6.020_6, -1.0, 0.0, 6.0, 12.0, 24.0, 36.0, 48.0,
         ];
         for nivel in pontos_db {
             let original = Decibeis::try_from(nivel).unwrap();
@@ -406,7 +407,7 @@ mod tests {
     #[test]
     fn decibeis_from_linear_satura_nos_extremos_e_try_from_linear_rejeita() {
         assert_eq!(Decibeis::from_linear(GanhoLinear::ZERO), Decibeis::SILENCIO);
-        let muito_alto = GanhoLinear::try_from(100.0).unwrap();
+        let muito_alto = GanhoLinear::try_from(1_000.0).unwrap();
         assert_eq!(Decibeis::from_linear(muito_alto), Decibeis::MAXIMO);
 
         assert!(matches!(
@@ -437,8 +438,8 @@ mod tests {
             Err(ErroDsp::DecibeisForaDaFaixa { valor: -120.1 })
         );
         assert_eq!(
-            Decibeis::try_from(24.1),
-            Err(ErroDsp::DecibeisForaDaFaixa { valor: 24.1 })
+            Decibeis::try_from(48.1),
+            Err(ErroDsp::DecibeisForaDaFaixa { valor: 48.1 })
         );
     }
 
@@ -547,7 +548,7 @@ mod tests {
     proptest! {
         #[test]
         fn proptest_decibeis_ida_e_volta_sem_nan_e_dentro_da_tolerancia(
-            db in -120.0_f32..=24.0_f32
+            db in -120.0_f32..=48.0_f32
         ) {
             let nivel = Decibeis::try_from(db).unwrap();
             let linear = nivel.to_linear();
@@ -566,7 +567,7 @@ mod tests {
             let linear = GanhoLinear::try_from(ganho).unwrap();
             let db = linear.to_decibeis();
             prop_assert!(db.valor().is_finite());
-            prop_assert!((-120.0..=24.0).contains(&db.valor()));
+            prop_assert!((-120.0..=48.0).contains(&db.valor()));
         }
 
         #[test]

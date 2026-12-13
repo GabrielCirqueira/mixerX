@@ -5,6 +5,7 @@ pub mod cadeia;
 pub mod comandos;
 pub mod controle;
 pub mod efeito;
+pub mod efeitos;
 mod erro;
 pub mod motor;
 pub mod parametros;
@@ -17,9 +18,11 @@ pub use cadeia::{CadeiaMontada, CadeiaPreparada, RelatorioBloco, BLOCOS_BYPASS_F
 pub use comandos::ComandoMotor;
 pub use controle::{criar_motor, ControleMotor};
 pub use efeito::{Bypass, Efeito, Estado};
+pub use efeitos::ganho::EfeitoGanho;
+pub use efeitos::limiter::EfeitoLimiter;
 pub use erro::ErroMotor;
 pub use motor::Motor;
-pub use parametros::{ParametroAtomico, ParametrosAtomicos, ValorAtomico};
+pub use parametros::{ParametroAtomico, ParametrosAtomicos, ParametrosLimiter, ValorAtomico};
 pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,
     TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,

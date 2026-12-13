@@ -11,8 +11,10 @@
 use std::fmt::Debug;
 use std::marker::PhantomData;
 use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 use atomic_float::AtomicF32;
+use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
 use dsp::{Decibeis, GanhoLinear, Hertz, Milissegundos};
 
 /// Unidade que pode morar num `AtomicF32`.
@@ -101,18 +103,54 @@ impl<T: ValorAtomico> ParametroAtomico<T> {
     }
 }
 
-/// Parâmetros globais do motor (os de cada efeito ficam junto do efeito, nos tópicos 7–12).
+/// Teto e release do limiter.
 #[derive(Debug)]
+pub struct ParametrosLimiter {
+    teto: ParametroAtomico<Decibeis>,
+    release: ParametroAtomico<Milissegundos>,
+}
+
+impl Default for ParametrosLimiter {
+    fn default() -> Self {
+        Self {
+            teto: ParametroAtomico::new(
+                Decibeis::try_from(TETO_PADRAO_DB).unwrap_or(Decibeis::ZERO),
+            ),
+            release: ParametroAtomico::new(
+                Milissegundos::try_from(RELEASE_PADRAO_MS).unwrap_or(Milissegundos::ZERO),
+            ),
+        }
+    }
+}
+
+impl ParametrosLimiter {
+    /// Nível máximo de saída.
+    #[must_use]
+    pub fn teto(&self) -> &ParametroAtomico<Decibeis> {
+        &self.teto
+    }
+
+    /// Tempo de recuperação depois de um pico.
+    #[must_use]
+    pub fn release(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.release
+    }
+}
+
+/// Todos os parâmetros contínuos da cadeia. Cada efeito recebe um `Arc` da sua parte.
+#[derive(Debug, Clone)]
 pub struct ParametrosAtomicos {
-    ganho_entrada: ParametroAtomico<Decibeis>,
-    ganho_saida: ParametroAtomico<Decibeis>,
+    ganho_entrada: Arc<ParametroAtomico<Decibeis>>,
+    ganho_saida: Arc<ParametroAtomico<Decibeis>>,
+    limiter: Arc<ParametrosLimiter>,
 }
 
 impl Default for ParametrosAtomicos {
     fn default() -> Self {
         Self {
-            ganho_entrada: ParametroAtomico::new(Decibeis::ZERO),
-            ganho_saida: ParametroAtomico::new(Decibeis::ZERO),
+            ganho_entrada: Arc::new(ParametroAtomico::new(Decibeis::ZERO)),
+            ganho_saida: Arc::new(ParametroAtomico::new(Decibeis::ZERO)),
+            limiter: Arc::new(ParametrosLimiter::default()),
         }
     }
 }
@@ -120,20 +158,25 @@ impl Default for ParametrosAtomicos {
 impl ParametrosAtomicos {
     /// Ganho aplicado antes de toda a cadeia.
     #[must_use]
-    pub fn ganho_entrada(&self) -> &ParametroAtomico<Decibeis> {
+    pub fn ganho_entrada(&self) -> &Arc<ParametroAtomico<Decibeis>> {
         &self.ganho_entrada
     }
 
     /// Ganho aplicado antes do limiter.
     #[must_use]
-    pub fn ganho_saida(&self) -> &ParametroAtomico<Decibeis> {
+    pub fn ganho_saida(&self) -> &Arc<ParametroAtomico<Decibeis>> {
         &self.ganho_saida
+    }
+
+    /// Teto e release do limiter.
+    #[must_use]
+    pub fn limiter(&self) -> &Arc<ParametrosLimiter> {
+        &self.limiter
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
     use std::thread;
 
     use super::*;

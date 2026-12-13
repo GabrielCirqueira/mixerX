@@ -6,7 +6,7 @@
 
 use assert_no_alloc::{assert_no_alloc, AllocDisabler};
 use dsp::testes::{bloco_hostil, ruido_branco, GanhoUnitario, BLOCO_PADRAO_AMOSTRAS};
-use dsp::{Amostras, Processador, TaxaAmostragem};
+use dsp::{Amostras, Decibeis, Ganho, Limiter, Milissegundos, Processador, TaxaAmostragem};
 
 #[global_allocator]
 static ALOCADOR: AllocDisabler = AllocDisabler;
@@ -31,4 +31,11 @@ fn verificar_nao_aloca<P: Processador>(mut processador: P) {
 #[test]
 fn todos_os_efeitos_nao_alocam() {
     verificar_nao_aloca(GanhoUnitario);
+    let mut ganho = Ganho::new(Decibeis::ZERO);
+    ganho.definir(Decibeis::try_from(12.0).unwrap());
+    verificar_nao_aloca(ganho);
+    verificar_nao_aloca(Limiter::new(
+        Decibeis::try_from(-1.0).unwrap(),
+        Milissegundos::try_from(50.0).unwrap(),
+    ));
 }

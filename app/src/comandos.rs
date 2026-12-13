@@ -29,6 +29,6 @@ pub fn status_ambiente(estado: State<'_, EstadoApp>) -> StatusAmbiente {
         versao: env!("CARGO_PKG_VERSION"),
         backend_audio: dispositivos::backend_padrao(),
         preset_ativo: estado.preset_inicial.nome.clone(),
-        bypass_ativo: estado.parametros.bypass_ativo(),
+        bypass_ativo: estado.preset_inicial.bypass_geral,
     }
 }

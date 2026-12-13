@@ -2,15 +2,18 @@
 
 use std::sync::Arc;
 
-use dsp::{Amostras, TaxaAmostragem};
+use dsp::{Amostras, Decibeis, Milissegundos, TaxaAmostragem};
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
 
 use crate::cadeia::{CadeiaMontada, CadeiaPreparada};
 use crate::comandos::{ComandoMotor, CAPACIDADE_FILA_COMANDOS};
-use crate::efeito::{Bypass, Estado};
+use crate::efeito::{Bypass, Efeito, Estado};
+use crate::efeitos::ganho::EfeitoGanho;
+use crate::efeitos::limiter::EfeitoLimiter;
 use crate::erro::ErroMotor;
 use crate::motor::{Motor, CAPACIDADE_FILA_DESCARTE};
+use crate::parametros::ParametrosAtomicos;
 use crate::ponte::EstatisticasPonte;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 
@@ -37,7 +40,8 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
         telemetria: saida_telemetria,
         taxa,
         bloco_maximo,
-        efeitos_na_cadeia: 0,
+        obrigatorios: Vec::new(),
+        parametros: ParametrosAtomicos::default(),
         ponte: None,
     };
     (motor, controle)
@@ -51,7 +55,8 @@ pub struct ControleMotor {
     telemetria: Output<TelemetriaAudio>,
     taxa: TaxaAmostragem,
     bloco_maximo: Amostras,
-    efeitos_na_cadeia: usize,
+    obrigatorios: Vec<bool>,
+    parametros: ParametrosAtomicos,
     ponte: Option<Arc<EstatisticasPonte>>,
 }
 
@@ -63,11 +68,58 @@ impl ControleMotor {
     /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn substituir_cadeia(&mut self, cadeia: CadeiaMontada) -> Result<(), ErroMotor> {
         self.liberar_descarte();
-        let quantidade = cadeia.len();
+        let obrigatorios = cadeia.obrigatorios();
         let preparada = cadeia.preparar(self.taxa, self.bloco_maximo);
         self.enviar(ComandoMotor::SubstituirCadeia(preparada))?;
-        self.efeitos_na_cadeia = quantidade;
+        self.obrigatorios = obrigatorios;
         Ok(())
+    }
+
+    /// Cadeia padrão ligada aos parâmetros deste controle:
+    /// `GanhoEntrada → GanhoSaida → Limiter` (o limiter sempre por último).
+    #[must_use]
+    pub fn cadeia_padrao(&self) -> CadeiaMontada {
+        CadeiaMontada::new()
+            .com(
+                Efeito::GanhoEntrada(EfeitoGanho::new(Arc::clone(
+                    self.parametros.ganho_entrada(),
+                ))),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::GanhoSaida(EfeitoGanho::new(Arc::clone(self.parametros.ganho_saida()))),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::Limiter(EfeitoLimiter::new(Arc::clone(self.parametros.limiter()))),
+                Estado::Ativo,
+            )
+    }
+
+    /// Parâmetros contínuos compartilhados com os efeitos (leitura e escrita sem lock).
+    #[must_use]
+    pub fn parametros(&self) -> &ParametrosAtomicos {
+        &self.parametros
+    }
+
+    /// Ganho de entrada (−24 a +36 dB; fora da faixa, satura). Vale no próximo bloco, com rampa.
+    pub fn definir_ganho_entrada(&self, ganho: Decibeis) {
+        self.parametros.ganho_entrada().definir(ganho);
+    }
+
+    /// Ganho de saída, antes do limiter (−24 a +36 dB).
+    pub fn definir_ganho_saida(&self, ganho: Decibeis) {
+        self.parametros.ganho_saida().definir(ganho);
+    }
+
+    /// Teto do limiter (−12 a 0 dBFS).
+    pub fn definir_teto_limiter(&self, teto: Decibeis) {
+        self.parametros.limiter().teto().definir(teto);
+    }
+
+    /// Release do limiter (10 a 500 ms).
+    pub fn definir_release_limiter(&self, release: Milissegundos) {
+        self.parametros.limiter().release().definir(release);
     }
 
     /// Liga ou desliga o bypass geral.
@@ -83,18 +135,22 @@ impl ControleMotor {
     ///
     /// # Erros
     ///
-    /// [`ErroMotor::EfeitoInexistente`] se a posição não existir e
+    /// [`ErroMotor::EfeitoInexistente`] se a posição não existir,
+    /// [`ErroMotor::EfeitoObrigatorio`] ao tentar ignorar o limiter e
     /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn definir_estado_efeito(
         &mut self,
         indice: usize,
         estado: Estado,
     ) -> Result<(), ErroMotor> {
-        if indice >= self.efeitos_na_cadeia {
+        let Some(&obrigatorio) = self.obrigatorios.get(indice) else {
             return Err(ErroMotor::EfeitoInexistente {
                 indice,
-                quantidade: self.efeitos_na_cadeia,
+                quantidade: self.obrigatorios.len(),
             });
+        };
+        if obrigatorio && estado == Estado::Ignorado {
+            return Err(ErroMotor::EfeitoObrigatorio { indice });
         }
         self.enviar(ComandoMotor::DefinirEstadoEfeito { indice, estado })
     }

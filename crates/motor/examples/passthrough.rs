@@ -1,6 +1,7 @@
-//! Passthrough do microfone para o VB-Cable passando pelo `Motor` (cadeia vazia por enquanto).
+//! Microfone → `Motor` (ganho de entrada → ganho de saída → limiter) → VB-Cable.
 //!
-//! Uso (Windows): `cargo run -p motor --example passthrough [segundos]` (padrão: 60 s).
+//! Uso (Windows): `cargo run -p motor --example passthrough [segundos] [ganho_db]`
+//! (padrão: 60 s, 0 dB; o ganho de entrada vai de −24 a +36 dB e o limiter segura em −1 dBFS).
 //! Aponte o Discord para "CABLE Output" e fale. Ao final, imprime latência estimada,
 //! underruns, overruns e o nível médio do ring.
 
@@ -20,7 +21,7 @@ use dispositivos::{
     abrir_entrada, abrir_saida, detectar_cabo_virtual, escolher_configuracao, listar_entradas,
     FalhaFluxo, Preferencia,
 };
-use dsp::{Amostras, TaxaAmostragem};
+use dsp::{Amostras, Decibeis, TaxaAmostragem};
 use motor::{
     criar_motor, criar_ponte, ConfigPonte, ControleMotor, EstatisticasPonte, RetratoPonte,
     TelemetriaAudio, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
@@ -63,6 +64,8 @@ fn executar() -> Result<(), Box<dyn Error>> {
     let (mut motor, mut controle) =
         criar_motor(TAXA_INTERNA, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
     controle.vincular_ponte(Arc::clone(&estatisticas));
+    controle.definir_ganho_entrada(argumento_ganho());
+    controle.substituir_cadeia(controle.cadeia_padrao())?;
     let (mut falhas_mic, leitor_falhas_mic) = RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
     let (mut falhas_cabo, leitor_falhas_cabo) =
         RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
@@ -91,6 +94,15 @@ fn executar() -> Result<(), Box<dyn Error>> {
     ];
     monitorar(duracao, &mut controle, &estatisticas, &mut falhas);
     Ok(())
+}
+
+/// Segundo argumento: ganho de entrada em dB (0 dB se ausente ou inválido).
+fn argumento_ganho() -> Decibeis {
+    env::args()
+        .nth(2)
+        .and_then(|texto| texto.parse::<f32>().ok())
+        .and_then(|valor| Decibeis::try_from(valor).ok())
+        .unwrap_or(Decibeis::ZERO)
 }
 
 /// Libera o descarte, mostra falhas do driver e imprime o estado a cada 5 s.
@@ -133,11 +145,12 @@ fn imprimir(segundos: u64, retrato: &RetratoPonte, telemetria: &TelemetriaAudio)
         retrato.overruns,
     );
     println!(
-        "         entrada {:.1}/{:.1} dBFS (pico/RMS) | saída {:.1}/{:.1} dBFS | CPU {:.1} % | blocos {} | isolados {} | saneados {}",
+        "         entrada {:.1}/{:.1} dBFS (pico/RMS) | saída {:.1}/{:.1} dBFS | limiter {:.1} dB | CPU {:.1} % | blocos {} | isolados {} | saneados {}",
         telemetria.pico_entrada_db,
         telemetria.rms_entrada_db,
         telemetria.pico_saida_db,
         telemetria.rms_saida_db,
+        telemetria.reducao.limiter_db,
         telemetria.carga_cpu * 100.0,
         telemetria.blocos_processados,
         telemetria.efeitos_isolados,

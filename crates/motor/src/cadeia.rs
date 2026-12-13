@@ -55,6 +55,15 @@ impl CadeiaMontada {
         self.estagios.is_empty()
     }
 
+    /// Posições dos efeitos obrigatórios (que a interface não pode desligar).
+    #[must_use]
+    pub fn obrigatorios(&self) -> Vec<bool> {
+        self.estagios
+            .iter()
+            .map(|estagio| estagio.efeito.e_obrigatorio())
+            .collect()
+    }
+
     /// Prepara todos os efeitos e o buffer de reserva. Consome a cadeia montada.
     #[must_use]
     pub fn preparar(mut self, taxa: TaxaAmostragem, bloco_maximo: Amostras) -> CadeiaPreparada {

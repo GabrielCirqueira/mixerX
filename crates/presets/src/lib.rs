@@ -1,8 +1,13 @@
 //! Modelos serializáveis de configuração e presets do `MixerX`.
 
+pub mod efeitos;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Error as ErroJson;
 use thiserror::Error;
+
+pub use efeitos::ganho::ConfigGanho;
+pub use efeitos::limiter::ConfigLimiter;
 
 /// Versão atual do schema JSON dos arquivos de preset.
 pub const VERSAO_SCHEMA_ATUAL: u32 = 1;

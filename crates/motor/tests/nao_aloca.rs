@@ -100,3 +100,22 @@ fn dez_mil_trocas_de_cadeia_sem_alocar_e_sem_perder_bloco() {
     }
     assert_eq!(controle.ler_telemetria().blocos_processados, 10_000);
 }
+
+#[test]
+fn cadeia_padrao_nao_aloca_nem_mudando_parametros() {
+    let (mut motor, mut controle) =
+        motor::criar_motor(TaxaAmostragem::HZ_48000, dsp::Amostras::new(480));
+    controle
+        .substituir_cadeia(controle.cadeia_padrao())
+        .unwrap();
+    let mut bloco = vec![0.3_f32; 480];
+    for passo in 0..200_u8 {
+        controle.definir_ganho_entrada(dsp::Decibeis::try_from(f32::from(passo % 30)).unwrap());
+        controle.definir_teto_limiter(dsp::Decibeis::try_from(-f32::from(passo % 12)).unwrap());
+        controle.definir_release_limiter(
+            dsp::Milissegundos::try_from(10.0 + f32::from(passo)).unwrap(),
+        );
+        bloco.fill(0.3);
+        assert_no_alloc(|| motor.processar_bloco(&mut bloco));
+    }
+}

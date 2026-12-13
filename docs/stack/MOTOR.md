@@ -132,3 +132,15 @@ parâmetros (`ParametrosGate`, …) compartilhada por `Arc` a partir do tópico 
 
 **Medidores:** `MedidorBalistico` (thread de controle ou interface, nunca o áudio) sobe na hora,
 cai a 20 dB/s e retém o pico por 1,5 s. Piso de exibição: −60 dBFS.
+
+---
+
+## 8. Efeitos reais e cadeia padrão (Tópico 7)
+
+Cada efeito real do motor (`src/efeitos/*.rs`) junta o processador do `dsp` a um `Arc` da sua parte
+de `ParametrosAtomicos`; a cada bloco lê o atômico e passa o alvo ao processador (que suaviza).
+`ControleMotor` é dono dos `ParametrosAtomicos`, tem os setters tipados e monta a
+`cadeia_padrao()` (`GanhoEntrada → GanhoSaida → Limiter`). Efeitos obrigatórios
+(`Efeito::e_obrigatorio`, hoje só o limiter) continuam no bypass geral e
+`definir_estado_efeito(_, Ignorado)` neles devolve `ErroMotor::EfeitoObrigatorio`.
+Detalhes do efeito: [GANHO_E_LIMITER.md](../funcionalidades/GANHO_E_LIMITER.md).

@@ -17,4 +17,11 @@ pub enum ErroMotor {
         /// Quantidade de efeitos na cadeia ativa.
         quantidade: usize,
     },
+
+    /// O efeito é obrigatório (o limiter de segurança) e não pode ser desligado.
+    #[error("O efeito de posição {indice} é obrigatório e não pode ser desligado.")]
+    EfeitoObrigatorio {
+        /// Posição pedida.
+        indice: usize,
+    },
 }

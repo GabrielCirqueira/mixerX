@@ -15,6 +15,8 @@ pub mod suavizacao;
 pub mod testes;
 pub mod unidades;
 
+pub use dinamica::ganho::Ganho;
+pub use dinamica::limiter::Limiter;
 pub use erro::ErroDsp;
 pub use processador::Processador;
 pub use sinal::{coeficiente_suavizacao, e_finito, pico, rms, sanear};
