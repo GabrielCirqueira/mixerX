@@ -47,8 +47,12 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-store = "2"
 
-# Testes e propriedades
+# Testes, propriedades e benchmarks
 proptest = "1"
+approx = "0.5"
+assert_no_alloc = "1.1"
+criterion = { version = "0.8", default-features = false }
+hound = "3.5"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -82,6 +86,9 @@ map_err_ignore = "warn"
 absolute_paths = "warn"
 wildcard_enum_match_arm = "warn"
 mod_module_files = "warn"
+
+# O guia usa a seção `# Erros` (português), que o clippy não reconhece
+missing_errors_doc = "allow"
 
 # Ruído do pedantic em código de DSP
 cast_precision_loss = "allow"

@@ -68,6 +68,7 @@ pub fn coeficiente_suavizacao(tempo: Milissegundos, taxa: TaxaAmostragem) -> f32
 mod tests {
     use std::f32::consts::PI;
 
+    use proptest::collection::vec;
     use proptest::prelude::*;
 
     use super::*;
@@ -122,7 +123,7 @@ mod tests {
     proptest! {
         #[test]
         fn proptest_utilitarios_sinal_nunca_produzem_nan_para_entradas_finitas(
-            amostras in proptest::collection::vec(-1.0e10_f32..=1.0e10_f32, 0..512),
+            amostras in vec(-1.0e10_f32..=1.0e10_f32, 0..512),
             tempo_ms in 0.0_f32..=10_000.0_f32,
         ) {
             let valor_pico = pico(&amostras);

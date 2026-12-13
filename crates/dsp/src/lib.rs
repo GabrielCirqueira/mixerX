@@ -10,6 +10,8 @@ pub mod medicao;
 pub mod processador;
 pub mod ruido;
 pub mod sinal;
+#[cfg(any(test, feature = "testes"))]
+pub mod testes;
 pub mod unidades;
 
 pub use erro::ErroDsp;

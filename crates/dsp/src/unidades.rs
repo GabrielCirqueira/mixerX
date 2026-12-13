@@ -70,10 +70,6 @@ impl Decibeis {
     ///
     /// Retorna [`ErroDsp::DecibeisForaDaFaixa`] se o ganho convertido cair abaixo de
     /// `-120.0` dB (incluindo ganho zero) ou ultrapassar `+24.0` dB.
-    ///
-    /// # Errors
-    ///
-    /// Retorna [`ErroDsp::DecibeisForaDaFaixa`] quando `20 * log10(ganho)` fica fora de `-120.0..=24.0`.
     pub fn try_from_linear(ganho: GanhoLinear) -> Result<Self, ErroDsp> {
         if ganho.valor() <= 0.0 {
             return Err(ErroDsp::DecibeisForaDaFaixa {
@@ -219,10 +215,6 @@ impl Hertz {
     /// - [`ErroDsp::ValorNaoFinito`] se `valor` for `NaN` ou infinito.
     /// - [`ErroDsp::FrequenciaInvalida`] se `valor <= 0.0`.
     /// - [`ErroDsp::FrequenciaAcimaDeNyquist`] se `valor >= taxa.nyquist()`.
-    ///
-    /// # Errors
-    ///
-    /// Retorna [`ErroDsp`] quando `valor` não é finito, é `<= 0.0` ou `>= taxa.nyquist()`.
     pub fn new(valor: f32, taxa: TaxaAmostragem) -> Result<Self, ErroDsp> {
         if !valor.is_finite() {
             return Err(ErroDsp::ValorNaoFinito);
@@ -245,10 +237,6 @@ impl Hertz {
     /// # Erros
     ///
     /// Retorna [`ErroDsp::FrequenciaAcimaDeNyquist`] se `self.valor() >= taxa.nyquist()`.
-    ///
-    /// # Errors
-    ///
-    /// Retorna [`ErroDsp::FrequenciaAcimaDeNyquist`] quando a frequência atinge ou supera Nyquist.
     pub fn validar_para_taxa(self, taxa: TaxaAmostragem) -> Result<Self, ErroDsp> {
         let nyquist = taxa.nyquist();
         if self.0 >= nyquist {

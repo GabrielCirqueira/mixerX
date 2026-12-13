@@ -52,13 +52,19 @@ clean: ## Limpar artefatos de compilação do Cargo e do frontend
 # TESTES E QUALIDADE DE CÓDIGO
 # ══════════════════════════════════════════════════
 
-test: ## Rodar testes dos crates de núcleo (dsp, motor, presets e dispositivos)
-	cargo test $(CORE_CRATES)
+test: ## Rodar testes dos crates de núcleo com cargo-nextest (fallback: cargo test) + doc-tests
+	@if cargo nextest --version >/dev/null 2>&1; then \
+		cargo nextest run $(CORE_CRATES); \
+	else \
+		echo "cargo-nextest não instalado; usando cargo test"; \
+		cargo test $(CORE_CRATES) --lib --tests; \
+	fi
+	cargo test $(CORE_CRATES) --doc
 
 test-all: ## Rodar testes em todo o workspace Cargo
 	cargo test --workspace
 
-bench: ## Executar benchmarks de DSP
+bench: ## Executar benchmarks de DSP (relatório em target/criterion/)
 	cargo bench -p dsp
 
 fmt: ## Formatar código Rust (rustfmt) e Frontend (Biome)
@@ -68,7 +74,8 @@ fmt: ## Formatar código Rust (rustfmt) e Frontend (Biome)
 fmt-check: ## Verificar formatação do Rust sem alterar arquivos
 	cargo fmt --all -- --check
 
-clippy: ## Executar análise estática do Rust (Clippy sem warnings)
+clippy: ## Clippy sem warnings: núcleo com testes/benches (nativo) e libs no target Windows
+	cargo clippy $(CORE_CRATES) --all-targets -- -D warnings
 	cargo clippy $(CORE_CRATES) --target $(WIN_TARGET) -- -D warnings
 
 lint-web: ## Validar tipos TypeScript e lint/formatação Biome em web/

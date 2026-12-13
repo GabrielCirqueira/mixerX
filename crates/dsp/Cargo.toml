@@ -5,14 +5,29 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 
+[features]
+# Expõe geradores de sinal, medidas e a suíte básica de testes de processadores.
+# Sem efeito em produção: o módulo `testes` só é compilado com esta feature ou em `cfg(test)`.
+testes = ["dep:hound"]
+
 [dependencies]
 biquad.workspace = true
 dasp.workspace = true
 fundsp.workspace = true
+hound = { workspace = true, optional = true }
 thiserror.workspace = true
 
 [dev-dependencies]
+# Auto-dependência que liga a feature `testes` para tests/ e benches/.
+dsp = { path = ".", features = ["testes"] }
+approx.workspace = true
+assert_no_alloc.workspace = true
+criterion.workspace = true
 proptest.workspace = true
+
+[[bench]]
+name = "processamento"
+harness = false
 
 [lints]
 workspace = true
