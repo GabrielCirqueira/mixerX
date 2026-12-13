@@ -1,12 +1,29 @@
-# 🎙️ Mic Studio
+# 🎙️ MixerX
 
 Programa para Windows que trata o microfone em tempo real: supressão de ruído por IA, gate, EQ, compressor, limiter e ganho. O resultado sai num **microfone virtual** que você escolhe no Discord, no OBS ou em qualquer outro app.
 
 ```
-Microfone real → Mic Studio (cadeia de efeitos) → VB-Cable (mic virtual) → Discord / OBS / jogos
+Microfone real → MixerX (cadeia de efeitos) → VB-Cable (mic virtual) → Discord / OBS / jogos
 ```
 
-> "Mic Studio" é um nome provisório. Para trocar, renomeie a pasta, o `productName` no `tauri.conf.json` e os `name` dos `Cargo.toml`.
+## Instalar e usar
+
+1. Instale o **[VB-Audio Virtual Cable](https://vb-audio.com/Cable/)** (como administrador) e reinicie o PC.
+2. Baixe o instalador `MixerX_1.0.0_x64-setup.exe` na página de [Releases](../../releases) e instale (não precisa de administrador).
+3. Abra o MixerX: o primeiro uso guia você pelo VB-Cable, pelo microfone, por um preset de fábrica e por um teste A/B de 10 s.
+4. No Discord: **Configurações → Voz e vídeo → Dispositivo de entrada: CABLE Output**. Desligue a supressão de ruído e o ganho automático do Discord.
+5. Pronto. Fechar a janela deixa o MixerX na bandeja; ele pode iniciar com o Windows (Configurações).
+
+| No dia a dia | Como |
+| :--- | :--- |
+| Mutar | Botão "Mutar", ícone da bandeja ou atalho global (com aviso "MUTADO" na tela) |
+| Segurar para falar | Configure o atalho em Configurações → Atalhos globais |
+| Trocar de perfil | Seletor de preset no topo, menu da bandeja ou atalhos de próximo/anterior |
+| Ouvir a própria voz | Painel "Monitor nos fones" (use fones, não alto-falantes) |
+| Comparar antes/depois | "Testar meu mic": grava 10 s e toca original × tratado |
+| Microfone caiu | O MixerX reconecta sozinho quando ele volta (banner amarelo enquanto isso) |
+
+Presets e configuração ficam em `%APPDATA%\com.cirqueirax.mixerx\`. Novidades em [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -38,7 +55,7 @@ Microfone real → Mic Studio (cadeia de efeitos) → VB-Cable (mic virtual) →
 | Comunicação entre threads | **rtrb**, **triple_buffer**, **atomic_float** | Troca de dados entre a interface e o áudio sem lock |
 | Presets | **serde** + **serde_json** | Salvar e carregar configurações |
 | Erros e logs | **thiserror**, **anyhow**, **tracing** | Erros tipados e logs estruturados |
-| Mic virtual | **VB-Cable** (externo) | "Cano" entre o Mic Studio e os outros apps |
+| Mic virtual | **VB-Cable** (externo) | "Cano" entre o MixerX e os outros apps |
 
 Referência de organização: o framework [NIH-plug](https://github.com/robbert-vdh/nih-plug), que mostra como separar parâmetros, processadores e interface em apps de áudio em Rust.
 

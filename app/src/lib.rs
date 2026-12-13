@@ -41,9 +41,6 @@ use tracing_subscriber::{fmt, EnvFilter};
 /// Argumento passado pelo auto-start: abre direto na bandeja.
 pub const ARGUMENTO_MINIMIZADO: &str = "--minimizado";
 
-/// Pasta de dados dentro de `%APPDATA%`.
-pub const PASTA_DADOS: &str = "MixerX";
-
 /// Comandos, eventos e tipos expostos à interface (fonte dos bindings TypeScript).
 #[must_use]
 pub fn especificacao() -> Especificacao<Wry> {
@@ -151,11 +148,11 @@ fn iniciar_tauri() -> Result<()> {
 
 /// Abre o estado, sobe a telemetria e liga o áudio em segundo plano (a janela abre já).
 fn preparar(app: &mut App) -> Result<()> {
+    // `%APPDATA%\com.cirqueirax.mixerx`: a mesma pasta que o desinstalador oferece apagar.
     let raiz = app
         .path()
-        .data_dir()
-        .context("Pasta de dados do usuário indisponível")?
-        .join(PASTA_DADOS);
+        .app_data_dir()
+        .context("Pasta de dados do usuário indisponível")?;
     let estado = EstadoApp::abrir(raiz).map_err(|erro| anyhow::anyhow!(erro.mensagem))?;
     app.manage(estado);
     let identificador = app.handle().clone();

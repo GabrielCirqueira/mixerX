@@ -28,4 +28,4 @@
 | 17 | Monitor de retorno e gravação A/B | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 18 | Robustez: reconexão e troca de dispositivos | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 19 | Integração com o Windows: bandeja, atalhos e auto-start | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 20 | Release: CI, instalador e primeiro uso | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 20 | Release: CI, instalador e primeiro uso | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |

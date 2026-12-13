@@ -118,5 +118,9 @@
 - **Verificação**: Teste de `atalhos::validar` (repetido e inválido). Verificação completa no fechamento do roadmap.
 - **Arquivos**: `Cargo.toml` (`tray-icon`), `crates/motor/src/{motor.rs, controle.rs, comandos.rs}`, `crates/presets/src/configuracao.rs`, `app/{tauri.conf.json, capabilities/default.json, src/{bandeja.rs, atalhos.rs, overlay.rs, sistema.rs, lib.rs, ciclo_vida.rs, eventos.rs, telemetria.rs, comandos/{sistema.rs, configuracoes.rs}}}`, `web/src/{main.tsx, layouts/{Cabecalho, OverlayMudo, AvisoBandeja, LayoutPrincipal}.tsx, features/{motor/**, configuracoes/components/{PainelConfiguracoes, CampoAtalho}.tsx}}`, `docs/stack/APP_TAURI.md`
 
-### ⏳ Tópico 20 — Release: CI, instalador e primeiro uso
-- **Status**: Pendente
+### ✅ Tópico 20 — Release: CI, instalador e primeiro uso
+- **Status**: Concluído
+- **Implementação**: `.github/workflows/ci.yml` em `windows-latest` com cache: fmt, clippy do workspace, nextest + doc-tests, `cargo deny`, bindings atualizados, `tsc` + Biome, benchmarks na `main` (artefato de 90 dias), instalador NSIS como artefato e release automática em tags `v*` (`tauri-action`). Instalador NSIS por usuário em pt-BR com ícone, pasta no menu Iniciar e modelo de IA embutido no executável; dados em `%APPDATA%\\com.cirqueirax.mixerx` (o desinstalador oferece apagar). Versão única 1.0.0 (workspace, Tauri e web) e `CHANGELOG.md`. Primeiro uso `features/boas-vindas/` (VB-Cable com link oficial, microfone com nível ao vivo, preset de fábrica, teste A/B, passo a passo do Discord), mostrado uma vez. `docs/ops/{CI.md, BUILD_E_INSTALADOR.md, TESTE_MANUAL.md}` e README com instalação e uso.
+- **Verificação**: Verificação completa no fechamento do roadmap (`make check`). Instalador e teste manual: em Windows, pela CI e por `docs/ops/TESTE_MANUAL.md`.
+- **Arquivos**: `.github/workflows/ci.yml`, `Cargo.toml`, `app/{tauri.conf.json, src/lib.rs}`, `web/{package.json, src/{App.tsx, features/boas-vindas/components/BoasVindas.tsx}}`, `CHANGELOG.md`, `README.md`, `docs/ops/{CI.md, BUILD_E_INSTALADOR.md, TESTE_MANUAL.md}`
+

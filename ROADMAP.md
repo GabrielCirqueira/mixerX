@@ -57,7 +57,7 @@
 - [x] **17. Monitor de retorno e gravação A/B**
 - [x] **18. Robustez: reconexão e troca de dispositivos**
 - [x] **19. Integração com o Windows: bandeja, atalhos e auto-start**
-- [ ] **20. Release: CI, instalador e primeiro uso**
+- [x] **20. Release: CI, instalador e primeiro uso**
 
 ---
 
