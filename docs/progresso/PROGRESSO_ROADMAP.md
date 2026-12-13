@@ -9,5 +9,23 @@
 
 | ID | Tarefa | Status | Documentação |
 |---|---|---|---|
-| 1 | Setup inicial do workspace Rust + Tauri 2 + React 19 | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 2 | Estrutura de documentação, guia Rust, funcionalidades e progresso | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
+| 1 | Tipos de unidade e utilitários de sinal | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 2 | Infraestrutura de testes e benchmarks de DSP | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 3 | Listagem e seleção de dispositivos de áudio | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 4 | Passthrough do microfone para o VB-Cable | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 5 | Motor de áudio: cadeia, comandos e descarte | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 6 | Parâmetros suavizados e telemetria | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 7 | Ganho de entrada, ganho de saída e limiter | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 8 | Filtro passa-alta e notch anti-zumbido | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 9 | Supressão de ruído com DeepFilterNet | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 10 | Noise gate | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 11 | Compressor | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 12 | Equalizador paramétrico e de-esser | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 13 | Presets: modelo, persistência e migração | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 14 | Ponte Tauri: comandos, eventos, canais e bindings | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 15 | Interface: tela principal e controles da cadeia | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 16 | Interface: medidores, espectro e curva do EQ | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 17 | Monitor de retorno e gravação A/B | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 18 | Robustez: reconexão e troca de dispositivos | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 19 | Integração com o Windows: bandeja, atalhos e auto-start | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 20 | Release: CI, instalador e primeiro uso | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

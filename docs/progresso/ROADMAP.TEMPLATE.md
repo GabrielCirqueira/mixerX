@@ -4,23 +4,23 @@
 > O histórico concluído não fica aqui — ele vive em `docs/progresso/`.
 > Spec: [README.md](README.md) · depois de preencher: `just progresso`
 
-**Numeração:** tópicos 3–20.
+**Numeração:** tópicos 21–40.
 
 ## Índice
 
 | # | Tópico |
 |---|---|
-| 3 | Título curto da primeira tarefa |
-| 4 | Título curto da segunda tarefa |
+| 21 | Título curto da primeira tarefa |
+| 22 | Título curto da segunda tarefa |
 
 ## Checklist
 
-- [ ] **3. Título curto da primeira tarefa**
-- [ ] **4. Título curto da segunda tarefa**
+- [ ] **21. Título curto da primeira tarefa**
+- [ ] **22. Título curto da segunda tarefa**
 
 ## Detalhamento
 
-### Tópico 3 — Título curto da primeira tarefa
+### Tópico 21 — Título curto da primeira tarefa
 
 **O que existe hoje:** o problema ou a lacuna atual.
 
@@ -30,7 +30,7 @@
 
 ---
 
-### Tópico 4 — Título curto da segunda tarefa
+### Tópico 22 — Título curto da segunda tarefa
 
 **O que existe hoje:** …
 

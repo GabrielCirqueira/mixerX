@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Sincroniza ROADMAP.md (raiz) com docs/progresso/.
 
-Lê a tabela e o checklist do lote atual, cria a página paginada se ainda
-não existir e reconstrói o índice PROGRESSO_ROADMAP.md (sem apagar tópicos
-de lotes anteriores).
+- Agrupa os tópicos do lote atual por página de 20 IDs (1–20 -> _1.md, 21–40 -> _2.md, ...).
+- Cria automaticamente qualquer PROGRESSO_ROADMAP_N.md que ainda não exista.
+- Se a página já existir, preserva todo o detalhamento já escrito, adiciona tópicos
+  novos que faltarem na página e sincroniza o ícone/status (⏳ <-> ✅) dos cabeçalhos.
+- Reconstrói o índice PROGRESSO_ROADMAP.md sem apagar tópicos de lotes anteriores.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 import math
 import os
 import re
@@ -32,6 +35,10 @@ SKIP_TITLES = {"Tópico", "---", ""}
 
 def file_index(topic_id: int) -> int:
     return math.ceil(topic_id / 20)
+
+
+def is_done(topic: Topic) -> bool:
+    return "✅" in topic["status"]
 
 
 def parse_roadmap(content: str) -> tuple[str, list[Topic]]:
@@ -96,40 +103,88 @@ def parse_index(path: str) -> dict[int, Topic]:
     return topics
 
 
-def write_paginated_file(lote_title: str, lote: list[Topic]) -> str | None:
-    start = lote[0]["id"]
-    end = lote[-1]["id"]
-    index = file_index(start)
-    filename = f"PROGRESSO_ROADMAP_{index}.md"
-    path = os.path.join(PROGRESSO_DIR, filename)
+def render_topic_stub(topic: Topic) -> str:
+    icon = "✅" if is_done(topic) else "⏳"
+    status_word = "Concluído" if is_done(topic) else "Pendente"
+    return f"\n### {icon} Tópico {topic['id']} — {topic['title']}\n- **Status**: {status_word}\n"
 
-    if os.path.isfile(path):
-        return None
 
-    lines = [
-        f"# Progresso do Roadmap — Lote {index} ({lote_title})\n",
-        "\n",
-        f"> Detalhamento dos tópicos {start} ao {end}.\n",
-        "\n",
-        "---\n",
-    ]
+def sync_paginated_files(lote_title: str, lote: list[Topic]) -> tuple[list[str], list[str]]:
+    by_page: dict[int, list[Topic]] = defaultdict(list)
     for topic in lote:
-        lines.append(f"\n### ⏳ Tópico {topic['id']} — {topic['title']}\n")
-        lines.append("- **Status**: Pendente\n")
+        by_page[file_index(topic["id"])].append(topic)
 
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.writelines(lines)
+    created_files: list[str] = []
+    updated_files: list[str] = []
+    os.makedirs(PROGRESSO_DIR, exist_ok=True)
 
-    return filename
+    for page_num in sorted(by_page):
+        page_topics = by_page[page_num]
+        start = page_topics[0]["id"]
+        end = page_topics[-1]["id"]
+        filename = f"PROGRESSO_ROADMAP_{page_num}.md"
+        path = os.path.join(PROGRESSO_DIR, filename)
+
+        if not os.path.isfile(path):
+            lines = [
+                f"# Progresso do Roadmap — Lote {page_num} ({lote_title})\n",
+                "\n",
+                f"> Detalhamento dos tópicos {start} ao {end}.\n",
+                "\n",
+                "---\n",
+            ]
+            for topic in page_topics:
+                lines.append(render_topic_stub(topic))
+
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.writelines(lines)
+            created_files.append(filename)
+            continue
+
+        with open(path, encoding="utf-8") as handle:
+            existing = handle.read()
+
+        updated = existing
+        existing_ids = {
+            int(m.group(1))
+            for m in re.finditer(r"^###\s+(?:✅|⏳|🔄)?\s*Tópico\s+(\d+)\b", updated, re.MULTILINE)
+        }
+
+        for topic in page_topics:
+            tid = topic["id"]
+            icon = "✅" if is_done(topic) else "⏳"
+            status_word = "Concluído" if is_done(topic) else "Pendente"
+
+            if tid in existing_ids:
+                pattern = re.compile(
+                    rf"^###\s+(?:✅|⏳)\s+Tópico\s+{tid}\s+—[^\n]*(\n-\s+\*\*Status\*\*:\s*)(?:Pendente|Concluído)",
+                    re.MULTILINE,
+                )
+                updated = pattern.sub(
+                    lambda m, ic=icon, tl=topic["title"], sw=status_word: (
+                        f"### {ic} Tópico {tid} — {tl}{m.group(1)}{sw}"
+                    ),
+                    updated,
+                )
+            else:
+                if not updated.endswith("\n"):
+                    updated += "\n"
+                updated += render_topic_stub(topic)
+
+        if updated != existing:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(updated)
+            updated_files.append(filename)
+
+    return created_files, updated_files
 
 
 def write_index(topics: list[Topic]) -> None:
-    max_id = topics[-1]["id"]
-    max_file = file_index(max_id)
+    pages_present = sorted({file_index(topic["id"]) for topic in topics})
 
     file_list = "".join(
         f"> - **Tópicos {((i - 1) * 20) + 1}+** → [PROGRESSO_ROADMAP_{i}.md](PROGRESSO_ROADMAP_{i}.md)\n"
-        for i in range(1, max_file + 1)
+        for i in pages_present
     )
 
     rows = "".join(
@@ -164,7 +219,7 @@ def main() -> None:
         content = handle.read()
 
     lote_title, lote = parse_roadmap(content)
-    created = write_paginated_file(lote_title, lote)
+    created_files, updated_files = sync_paginated_files(lote_title, lote)
 
     merged = parse_index(INDEX_PATH)
     for topic in lote:
@@ -173,10 +228,12 @@ def main() -> None:
     write_index([merged[i] for i in sorted(merged)])
 
     print(f"PROGRESSO_ROADMAP.md atualizado com {len(merged)} tópicos.")
-    if created:
-        print(f"Criado {created}.")
-    else:
-        print("Página paginada do lote já existia — conteúdo preservado.")
+    if created_files:
+        print(f"Criado(s): {', '.join(created_files)}.")
+    if updated_files:
+        print(f"Atualizado(s): {', '.join(updated_files)}.")
+    if not created_files and not updated_files:
+        print("Páginas paginadas já sincronizadas — conteúdo preservado.")
 
 
 if __name__ == "__main__":
