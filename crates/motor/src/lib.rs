@@ -19,6 +19,7 @@ pub use cadeia::{CadeiaMontada, CadeiaPreparada, RelatorioBloco, BLOCOS_BYPASS_F
 pub use comandos::ComandoMotor;
 pub use controle::{criar_motor, ControleMotor};
 pub use efeito::{Bypass, Efeito, Estado};
+pub use efeitos::compressor::EfeitoCompressor;
 pub use efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 pub use efeitos::ganho::EfeitoGanho;
 pub use efeitos::gate::EfeitoGate;
@@ -28,8 +29,9 @@ pub use erro::ErroMotor;
 pub use inferencia::{EstatisticasIa, RetratoIa, ServicoInferencia};
 pub use motor::Motor;
 pub use parametros::{
-    ParametroAtomico, ParametroDiscreto, ParametrosAtomicos, ParametrosGate, ParametrosLimiter,
-    ParametrosNotch, ParametrosPassaAlta, ParametrosRuido, ValorAtomico, ValorDiscreto,
+    ParametroAtomico, ParametroDiscreto, ParametrosAtomicos, ParametrosCompressor, ParametrosGate,
+    ParametrosLimiter, ParametrosNotch, ParametrosPassaAlta, ParametrosRuido, ValorAtomico,
+    ValorDiscreto,
 };
 pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,

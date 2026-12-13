@@ -48,7 +48,7 @@
 - [x] **8. Filtro passa-alta e notch anti-zumbido**
 - [x] **9. Supressão de ruído com DeepFilterNet**
 - [x] **10. Noise gate**
-- [ ] **11. Compressor**
+- [x] **11. Compressor**
 - [ ] **12. Equalizador paramétrico e de-esser**
 - [ ] **13. Presets: modelo, persistência e migração**
 - [ ] **14. Ponte Tauri: comandos, eventos, canais e bindings**

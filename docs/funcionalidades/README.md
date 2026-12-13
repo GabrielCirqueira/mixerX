@@ -25,5 +25,6 @@ Cada efeito da cadeia de áudio ou recurso visível ao usuário possui um arquiv
 | [GANHO_E_LIMITER.md](GANHO_E_LIMITER.md) | Ganho de entrada e de saída e limiter de segurança com lookahead |
 | [SUPRESSAO_RUIDO.md](SUPRESSAO_RUIDO.md) | Supressão neural de ruído em tempo real (DeepFilterNet3, thread dedicada) |
 | [NOISE_GATE.md](NOISE_GATE.md) | Silenciamento suave abaixo do limiar de voz |
+| [COMPRESSOR.md](COMPRESSOR.md) | Compressor de voz com joelho suave, detecção RMS/pico e compensação automática |
 | [EQ_PARAMETRICO.md](EQ_PARAMETRICO.md) | Equalizador paramétrico multibanda com gráfico de resposta |
 | [PRESETS.md](PRESETS.md) | Salvamento, carregamento, importação/exportação e migração de versão |

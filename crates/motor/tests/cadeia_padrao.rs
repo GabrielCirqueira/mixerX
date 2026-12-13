@@ -1,12 +1,13 @@
-//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → GanhoSaida → Limiter`.
+//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Compressor →
+//! GanhoSaida → Limiter`.
 //!
-//! O gate fica ignorado nos testes de ganho e filtros (DC e sinais de teste o fechariam) e
-//! tem testes próprios no fim do arquivo.
+//! Gate e compressor ficam ignorados nos testes de ganho e filtros (mudariam os níveis medidos)
+//! e têm testes próprios no fim do arquivo.
 
 use dsp::testes::{ruido_branco, seno};
 use dsp::{
-    pico, rms, Amostras, Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao, Milissegundos,
-    RedeEletrica, TaxaAmostragem,
+    pico, rms, Amostras, Compensacao, Decibeis, GanhoLinear, Harmonicos, Hertz, Inclinacao,
+    Milissegundos, ModoDeteccao, Razao, RedeEletrica, TaxaAmostragem,
 };
 use motor::{criar_motor, Bypass, ControleMotor, ErroMotor, Estado, Motor};
 
@@ -16,21 +17,34 @@ const LATENCIA_CADEIA: usize = 96 + 72;
 const INDICE_PASSA_ALTA: usize = 1;
 const INDICE_NOTCH: usize = 2;
 const INDICE_GATE: usize = 4;
-const INDICE_LIMITER: usize = 6;
+const INDICE_COMPRESSOR: usize = 5;
+const INDICE_LIMITER: usize = 7;
 
 #[allow(
     clippy::unwrap_used,
     reason = "auxiliar de teste: falhar aqui é falhar o teste"
 )]
 fn motor_padrao() -> (Motor, ControleMotor) {
-    let (motor, mut controle) = criar_motor(TaxaAmostragem::HZ_48000, Amostras::new(BLOCO));
+    let (mut motor, mut controle) = criar_motor(TaxaAmostragem::HZ_48000, Amostras::new(BLOCO));
     controle
         .substituir_cadeia(controle.cadeia_padrao())
         .unwrap();
-    controle
-        .definir_estado_efeito(INDICE_GATE, Estado::Ignorado)
-        .unwrap();
+    for indice in [INDICE_GATE, INDICE_COMPRESSOR] {
+        controle
+            .definir_estado_efeito(indice, Estado::Ignorado)
+            .unwrap();
+    }
+    aquecer(&mut motor);
     (motor, controle)
+}
+
+/// Dois blocos de silêncio: aplica os estados e conclui os *crossfades* antes de medir.
+fn aquecer(motor: &mut Motor) {
+    let mut silencio = [0.0_f32; BLOCO];
+    for _ in 0..2 {
+        motor.processar_bloco(&mut silencio);
+        silencio.fill(0.0);
+    }
 }
 
 fn processar(motor: &mut Motor, sinal: &mut [f32]) {
@@ -115,6 +129,7 @@ fn mudar_o_ganho_no_meio_nao_estala() {
     controle
         .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
         .unwrap();
+    aquecer(&mut motor);
     let mut sinal = vec![0.05_f32; 9_600];
     processar(&mut motor, &mut sinal[..4_800]);
     controle.definir_ganho_entrada(Decibeis::try_from(18.0).unwrap());
@@ -247,4 +262,26 @@ fn ligar_e_desligar_o_gate_nao_estala_nem_salta_no_tempo() {
     }
     let maior = derivada(&sinal[LATENCIA_CADEIA..]);
     assert!(maior <= limite, "{maior} > {limite}");
+}
+
+#[test]
+fn compressor_na_cadeia_segura_a_voz_alta_e_relata_a_reducao() {
+    let (mut motor, mut controle) = motor_padrao();
+    controle
+        .definir_estado_efeito(INDICE_COMPRESSOR, Estado::Ativo)
+        .unwrap();
+    controle.definir_curva_compressor(
+        Decibeis::try_from(-20.0).unwrap(),
+        Razao::try_from(4.0).unwrap(),
+        Decibeis::ZERO,
+    );
+    controle.definir_compensacao_compressor(Compensacao::Manual, Decibeis::ZERO);
+    controle.definir_deteccao_compressor(ModoDeteccao::Pico);
+    let amplitude = Decibeis::try_from(-8.0).unwrap().to_linear().valor();
+    let mut sinal = seno(1_000.0, amplitude, TaxaAmostragem::HZ_48000, 48_000);
+    processar(&mut motor, &mut sinal);
+    let nivel = db(pico(&sinal[24_000..]));
+    assert!((nivel + 17.0).abs() < 0.3, "{nivel}");
+    let reducao = controle.ler_telemetria().reducao.compressor_db;
+    assert!((reducao + 9.0).abs() < 0.3, "{reducao}");
 }

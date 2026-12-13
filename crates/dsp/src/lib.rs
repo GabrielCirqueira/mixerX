@@ -15,6 +15,8 @@ pub mod suavizacao;
 pub mod testes;
 pub mod unidades;
 
+pub use dinamica::compressor::{Compensacao, Compressor, ConfiguracaoCompressor};
+pub use dinamica::curva::Razao;
 pub use dinamica::detector::{DetectorNivel, Envelope, FiltroDetector, ModoDeteccao};
 pub use dinamica::ganho::Ganho;
 pub use dinamica::gate::{ConfiguracaoGate, Gate};

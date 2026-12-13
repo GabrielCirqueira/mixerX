@@ -95,3 +95,16 @@ A cada bloco: `definir_alvo(alvo)` (lido do atômico); dentro do bloco, `proximo
   - linha de atraso de *lookahead* alocada em `preparar`;
   - `reducao_db()` dá a maior atenuação do bloco, `aberto()` alimenta `voz_ativa`;
   - com atenuação ≤ −90 dB, o ganho fechado é 0 exato.
+
+## Compressor (`dinamica/{compressor.rs, curva.rs}`, Tópico 11)
+
+- **`curva.rs`:**
+  - curva estática com joelho quadrático (Giannoulis, Massberg e Reiss, *JAES* 2012, eq. 4), como funções puras `curva` e `reducao`;
+  - `Razao` validada de 1 a 20 (`ErroDsp::RazaoForaDaFaixa`).
+- **`compressor.rs`:** *feed-forward*, estrutura "log-domain, smooth decoupled":
+  1. o `DetectorNivel` mede o nível, em RMS de 10 ms ou em pico (subida instantânea, queda de 10 ms);
+  2. o nível vira dB, limitado a −120…+40;
+  3. a curva dá a redução;
+  4. um `Envelope` com ataque e release suaviza a redução em dB.
+- **Compensação:** manual ou automática (metade da redução em 0 dBFS), num `ParametroSuavizado` linear de 20 ms.
+- **Saída:** sempre finita.

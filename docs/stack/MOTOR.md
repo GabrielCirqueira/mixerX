@@ -165,3 +165,8 @@ SupressaoRuido → GanhoSaida → Limiter`. O `ControleMotor` é dono do `Servic
   - um efeito em bypass forçado (NaN) não processa;
   - o custo extra é de duas cópias de bloco por estágio.
 - A cadeia padrão ganhou o `Gate` entre a IA e o ganho de saída, e `voz_ativa` vem dele.
+
+**Tópico 11:** a cadeia padrão ganhou o `Compressor` entre o gate e o ganho de saída:
+`GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Compressor → GanhoSaida → Limiter`.
+`ParametrosCompressor` guarda a razão (`dsp::Razao`, que implementa `ValorAtomico`), a compensação
+e a detecção (`ValorDiscreto`). A telemetria informa `reducao.compressor_db`.

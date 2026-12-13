@@ -10,6 +10,7 @@ use std::fmt::{Debug, Formatter, Result as ResultadoFmt};
 use dsp::Processador;
 use dsp::{Amostras, TaxaAmostragem};
 
+use crate::efeitos::compressor::EfeitoCompressor;
 use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
 use crate::efeitos::gate::EfeitoGate;
@@ -47,6 +48,8 @@ pub enum Efeito {
     SupressaoRuido(EfeitoSupressaoRuido),
     /// Noise gate: silencia entre as falas.
     Gate(EfeitoGate),
+    /// Compressor: deixa o volume da voz uniforme.
+    Compressor(EfeitoCompressor),
     /// Ganho antes do limiter.
     GanhoSaida(EfeitoGanho),
     /// Limiter de segurança, sempre o último.
@@ -72,6 +75,9 @@ impl Debug for Efeito {
             }
             Self::Notch(ref efeito) => formatador.debug_tuple("Notch").field(efeito).finish(),
             Self::Gate(ref efeito) => formatador.debug_tuple("Gate").field(efeito).finish(),
+            Self::Compressor(ref efeito) => {
+                formatador.debug_tuple("Compressor").field(efeito).finish()
+            }
             Self::SupressaoRuido(ref efeito) => formatador
                 .debug_tuple("SupressaoRuido")
                 .field(efeito)
@@ -94,6 +100,7 @@ impl Efeito {
             Self::Notch(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
             Self::SupressaoRuido(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
             Self::Gate(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
+            Self::Compressor(ref mut efeito) => efeito.preparar(taxa, bloco_maximo),
             #[cfg(feature = "testes")]
             Self::Teste(ref mut processador) => processador.preparar(taxa, bloco_maximo),
         }
@@ -110,6 +117,7 @@ impl Efeito {
             Self::Notch(ref mut efeito) => efeito.processar(bloco),
             Self::SupressaoRuido(ref mut efeito) => efeito.processar(bloco),
             Self::Gate(ref mut efeito) => efeito.processar(bloco),
+            Self::Compressor(ref mut efeito) => efeito.processar(bloco),
             #[cfg(feature = "testes")]
             Self::Teste(ref mut processador) => processador.processar(bloco),
         }
@@ -126,6 +134,7 @@ impl Efeito {
             Self::Notch(ref mut efeito) => efeito.resetar(),
             Self::SupressaoRuido(ref mut efeito) => efeito.resetar(),
             Self::Gate(ref mut efeito) => efeito.resetar(),
+            Self::Compressor(ref mut efeito) => efeito.resetar(),
             #[cfg(feature = "testes")]
             Self::Teste(ref mut processador) => processador.resetar(),
         }
@@ -141,6 +150,7 @@ impl Efeito {
             Self::Limiter(ref efeito) => efeito.latencia(),
             Self::SupressaoRuido(ref efeito) => efeito.latencia(),
             Self::Gate(ref efeito) => efeito.latencia(),
+            Self::Compressor(ref efeito) => efeito.latencia(),
             #[cfg(feature = "testes")]
             Self::Teste(ref processador) => processador.latencia(),
         }
@@ -151,6 +161,7 @@ impl Efeito {
         match *self {
             Self::Limiter(ref efeito) => reducao.limiter_db = efeito.reducao_db(),
             Self::Gate(ref efeito) => reducao.gate_db = efeito.reducao_db(),
+            Self::Compressor(ref efeito) => reducao.compressor_db = efeito.reducao_db(),
             Self::GanhoEntrada(_)
             | Self::GanhoSaida(_)
             | Self::PassaAlta(_)
@@ -166,7 +177,8 @@ impl Efeito {
     pub fn voz_ativa(&self) -> Option<bool> {
         match *self {
             Self::Gate(ref efeito) => Some(efeito.aberto()),
-            Self::GanhoEntrada(_)
+            Self::Compressor(_)
+            | Self::GanhoEntrada(_)
             | Self::GanhoSaida(_)
             | Self::Limiter(_)
             | Self::PassaAlta(_)
@@ -187,7 +199,8 @@ impl Efeito {
             | Self::PassaAlta(_)
             | Self::Notch(_)
             | Self::SupressaoRuido(_)
-            | Self::Gate(_) => false,
+            | Self::Gate(_)
+            | Self::Compressor(_) => false,
             #[cfg(feature = "testes")]
             Self::Teste(_) => false,
         }

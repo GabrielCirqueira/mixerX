@@ -53,6 +53,13 @@ pub enum ErroDsp {
         valor: u32,
     },
 
+    /// A razão de compressão está fora de `1..=20`.
+    #[error("A razão de compressão {valor}:1 está fora da faixa permitida (1:1 a 20:1).")]
+    RazaoForaDaFaixa {
+        /// Valor rejeitado.
+        valor: f32,
+    },
+
     /// A força da supressão de ruído está fora de `0..=100` dB.
     #[error("A força de supressão de {valor} dB está fora da faixa permitida (0 a 100 dB).")]
     ForcaForaDaFaixa {

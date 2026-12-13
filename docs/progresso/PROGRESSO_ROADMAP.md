@@ -19,7 +19,7 @@
 | 8 | Filtro passa-alta e notch anti-zumbido | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 9 | Supressão de ruído com DeepFilterNet | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 10 | Noise gate | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
-| 11 | Compressor | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
+| 11 | Compressor | ✅ Concluído | [ver](PROGRESSO_ROADMAP_1.md) |
 | 12 | Equalizador paramétrico e de-esser | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 13 | Presets: modelo, persistência e migração | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |
 | 14 | Ponte Tauri: comandos, eventos, canais e bindings | ⏳ Pendente | [ver](PROGRESSO_ROADMAP_1.md) |

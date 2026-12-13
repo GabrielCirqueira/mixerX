@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use dsp::{
-    Amostras, Decibeis, ForcaSupressao, Harmonicos, Hertz, Inclinacao, Milissegundos, PosFiltro,
-    RedeEletrica, TaxaAmostragem,
+    Amostras, Compensacao, Decibeis, ForcaSupressao, Harmonicos, Hertz, Inclinacao, Milissegundos,
+    ModoDeteccao, PosFiltro, Razao, RedeEletrica, TaxaAmostragem,
 };
 use rtrb::{Consumer, Producer, RingBuffer};
 use triple_buffer::Output;
@@ -12,6 +12,7 @@ use triple_buffer::Output;
 use crate::cadeia::{CadeiaMontada, CadeiaPreparada};
 use crate::comandos::{ComandoMotor, CAPACIDADE_FILA_COMANDOS};
 use crate::efeito::{Bypass, Efeito, Estado};
+use crate::efeitos::compressor::EfeitoCompressor;
 use crate::efeitos::filtros::{EfeitoNotch, EfeitoPassaAlta};
 use crate::efeitos::ganho::EfeitoGanho;
 use crate::efeitos::gate::EfeitoGate;
@@ -106,7 +107,8 @@ impl ControleMotor {
     }
 
     /// Cadeia padrão ligada aos parâmetros deste controle:
-    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → GanhoSaida → Limiter`
+    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Compressor → GanhoSaida →
+    /// Limiter`
     /// (o limiter sempre por último). O notch começa ignorado: só faz sentido com zumbido.
     /// Sem [`Self::iniciar_supressao_ruido`], a supressão deixa o áudio passar; com ela, cada
     /// chamada conecta a IA à cadeia nova.
@@ -137,6 +139,12 @@ impl ControleMotor {
             )
             .com(
                 Efeito::Gate(EfeitoGate::new(Arc::clone(self.parametros.gate()))),
+                Estado::Ativo,
+            )
+            .com(
+                Efeito::Compressor(EfeitoCompressor::new(Arc::clone(
+                    self.parametros.compressor(),
+                ))),
                 Estado::Ativo,
             )
             .com(
@@ -227,6 +235,33 @@ impl ControleMotor {
     /// Lookahead do gate (0–3 ms). Muda a latência: vale na próxima cadeia montada.
     pub fn definir_lookahead_gate(&self, lookahead: Milissegundos) {
         self.parametros.gate().lookahead().definir(lookahead);
+    }
+
+    /// Curva do compressor: limiar (−60 a 0 dBFS), razão (1–20) e joelho (0–12 dB).
+    pub fn definir_curva_compressor(&self, limiar: Decibeis, razao: Razao, joelho: Decibeis) {
+        let compressor = self.parametros.compressor();
+        compressor.limiar().definir(limiar);
+        compressor.razao().definir(razao);
+        compressor.joelho().definir(joelho);
+    }
+
+    /// Tempos do compressor: ataque (0,1–100 ms) e release (10–1000 ms).
+    pub fn definir_tempos_compressor(&self, ataque: Milissegundos, release: Milissegundos) {
+        let compressor = self.parametros.compressor();
+        compressor.ataque().definir(ataque);
+        compressor.release().definir(release);
+    }
+
+    /// Compensação do compressor: manual (com o ganho, 0 a +24 dB) ou automática.
+    pub fn definir_compensacao_compressor(&self, compensacao: Compensacao, ganho: Decibeis) {
+        let compressor = self.parametros.compressor();
+        compressor.compensacao().definir(compensacao);
+        compressor.ganho_compensacao().definir(ganho);
+    }
+
+    /// Detecção do compressor por pico ou RMS.
+    pub fn definir_deteccao_compressor(&self, deteccao: ModoDeteccao) {
+        self.parametros.compressor().deteccao().definir(deteccao);
     }
 
     /// Teto do limiter (−12 a 0 dBFS).

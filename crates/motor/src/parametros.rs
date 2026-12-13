@@ -17,8 +17,8 @@ use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
 use dsp::filtros::passa_alta::FREQUENCIA_PADRAO_HZ;
 use dsp::{
-    ConfiguracaoGate, Decibeis, ForcaSupressao, GanhoLinear, Harmonicos, Hertz, Inclinacao,
-    Milissegundos, PosFiltro, RedeEletrica,
+    Compensacao, ConfiguracaoCompressor, ConfiguracaoGate, Decibeis, ForcaSupressao, GanhoLinear,
+    Harmonicos, Hertz, Inclinacao, Milissegundos, ModoDeteccao, PosFiltro, Razao, RedeEletrica,
 };
 
 /// Unidade que pode morar num `AtomicF32`.
@@ -65,6 +65,15 @@ impl ValorAtomico for Milissegundos {
     }
 }
 
+impl ValorAtomico for Razao {
+    fn para_f32(self) -> f32 {
+        self.valor()
+    }
+    fn de_f32(valor: f32) -> Option<Self> {
+        Self::try_from(valor).ok()
+    }
+}
+
 /// Escolha discreta (enum) que pode morar num `AtomicU8`.
 pub trait ValorDiscreto: Copy + Debug {
     /// Código gravado no atômico.
@@ -79,6 +88,38 @@ impl ValorAtomico for ForcaSupressao {
     }
     fn de_f32(valor: f32) -> Option<Self> {
         Self::try_from(valor).ok()
+    }
+}
+
+impl ValorDiscreto for Compensacao {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Manual => 0,
+            Self::Automatica => 1,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            0 => Some(Self::Manual),
+            1 => Some(Self::Automatica),
+            _ => None,
+        }
+    }
+}
+
+impl ValorDiscreto for ModoDeteccao {
+    fn para_u8(self) -> u8 {
+        match self {
+            Self::Pico => 0,
+            Self::Rms => 1,
+        }
+    }
+    fn de_u8(codigo: u8) -> Option<Self> {
+        match codigo {
+            0 => Some(Self::Pico),
+            1 => Some(Self::Rms),
+            _ => None,
+        }
     }
 }
 
@@ -327,6 +368,100 @@ impl ParametrosGate {
     }
 }
 
+/// Curva, tempos e compensação do compressor.
+#[derive(Debug)]
+pub struct ParametrosCompressor {
+    limiar: ParametroAtomico<Decibeis>,
+    razao: ParametroAtomico<Razao>,
+    joelho: ParametroAtomico<Decibeis>,
+    ataque: ParametroAtomico<Milissegundos>,
+    release: ParametroAtomico<Milissegundos>,
+    ganho_compensacao: ParametroAtomico<Decibeis>,
+    compensacao: ParametroDiscreto<Compensacao>,
+    deteccao: ParametroDiscreto<ModoDeteccao>,
+}
+
+impl Default for ParametrosCompressor {
+    fn default() -> Self {
+        let padrao = ConfiguracaoCompressor::default();
+        Self {
+            limiar: ParametroAtomico::new(padrao.limiar),
+            razao: ParametroAtomico::new(padrao.razao),
+            joelho: ParametroAtomico::new(padrao.joelho),
+            ataque: ParametroAtomico::new(padrao.ataque),
+            release: ParametroAtomico::new(padrao.release),
+            ganho_compensacao: ParametroAtomico::new(padrao.ganho_compensacao),
+            compensacao: ParametroDiscreto::new(padrao.compensacao),
+            deteccao: ParametroDiscreto::new(padrao.deteccao),
+        }
+    }
+}
+
+impl ParametrosCompressor {
+    /// Nível a partir do qual comprime.
+    #[must_use]
+    pub fn limiar(&self) -> &ParametroAtomico<Decibeis> {
+        &self.limiar
+    }
+
+    /// Razão `R:1`.
+    #[must_use]
+    pub fn razao(&self) -> &ParametroAtomico<Razao> {
+        &self.razao
+    }
+
+    /// Largura do joelho.
+    #[must_use]
+    pub fn joelho(&self) -> &ParametroAtomico<Decibeis> {
+        &self.joelho
+    }
+
+    /// Tempo de ataque.
+    #[must_use]
+    pub fn ataque(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.ataque
+    }
+
+    /// Tempo de release.
+    #[must_use]
+    pub fn release(&self) -> &ParametroAtomico<Milissegundos> {
+        &self.release
+    }
+
+    /// Ganho de compensação manual.
+    #[must_use]
+    pub fn ganho_compensacao(&self) -> &ParametroAtomico<Decibeis> {
+        &self.ganho_compensacao
+    }
+
+    /// Compensação manual ou automática.
+    #[must_use]
+    pub fn compensacao(&self) -> &ParametroDiscreto<Compensacao> {
+        &self.compensacao
+    }
+
+    /// Detecção por pico ou RMS.
+    #[must_use]
+    pub fn deteccao(&self) -> &ParametroDiscreto<ModoDeteccao> {
+        &self.deteccao
+    }
+
+    /// Retrato de todos os valores (lido pelo áudio uma vez por bloco).
+    #[must_use]
+    pub fn configuracao(&self) -> ConfiguracaoCompressor {
+        ConfiguracaoCompressor {
+            limiar: self.limiar.ler(),
+            razao: self.razao.ler(),
+            joelho: self.joelho.ler(),
+            ataque: self.ataque.ler(),
+            release: self.release.ler(),
+            ganho_compensacao: self.ganho_compensacao.ler(),
+            compensacao: self.compensacao.ler(),
+            deteccao: self.deteccao.ler(),
+        }
+    }
+}
+
 /// Frequência de corte e inclinação do passa-alta.
 #[derive(Debug)]
 pub struct ParametrosPassaAlta {
@@ -428,6 +563,7 @@ pub struct ParametrosAtomicos {
     notch: Arc<ParametrosNotch>,
     ruido: Arc<ParametrosRuido>,
     gate: Arc<ParametrosGate>,
+    compressor: Arc<ParametrosCompressor>,
     limiter: Arc<ParametrosLimiter>,
 }
 
@@ -440,6 +576,7 @@ impl Default for ParametrosAtomicos {
             notch: Arc::new(ParametrosNotch::default()),
             ruido: Arc::new(ParametrosRuido::default()),
             gate: Arc::new(ParametrosGate::default()),
+            compressor: Arc::new(ParametrosCompressor::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
         }
     }
@@ -480,6 +617,12 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn gate(&self) -> &Arc<ParametrosGate> {
         &self.gate
+    }
+
+    /// Curva, tempos e compensação do compressor.
+    #[must_use]
+    pub fn compressor(&self) -> &Arc<ParametrosCompressor> {
+        &self.compressor
     }
 
     /// Teto e release do limiter.
