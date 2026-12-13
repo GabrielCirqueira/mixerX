@@ -1,0 +1,36 @@
+[package]
+name = "mixerx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+default-run = "mixerx"
+
+[lib]
+name = "mixerx_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "mixerx"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+motor.workspace = true
+dispositivos.workspace = true
+presets.workspace = true
+
+tauri.workspace = true
+tauri-plugin-global-shortcut.workspace = true
+tauri-plugin-autostart.workspace = true
+tauri-plugin-store.workspace = true
+
+serde.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

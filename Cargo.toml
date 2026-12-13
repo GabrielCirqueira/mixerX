@@ -1,0 +1,63 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/dsp",
+    "crates/motor",
+    "crates/dispositivos",
+    "crates/presets",
+    "app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Gabriel Cirqueira"]
+
+[workspace.dependencies]
+# Crates internos
+dsp = { path = "crates/dsp" }
+motor = { path = "crates/motor" }
+dispositivos = { path = "crates/dispositivos" }
+presets = { path = "crates/presets" }
+
+# Áudio e DSP
+cpal = "0.18"
+biquad = "0.6"
+dasp = "0.11"
+fundsp = "0.23"
+
+# Comunicação em tempo real (lock-free)
+rtrb = "0.3"
+triple_buffer = "9"
+atomic_float = "1"
+
+# Serialização, erros e logs
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Tauri 2
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-store = "2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+
+# Áudio em debug sem otimização pode gerar estalos; mantém otimização básica em dev
+[profile.dev]
+opt-level = 1
