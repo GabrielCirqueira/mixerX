@@ -1,4 +1,4 @@
-//! Passthrough do microfone para o VB-Cable, sem efeitos.
+//! Passthrough do microfone para o VB-Cable passando pelo `Motor` (cadeia vazia por enquanto).
 //!
 //! Uso (Windows): `cargo run -p motor --example passthrough [segundos]` (padrão: 60 s).
 //! Aponte o Discord para "CABLE Output" e fale. Ao final, imprime latência estimada,
@@ -19,9 +19,12 @@ use dispositivos::{
     abrir_entrada, abrir_saida, detectar_cabo_virtual, escolher_configuracao, listar_entradas,
     FalhaFluxo, Preferencia,
 };
-use dsp::TaxaAmostragem;
-use motor::{criar_ponte, ConfigPonte, RetratoPonte};
-use rtrb::RingBuffer;
+use dsp::{Amostras, TaxaAmostragem};
+use motor::{
+    criar_motor, criar_ponte, ConfigPonte, ControleMotor, EstatisticasPonte, RetratoPonte,
+    TelemetriaAudio, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
+};
+use rtrb::{Consumer, RingBuffer};
 
 const DURACAO_PADRAO_S: u64 = 60;
 const INTERVALO_RELATORIO_S: u64 = 5;
@@ -56,15 +59,16 @@ fn executar() -> Result<(), Box<dyn Error>> {
         TaxaAmostragem::try_from(config_cabo.taxa_hz)?,
     );
     let (mut entrada, mut saida, estatisticas) = criar_ponte(ponte);
-    let (mut falhas_mic, mut leitor_falhas_mic) =
-        RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
-    let (mut falhas_cabo, mut leitor_falhas_cabo) =
+    let (mut motor, mut controle) =
+        criar_motor(TAXA_INTERNA, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
+    let (mut falhas_mic, leitor_falhas_mic) = RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
+    let (mut falhas_cabo, leitor_falhas_cabo) =
         RingBuffer::<FalhaFluxo>::new(CAPACIDADE_FILA_FALHAS);
 
     let _fluxo_mic = abrir_entrada(
         &mic.id,
         config_mic,
-        move |amostras| entrada.receber(amostras, |_| {}),
+        move |amostras| entrada.receber(amostras, |bloco| motor.processar_bloco(bloco)),
         move |falha| {
             let _ = falhas_mic.push(falha);
         },
@@ -79,28 +83,45 @@ fn executar() -> Result<(), Box<dyn Error>> {
     )?;
 
     println!("Rodando por {duracao} s. Fale no microfone com o Discord em \"CABLE Output\".");
+    let mut falhas = [
+        ("Microfone", leitor_falhas_mic),
+        ("Saída", leitor_falhas_cabo),
+    ];
+    monitorar(duracao, &mut controle, &estatisticas, &mut falhas);
+    Ok(())
+}
+
+/// Libera o descarte, mostra falhas do driver e imprime o estado a cada 5 s.
+fn monitorar(
+    duracao: u64,
+    controle: &mut ControleMotor,
+    estatisticas: &EstatisticasPonte,
+    falhas: &mut [(&str, Consumer<FalhaFluxo>)],
+) {
     let inicio = Instant::now();
     let mut proximo_relatorio = INTERVALO_RELATORIO_S;
     while inicio.elapsed() < Duration::from_secs(duracao) {
         thread::sleep(Duration::from_millis(250));
-        while let Ok(falha) = leitor_falhas_mic.pop() {
-            eprintln!("Microfone: {falha:?}");
-        }
-        while let Ok(falha) = leitor_falhas_cabo.pop() {
-            eprintln!("Saída: {falha:?}");
+        controle.liberar_descarte();
+        for (origem, leitor) in falhas.iter_mut() {
+            while let Ok(falha) = leitor.pop() {
+                eprintln!("{origem}: {falha:?}");
+            }
         }
         if inicio.elapsed().as_secs() >= proximo_relatorio {
-            imprimir(inicio.elapsed().as_secs(), &estatisticas.retrato());
+            imprimir(
+                inicio.elapsed().as_secs(),
+                &estatisticas.retrato(),
+                &controle.ler_telemetria(),
+            );
             proximo_relatorio += INTERVALO_RELATORIO_S;
         }
     }
-
     println!("\n== Resultado ==");
-    imprimir(duracao, &estatisticas.retrato());
-    Ok(())
+    imprimir(duracao, &estatisticas.retrato(), &controle.ler_telemetria());
 }
 
-fn imprimir(segundos: u64, retrato: &RetratoPonte) {
+fn imprimir(segundos: u64, retrato: &RetratoPonte, telemetria: &TelemetriaAudio) {
     println!(
         "[{segundos:>4} s] latência ≈ {:.1} ms | ring {:.0} amostras | correção {:+.0} ppm | underruns {} | overruns {}",
         retrato.latencia_estimada.valor(),
@@ -108,5 +129,12 @@ fn imprimir(segundos: u64, retrato: &RetratoPonte) {
         retrato.correcao_ppm,
         retrato.underruns,
         retrato.overruns,
+    );
+    println!(
+        "         pico entrada {:.1} dBFS | pico saída {:.1} dBFS | blocos {} | efeitos isolados {}",
+        telemetria.pico_entrada_db,
+        telemetria.pico_saida_db,
+        telemetria.blocos_processados,
+        telemetria.efeitos_isolados,
     );
 }

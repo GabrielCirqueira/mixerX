@@ -5,16 +5,20 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 
+[features]
+# Expõe `Efeito::Teste(Box<dyn Processador>)` para os testes do motor. Sem efeito em produção.
+testes = []
+
 [dependencies]
 dsp.workspace = true
-presets.workspace = true
 rtrb.workspace = true
 triple_buffer.workspace = true
 atomic_float.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
 
 [dev-dependencies]
+# Auto-dependência que liga a feature `testes` para tests/.
+motor = { path = ".", features = ["testes"] }
 dsp = { workspace = true, features = ["testes"] }
 dispositivos.workspace = true
 assert_no_alloc.workspace = true

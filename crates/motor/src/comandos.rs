@@ -1,19 +1,25 @@
-//! Canal lock-free de comandos enviados da thread de controle para a thread de áudio.
+//! Comandos discretos enviados da thread de controle para a thread de áudio pela fila `rtrb`.
 
-use rtrb::{Consumer, Producer, RingBuffer};
+use crate::cadeia::CadeiaPreparada;
+use crate::efeito::{Bypass, Estado};
 
-use crate::cadeia::Cadeia;
+/// Capacidade padrão da fila de comandos.
+pub const CAPACIDADE_FILA_COMANDOS: usize = 64;
 
-/// Eventos discretos enviados da interface para a thread de áudio via fila `rtrb`.
+/// Um comando aplicado no início do próximo bloco de áudio.
 #[derive(Debug)]
 pub enum ComandoMotor {
-    /// Substitui a cadeia ativa por uma nova cadeia já pré-alocada.
-    SubstituirCadeia(Cadeia),
-    /// Limpa o estado interno dos processadores ativos.
-    ResetarEstado,
-}
-
-/// Cria o par produtor/consumidor lock-free para envio de comandos à thread de áudio.
-pub fn criar_canal_comandos(capacidade: usize) -> (Producer<ComandoMotor>, Consumer<ComandoMotor>) {
-    RingBuffer::new(capacidade)
+    /// Troca a cadeia ativa; a antiga volta pela fila de descarte.
+    SubstituirCadeia(CadeiaPreparada),
+    /// Liga ou desliga o bypass geral.
+    DefinirBypassGeral(Bypass),
+    /// Ativa ou ignora um efeito da cadeia ativa.
+    DefinirEstadoEfeito {
+        /// Posição do efeito na cadeia.
+        indice: usize,
+        /// Novo estado.
+        estado: Estado,
+    },
+    /// Zera o estado interno de todos os efeitos.
+    Resetar,
 }

@@ -1,0 +1,20 @@
+//! Erros da API de controle do motor.
+
+use thiserror::Error;
+
+/// Falhas ao enviar comandos ao motor de áudio.
+#[derive(Debug, Error)]
+pub enum ErroMotor {
+    /// A thread de áudio não está consumindo comandos (parada ou sobrecarregada).
+    #[error("O motor de áudio não está respondendo: a fila de comandos está cheia.")]
+    FilaDeComandosCheia,
+
+    /// O índice não corresponde a nenhum efeito da cadeia ativa.
+    #[error("O efeito de posição {indice} não existe na cadeia atual ({quantidade} efeitos).")]
+    EfeitoInexistente {
+        /// Posição pedida.
+        indice: usize,
+        /// Quantidade de efeitos na cadeia ativa.
+        quantidade: usize,
+    },
+}

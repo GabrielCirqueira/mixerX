@@ -78,3 +78,31 @@ thread de controle; nada é logado dentro do callback. A decisão sobre a deriva
 [002-deriva-de-relogio.md](../decisoes/002-deriva-de-relogio.md).
 
 Diagnóstico no Windows: `cargo run -p motor --example passthrough [segundos]`.
+
+---
+
+## 6. Motor, cadeia e descarte (Tópico 5)
+
+| Peça | Arquivo | Thread | Papel |
+| :--- | :--- | :--- | :--- |
+| `enum Efeito` | `efeito.rs` | ambas | *Enum dispatch*; `match` exaustivo em `preparar`, `processar`, `resetar`, `latencia`, `e_obrigatorio`. A variante `Teste(Box<dyn Processador>)` só existe com a feature `testes` |
+| `CadeiaMontada` → `preparar()` → `CadeiaPreparada` | `cadeia.rs` | controle → áudio | *Typestate*: só a preparada tem `processar`. `preparar` aloca a reserva do bloco |
+| `Motor::processar_bloco` | `motor.rs` | áudio | Aplica comandos → saneia a entrada → processa a cadeia → publica a telemetria |
+| `ComandoMotor` | `comandos.rs` | controle → áudio | `SubstituirCadeia`, `DefinirBypassGeral(Bypass)`, `DefinirEstadoEfeito { indice, estado }`, `Resetar` |
+| `ControleMotor` | `controle.rs` | controle | Única API usada pelo `app`: monta/prepara, envia comandos, `liberar_descarte()`, `ler_telemetria()` |
+
+**Ciclo de vida da memória:** a cadeia nova é montada e preparada na thread de controle e viaja
+pela fila de comandos (64 vagas). O áudio troca com `mem::replace` e devolve a antiga pela fila de
+descarte (4 vagas). Se o descarte estiver cheio, a troca **espera** o próximo bloco (o comando fica
+na fila, conferido com `peek`): a cadeia antiga nunca é solta no áudio. `liberar_descarte()` (e
+cada `substituir_cadeia`) solta as antigas na thread de controle.
+
+**Proteção por efeito:** antes de cada efeito o bloco é copiado para a reserva pré-alocada. Se a
+saída do efeito tiver `NaN`/infinito, o bloco volta ao que era antes dele, o efeito é resetado e
+fica em bypass forçado por 50 blocos (0,5 s); o resto da cadeia continua e
+`TelemetriaAudio::efeitos_isolados` incrementa. Entrada com `NaN` é saneada antes da cadeia
+(`entradas_saneadas`).
+
+**Bypass geral:** só os efeitos com `e_obrigatorio() == true` processam (o limiter do tópico 7).
+
+**Ligação com a ponte:** `LadoEntrada::receber(amostras, |bloco| motor.processar_bloco(bloco))`.

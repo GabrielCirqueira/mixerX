@@ -1,16 +1,24 @@
-//! Engine de áudio: orquestração da cadeia, parâmetros atômicos, comandos e telemetria.
+//! Engine de áudio: cadeia de efeitos, comandos, descarte, ponte entre dispositivos e telemetria.
 
 pub mod acumulador;
 pub mod cadeia;
 pub mod comandos;
+pub mod controle;
+pub mod efeito;
+mod erro;
+pub mod motor;
 pub mod parametros;
 pub mod ponte;
 pub mod reamostragem;
 pub mod telemetria;
 
 pub use acumulador::Acumulador;
-pub use cadeia::Cadeia;
+pub use cadeia::{CadeiaMontada, CadeiaPreparada, BLOCOS_BYPASS_FORCADO};
 pub use comandos::ComandoMotor;
+pub use controle::{criar_motor, ControleMotor};
+pub use efeito::{Bypass, Efeito, Estado};
+pub use erro::ErroMotor;
+pub use motor::Motor;
 pub use parametros::ParametrosAtomicos;
 pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,

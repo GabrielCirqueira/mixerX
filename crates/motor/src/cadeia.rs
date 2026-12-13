@@ -1,40 +1,166 @@
-//! Estrutura ordenada de processadores de áudio da cadeia em tempo real.
+//! Cadeia de efeitos com *typestate*: só a cadeia preparada pode processar.
+//!
+//! [`CadeiaMontada`] é construída na thread de controle; [`CadeiaMontada::preparar`]
+//! aloca tudo e devolve a [`CadeiaPreparada`], que viaja pela fila até a thread de áudio.
 
-use std::fmt;
+use dsp::{e_finito, sanear, Amostras, TaxaAmostragem};
 
-use dsp::Processador;
-use presets::Preset;
-use tracing::debug;
+use crate::efeito::{Bypass, Efeito, Estado};
 
-/// Lista ordenada de processadores executada na thread de áudio.
-#[derive(Default)]
-pub struct Cadeia {
-    estagios: Vec<Box<dyn Processador>>,
+/// Blocos em que um efeito que produziu `NaN`/infinito fica em bypass forçado (0,5 s).
+pub const BLOCOS_BYPASS_FORCADO: u32 = 50;
+
+/// Um efeito e seu estado dentro da cadeia.
+#[derive(Debug)]
+struct Estagio {
+    efeito: Efeito,
+    estado: Estado,
+    bloqueio_restante: u32,
 }
 
-impl fmt::Debug for Cadeia {
-    fn fmt(&self, formatador: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatador
-            .debug_struct("Cadeia")
-            .field("quantidade_estagios", &self.estagios.len())
-            .finish()
-    }
+/// Cadeia em montagem (thread de controle). Não processa áudio.
+#[derive(Debug, Default)]
+pub struct CadeiaMontada {
+    estagios: Vec<Estagio>,
 }
 
-impl Cadeia {
-    /// Cria uma cadeia inicialmente vazia.
-    pub fn nova() -> Self {
+impl CadeiaMontada {
+    /// Cria uma cadeia vazia.
+    #[must_use]
+    pub fn new() -> Self {
         Self::default()
     }
 
-    /// Monta uma cadeia de processamento a partir de um [`Preset`].
-    pub fn a_partir_do_preset(preset: &Preset) -> Self {
-        debug!(nome_preset = %preset.nome, "motor.cadeia.preparar_inicial");
-        Self::nova()
+    /// Acrescenta um efeito no fim da cadeia.
+    #[must_use]
+    pub fn com(mut self, efeito: Efeito, estado: Estado) -> Self {
+        self.estagios.push(Estagio {
+            efeito,
+            estado,
+            bloqueio_restante: 0,
+        });
+        self
     }
 
-    /// Quantidade atual de estágios ativos na cadeia.
-    pub fn quantidade_estagios(&self) -> usize {
+    /// Quantidade de efeitos.
+    #[must_use]
+    pub fn len(&self) -> usize {
         self.estagios.len()
     }
+
+    /// Indica se a cadeia não tem efeitos.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.estagios.is_empty()
+    }
+
+    /// Prepara todos os efeitos e o buffer de reserva. Consome a cadeia montada.
+    #[must_use]
+    pub fn preparar(mut self, taxa: TaxaAmostragem, bloco_maximo: Amostras) -> CadeiaPreparada {
+        for estagio in &mut self.estagios {
+            estagio.efeito.preparar(taxa, bloco_maximo);
+        }
+        CadeiaPreparada {
+            estagios: self.estagios,
+            reserva: vec![0.0; bloco_maximo.valor()],
+        }
+    }
+}
+
+/// Cadeia pronta para a thread de áudio.
+#[derive(Debug, Default)]
+pub struct CadeiaPreparada {
+    estagios: Vec<Estagio>,
+    reserva: Vec<f32>,
+}
+
+impl CadeiaPreparada {
+    /// Processa o bloco por todos os efeitos ativos; devolve quantos efeitos foram isolados.
+    ///
+    /// Se um efeito produzir `NaN` ou infinito, o bloco volta ao que era antes dele (ou é
+    /// saneado, se maior que o bloco máximo), o efeito é resetado e fica em bypass por
+    /// [`BLOCOS_BYPASS_FORCADO`] blocos. O resto da cadeia continua.
+    pub fn processar(&mut self, bloco: &mut [f32], bypass: Bypass) -> u32 {
+        let mut isolados = 0;
+        for estagio in &mut self.estagios {
+            if !deve_processar(estagio, bypass) {
+                continue;
+            }
+            let reserva = self.reserva.get_mut(..bloco.len());
+            let copia = reserva.map(|reserva| {
+                reserva.copy_from_slice(bloco);
+                &*reserva
+            });
+            estagio.efeito.processar(bloco);
+            if e_finito(bloco) {
+                continue;
+            }
+            match copia {
+                Some(original) => bloco.copy_from_slice(original),
+                None => {
+                    sanear(bloco);
+                }
+            }
+            estagio.efeito.resetar();
+            estagio.bloqueio_restante = BLOCOS_BYPASS_FORCADO;
+            isolados += 1;
+        }
+        isolados
+    }
+
+    /// Zera o estado de todos os efeitos e encerra bloqueios.
+    pub fn resetar(&mut self) {
+        for estagio in &mut self.estagios {
+            estagio.efeito.resetar();
+            estagio.bloqueio_restante = 0;
+        }
+    }
+
+    /// Ativa ou ignora o efeito na posição `indice`; devolve `false` se ela não existir.
+    pub fn definir_estado(&mut self, indice: usize, estado: Estado) -> bool {
+        let Some(estagio) = self.estagios.get_mut(indice) else {
+            return false;
+        };
+        estagio.estado = estado;
+        true
+    }
+
+    /// Soma das latências dos efeitos ativos.
+    #[must_use]
+    pub fn latencia(&self) -> Amostras {
+        let total = self
+            .estagios
+            .iter()
+            .filter(|estagio| estagio.estado == Estado::Ativo)
+            .map(|estagio| estagio.efeito.latencia().valor())
+            .sum();
+        Amostras::new(total)
+    }
+
+    /// Quantidade de efeitos.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.estagios.len()
+    }
+
+    /// Indica se a cadeia não tem efeitos.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.estagios.is_empty()
+    }
+}
+
+/// Decide se o estágio roda neste bloco e conta o bypass forçado.
+fn deve_processar(estagio: &mut Estagio, bypass: Bypass) -> bool {
+    if bypass == Bypass::Ligado && !estagio.efeito.e_obrigatorio() {
+        return false;
+    }
+    if estagio.estado == Estado::Ignorado {
+        return false;
+    }
+    if estagio.bloqueio_restante > 0 {
+        estagio.bloqueio_restante -= 1;
+        return false;
+    }
+    true
 }

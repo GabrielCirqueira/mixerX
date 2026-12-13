@@ -2434,11 +2434,10 @@ dependencies = [
  "atomic_float",
  "dispositivos",
  "dsp",
- "presets",
+ "motor",
  "proptest",
  "rtrb",
  "thiserror 2.0.21",
- "tracing",
  "triple_buffer",
 ]
 
