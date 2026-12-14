@@ -1,6 +1,6 @@
 //! Presets: lista, troca e gerência (importar/exportar com diálogo nativo do Rust).
 
-use presets::{PresetId, ResumoPreset, EXTENSAO_EXPORTACAO};
+use presets::{presets_de_fabrica, Preset, PresetId, ResumoPreset, EXTENSAO_EXPORTACAO};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -16,6 +16,12 @@ pub async fn listar_presets(
     estado: State<'_, EstadoApp>,
 ) -> Result<Vec<ResumoPreset>, ErroComando> {
     Ok(travar(&estado.presets).listar()?)
+}
+
+/// Os perfis prontos completos (para a interface mostrar o que foi mudado em relação a eles).
+#[tauri::command]
+pub async fn perfis_prontos() -> Result<Vec<Preset>, ErroComando> {
+    Ok(presets_de_fabrica())
 }
 
 /// O preset tocando agora.

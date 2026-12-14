@@ -15,6 +15,7 @@ pub use armazenamento::{Armazenamento, OrigemPreset, ResumoPreset, EXTENSAO_EXPO
 pub use automatico::{SalvamentoAutomatico, ATRASO_PADRAO};
 pub use configuracao::{
     Atalhos, ConfiguracaoApp, FallbackEntrada, PreferenciasInterface, PreferenciasMonitor,
+    PreferenciasVoz, VozEscolhida,
 };
 pub use efeitos::compressor::{ConfigCompressor, DeteccaoConfig};
 pub use efeitos::eq::{ConfigBandaEq, ConfigDeEsser, ConfigEq, TipoBandaConfig};

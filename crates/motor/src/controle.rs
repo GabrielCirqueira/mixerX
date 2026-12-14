@@ -34,6 +34,7 @@ use crate::ponte::LadoEntrada;
 use crate::ponte::TAMANHO_BLOCO_AMOSTRAS;
 use crate::protecao::ProtecaoEntrada;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
+use crate::voz::{EfeitoVoz, ParametrosVoz};
 
 /// Cria o par motor (thread de áudio) e controle (thread de controle).
 ///
@@ -41,7 +42,12 @@ use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 #[must_use]
 pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, ControleMotor) {
     let parametros = ParametrosAtomicos::default();
-    let (motor, canais) = montar_motor(taxa, bloco_maximo, Arc::clone(parametros.monitor()));
+    let (motor, canais) = montar_motor(
+        taxa,
+        bloco_maximo,
+        Arc::clone(parametros.monitor()),
+        Arc::clone(parametros.voz()),
+    );
     let controle = ControleMotor {
         comandos: canais.comandos,
         descarte: canais.descarte,
@@ -76,6 +82,7 @@ fn montar_motor(
     taxa: TaxaAmostragem,
     bloco_maximo: Amostras,
     monitor: Arc<ParametrosMonitor>,
+    voz: Arc<ParametrosVoz>,
 ) -> (Motor, CanaisControle) {
     let (produtor_devolucao, consumidor_devolucao) = RingBuffer::new(CAPACIDADE_DEVOLUCAO);
     let (produtor_comandos, consumidor_comandos) = RingBuffer::new(CAPACIDADE_FILA_COMANDOS);
@@ -97,6 +104,7 @@ fn montar_motor(
         mudo: false,
         ganho_mudo: 1.0,
         // O motor sempre recebe blocos de 10 ms da ponte.
+        voz: EfeitoVoz::new(taxa, voz),
         protecao: ProtecaoEntrada::new(TAMANHO_BLOCO_AMOSTRAS as f32 / taxa.as_f32()),
     };
     let canais = CanaisControle {
@@ -162,6 +170,7 @@ impl ControleMotor {
             self.taxa,
             self.bloco_maximo,
             Arc::clone(self.parametros.monitor()),
+            Arc::clone(self.parametros.voz()),
         );
         self.comandos = canais.comandos;
         self.descarte = canais.descarte;

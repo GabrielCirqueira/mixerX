@@ -40,6 +40,8 @@ export const commands = {
 	listarPresets: (options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset[]>("listar_presets", undefined, options),
 	/** O preset tocando agora. */
 	presetAtual: (options?: InvokeOptions) => __TAURI_INVOKE<PresetAtual_Serialize>("preset_atual", undefined, options),
+	/** Os perfis prontos completos (para a interface mostrar o que foi mudado em relação a eles). */
+	perfisProntos: (options?: InvokeOptions) => __TAURI_INVOKE<Preset_Serialize[]>("perfis_prontos", undefined, options),
 	/** Troca de preset durante o áudio, sem estalo. */
 	aplicarPreset: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<PresetAtual_Serialize>("aplicar_preset", { id }, options),
 	/** Grava agora os ajustes pendentes. */
@@ -78,6 +80,10 @@ export const commands = {
 	pararTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<EstadoTeste_Serialize>("parar_teste_mic", undefined, options),
 	/** Escolhe uma pasta e grava `mixerx-original.wav` e `mixerx-com-mixerx.wav`. */
 	exportarTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<null>("exportar_teste_mic", undefined, options),
+	/** Voz divertida em uso. */
+	vozAtual: (options?: InvokeOptions) => __TAURI_INVOKE<PreferenciasVoz_Serialize>("voz_atual", undefined, options),
+	/** Escolhe a voz divertida e a intensidade (salvas e aplicadas na hora, com fade). */
+	definirVoz: (preferencias: PreferenciasVoz_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PreferenciasVoz_Serialize>("definir_voz", { preferencias }, options),
 	/** Muta ou desmuta (silêncio para o Discord, rampa sem estalo). */
 	definirMudo: (mudo: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StatusMotor_Serialize>("definir_mudo", { mudo }, options),
 	/** O usuário leu o aviso "o MixerX continua na bandeja": esconde a janela. */
@@ -549,6 +555,8 @@ export type ConfiguracaoApp_Deserialize = {
 	monitor?: PreferenciasMonitor_Deserialize,
 	/**  Microfone sumiu: esperar ou usar o padrão. */
 	fallback_entrada?: FallbackEntrada,
+	/**  Voz divertida. */
+	voz?: PreferenciasVoz_Deserialize,
 };
 
 /**  O que o app lembra entre execuções (`configuracao.json`). */
@@ -569,6 +577,8 @@ export type ConfiguracaoApp_Serialize = {
 	monitor: PreferenciasMonitor_Serialize,
 	/**  Microfone sumiu: esperar ou usar o padrão. */
 	fallback_entrada: FallbackEntrada,
+	/**  Voz divertida. */
+	voz: PreferenciasVoz_Serialize,
 };
 
 /**  Como o compressor mede o nível. */
@@ -876,6 +886,25 @@ export type PreferenciasMonitor_Serialize = {
 	volume_db: number,
 };
 
+/**  Voz divertida e a sua intensidade. */
+export type PreferenciasVoz = PreferenciasVoz_Serialize | PreferenciasVoz_Deserialize;
+
+/**  Voz divertida e a sua intensidade. */
+export type PreferenciasVoz_Deserialize = {
+	/**  Voz escolhida. */
+	voz?: VozEscolhida,
+	/**  Intensidade, de 0 a 100 %. */
+	intensidade?: number,
+};
+
+/**  Voz divertida e a sua intensidade. */
+export type PreferenciasVoz_Serialize = {
+	/**  Voz escolhida. */
+	voz: VozEscolhida,
+	/**  Intensidade, de 0 a 100 %. */
+	intensidade: number,
+};
+
 /**  Um preset salvo. */
 export type Preset = Preset_Serialize | Preset_Deserialize;
 
@@ -1111,6 +1140,43 @@ export type VersaoTeste =
 "original" | 
 /**  Com o MixerX. */
 "tratada";
+
+/**  Voz divertida aplicada sobre a voz tratada (vale para todos os perfis). */
+export type VozEscolhida = 
+/**  Sem efeito. */
+"nenhuma" | 
+/**  Bem aguda. */
+"esquilo" | 
+/**  Aguda e leve. */
+"crianca" | 
+/**  Mais grave. */
+"grave" | 
+/**  Muito grave. */
+"gigante" | 
+/**  Metálica. */
+"robo" | 
+/**  Alienígena. */
+"alienigena" | 
+/**  Demônio. */
+"demonio" | 
+/**  Fantasma. */
+"fantasma" | 
+/**  Monstro. */
+"monstro" | 
+/**  Caverna. */
+"caverna" | 
+/**  Estádio. */
+"estadio" | 
+/**  Banheiro. */
+"banheiro" | 
+/**  Debaixo d'água. */
+"debaixo_dagua" | 
+/**  Rádio antigo. */
+"radio" | 
+/**  Telefone. */
+"telefone" | 
+/**  Megafone. */
+"megafone";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

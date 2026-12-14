@@ -19,6 +19,11 @@ export function usePresetAtual() {
   return useConsulta(CHAVE_PRESET_ATUAL, apiPresets.atual)
 }
 
+/** Os perfis prontos completos (não mudam durante a execução). */
+export function usePerfisProntos() {
+  return useConsulta(['presets', 'prontos'], apiPresets.prontos, true)
+}
+
 export function useListaPresets() {
   return useConsulta(CHAVE_LISTA, apiPresets.listar)
 }

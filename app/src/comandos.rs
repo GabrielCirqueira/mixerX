@@ -12,3 +12,4 @@ pub mod presets;
 pub mod sistema;
 pub mod telemetria;
 pub mod teste_mic;
+pub mod vozes;

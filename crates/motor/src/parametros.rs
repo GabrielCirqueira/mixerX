@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
 
 use crate::monitor::ParametrosMonitor;
+use crate::voz::ParametrosVoz;
 
 use atomic_float::AtomicF32;
 use dsp::dinamica::limiter::{RELEASE_PADRAO_MS, TETO_PADRAO_DB};
@@ -754,6 +755,7 @@ pub struct ParametrosAtomicos {
     compressor: Arc<ParametrosCompressor>,
     limiter: Arc<ParametrosLimiter>,
     monitor: Arc<ParametrosMonitor>,
+    voz: Arc<ParametrosVoz>,
 }
 
 impl Default for ParametrosAtomicos {
@@ -770,6 +772,7 @@ impl Default for ParametrosAtomicos {
             compressor: Arc::new(ParametrosCompressor::default()),
             limiter: Arc::new(ParametrosLimiter::default()),
             monitor: Arc::new(ParametrosMonitor::default()),
+            voz: Arc::new(ParametrosVoz::default()),
         }
     }
 }
@@ -839,6 +842,12 @@ impl ParametrosAtomicos {
     #[must_use]
     pub fn monitor(&self) -> &Arc<ParametrosMonitor> {
         &self.monitor
+    }
+
+    /// Voz divertida escolhida.
+    #[must_use]
+    pub fn voz(&self) -> &Arc<ParametrosVoz> {
+        &self.voz
     }
 }
 

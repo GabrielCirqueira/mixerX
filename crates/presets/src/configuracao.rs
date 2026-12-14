@@ -92,6 +92,68 @@ impl Default for PreferenciasMonitor {
     }
 }
 
+/// Voz divertida aplicada sobre a voz tratada (vale para todos os perfis).
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VozEscolhida {
+    /// Sem efeito.
+    #[default]
+    Nenhuma,
+    /// Bem aguda.
+    Esquilo,
+    /// Aguda e leve.
+    Crianca,
+    /// Mais grave.
+    Grave,
+    /// Muito grave.
+    Gigante,
+    /// Metálica.
+    Robo,
+    /// Alienígena.
+    Alienigena,
+    /// Demônio.
+    Demonio,
+    /// Fantasma.
+    Fantasma,
+    /// Monstro.
+    Monstro,
+    /// Caverna.
+    Caverna,
+    /// Estádio.
+    Estadio,
+    /// Banheiro.
+    Banheiro,
+    /// Debaixo d'água.
+    DebaixoDagua,
+    /// Rádio antigo.
+    Radio,
+    /// Telefone.
+    Telefone,
+    /// Megafone.
+    Megafone,
+}
+
+/// Voz divertida e a sua intensidade.
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PreferenciasVoz {
+    /// Voz escolhida.
+    pub voz: VozEscolhida,
+    /// Intensidade, de 0 a 100 %.
+    pub intensidade: u8,
+}
+
+impl Default for PreferenciasVoz {
+    fn default() -> Self {
+        Self {
+            voz: VozEscolhida::Nenhuma,
+            intensidade: 100,
+        }
+    }
+}
+
 /// O que o app lembra entre execuções (`configuracao.json`).
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,6 +175,8 @@ pub struct ConfiguracaoApp {
     pub monitor: PreferenciasMonitor,
     /// Microfone sumiu: esperar ou usar o padrão.
     pub fallback_entrada: FallbackEntrada,
+    /// Voz divertida.
+    pub voz: PreferenciasVoz,
 }
 
 impl Default for ConfiguracaoApp {
@@ -126,6 +190,7 @@ impl Default for ConfiguracaoApp {
             atalhos: Atalhos::default(),
             monitor: PreferenciasMonitor::default(),
             fallback_entrada: FallbackEntrada::default(),
+            voz: PreferenciasVoz::default(),
         }
     }
 }

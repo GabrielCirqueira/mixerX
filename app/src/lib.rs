@@ -22,7 +22,7 @@ use std::thread;
 use anyhow::{Context, Result};
 use comandos::{
     ambiente, configuracoes, dispositivos, efeitos, motor, presets, sistema as sistema_cmd,
-    telemetria as canal, teste_mic,
+    telemetria as canal, teste_mic, vozes,
 };
 use estado::{travar, EstadoApp};
 use eventos::{
@@ -63,6 +63,7 @@ pub fn especificacao() -> Especificacao<Wry> {
             efeitos::frequencias_espectro,
             presets::listar_presets,
             presets::preset_atual,
+            presets::perfis_prontos,
             presets::aplicar_preset,
             presets::salvar_preset,
             presets::salvar_preset_como,
@@ -82,6 +83,8 @@ pub fn especificacao() -> Especificacao<Wry> {
             teste_mic::escolher_versao_teste,
             teste_mic::parar_teste_mic,
             teste_mic::exportar_teste_mic,
+            vozes::voz_atual,
+            vozes::definir_voz,
             sistema_cmd::definir_mudo,
             sistema_cmd::confirmar_aviso_bandeja,
             sistema_cmd::sair_do_app,

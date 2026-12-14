@@ -17,6 +17,7 @@ use crate::espectro::empurrar;
 use crate::monitor::Retorno;
 use crate::protecao::ProtecaoEntrada;
 use crate::telemetria::TelemetriaAudio;
+use crate::voz::EfeitoVoz;
 
 /// Capacidade da fila de descarte (cadeias antigas devolvidas à thread de controle).
 pub const CAPACIDADE_FILA_DESCARTE: usize = 4;
@@ -40,6 +41,7 @@ pub struct Motor {
     pub(crate) mudo: bool,
     pub(crate) ganho_mudo: f32,
     pub(crate) protecao: ProtecaoEntrada,
+    pub(crate) voz: EfeitoVoz,
 }
 
 /// Blocos de 10 ms em que um pico continua publicado (cobre uma leitura a cada 33 ms).
@@ -60,6 +62,7 @@ impl Motor {
         self.medidas.rms_entrada_db = em_decibeis(rms(bloco));
 
         let relatorio = self.cadeia.processar(bloco, self.bypass);
+        self.voz.processar(bloco, self.bypass == Bypass::Desligado);
 
         self.medidas.efeitos_isolados += u64::from(relatorio.isolados);
         self.medidas.blocos_em_bypass_forcado += u64::from(relatorio.com_bypass_forcado);

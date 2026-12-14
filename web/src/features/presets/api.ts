@@ -3,6 +3,7 @@ import { events, type PresetId, commands } from '../../bindings'
 export const apiPresets = {
   listar: () => commands.listarPresets(),
   atual: () => commands.presetAtual(),
+  prontos: () => commands.perfisProntos(),
   aplicar: (id: PresetId) => commands.aplicarPreset(id),
   salvar: () => commands.salvarPreset(),
   salvarComo: (nome: string) => commands.salvarPresetComo(nome),
@@ -19,6 +20,7 @@ export const eventosPresets = {
 
 export type {
   OrigemPreset,
+  EfeitosPreset_Serialize as EfeitosPreset,
   PresetAtual_Serialize as PresetAtual,
   PresetId,
   Preset_Serialize as Preset,

@@ -18,6 +18,7 @@ use tauri::ipc::Channel;
 use tracing::{info, warn};
 
 use crate::ciclo_vida::{ServicoAudio, StatusMotor};
+use crate::comandos::vozes::aplicar_voz;
 use crate::erro::ErroComando;
 use crate::sessao::{AjusteEfeito, PresetAtual, SessaoPresets};
 use crate::telemetria::PacoteTelemetria;
@@ -121,6 +122,8 @@ impl EstadoApp {
 
     /// Carrega a IA de ruído sem travar o áudio e abre os dispositivos salvos.
     pub fn subir_audio(&self) -> Result<StatusMotor, ErroComando> {
+        let voz = travar(&self.configuracao).voz;
+        aplicar_voz(self, voz);
         let ruido = Arc::clone(travar(&self.audio).controle().parametros().ruido());
         match ServicoInferencia::iniciar(ruido) {
             Ok(servico) => travar(&self.audio).instalar_supressao_ruido(servico),

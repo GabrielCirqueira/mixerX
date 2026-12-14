@@ -18,6 +18,7 @@ pub mod ponte;
 pub mod protecao;
 pub mod reamostragem;
 pub mod telemetria;
+pub mod voz;
 
 pub use acumulador::Acumulador;
 pub use cadeia::{CadeiaMontada, CadeiaPreparada, RelatorioBloco, BLOCOS_BYPASS_FORCADO};
@@ -52,3 +53,4 @@ pub use ponte::{
 pub use protecao::ProtecaoEntrada;
 pub use reamostragem::Reamostrador;
 pub use telemetria::{LeituraMedidor, MedidorBalistico, ReducaoGanho, TelemetriaAudio};
+pub use voz::{EfeitoVoz, ParametrosVoz};
