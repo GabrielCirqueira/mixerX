@@ -1,5 +1,6 @@
 import { Headphones, Volume2 } from 'lucide-react'
 import { Botao } from '../../../shared/components/Botao'
+import { Dica } from '../../../shared/components/Dica'
 import { Opcoes } from '../../../shared/components/audio'
 import { cores } from '../../../theme/sistema'
 import { useCaboVirtual, useEscolherSaida, useSaidas } from '../../entrada/hooks/useDispositivos'
@@ -39,7 +40,13 @@ export function OuvirMinhaVoz() {
       escolherSaida.mutate(fonesPadrao.id)
     }
   }
+  const caboNaLista = (saidas.data ?? []).find((d) => d.caboVirtual)
   const desligar = () => {
+    // Som indo direto para os fones: volta a saída para o VB-Cable (o Discord).
+    if (saidaDireta) {
+      if (caboNaLista) escolherSaida.mutate(caboNaLista.id)
+      return
+    }
     if (monitor.data?.ativo) {
       definirMonitor.mutate({
         ativo: false,
@@ -108,11 +115,24 @@ export function OuvirMinhaVoz() {
         />
       )}
       {ouvindo ? (
-        !saidaDireta && (
-          <Botao onClick={desligar} disabled={definirMonitor.isPending}>
+        <Dica
+          texto={
+            saidaDireta
+              ? caboNaLista
+                ? 'Para de mandar o som para os fones e volta a enviar a sua voz para o Discord (VB-Cable).'
+                : 'O som está indo direto para os fones porque o VB-Cable não foi encontrado. Instale o VB-Cable para poder parar e usar no Discord.'
+              : 'Desliga o retorno nos fones. O Discord continua recebendo a sua voz normalmente.'
+          }
+        >
+          <Botao
+            onClick={desligar}
+            disabled={
+              definirMonitor.isPending || escolherSaida.isPending || (!!saidaDireta && !caboNaLista)
+            }
+          >
             Parar de ouvir
           </Botao>
-        )
+        </Dica>
       ) : (
         <Botao
           variante="primario"

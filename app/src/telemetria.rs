@@ -1,6 +1,7 @@
 //! Thread `mixerx-telemetria`: a ~30 Hz lê o motor, envia o pacote pelo `Channel` da
 //! interface, emite alertas e eventos de dispositivo e dispara o salvamento automático.
 
+use std::fs;
 use std::io::Result as IoResult;
 use std::sync::atomic::Ordering;
 use std::thread::{self, JoinHandle};
@@ -277,6 +278,19 @@ impl Diagnostico {
     }
 }
 
+/// Guarda a última gravação do teste em `diagnostico/` na pasta de dados, para análise.
+fn guardar_diagnostico(estado: &EstadoApp) {
+    let pasta = estado.armazenamento.raiz().join("diagnostico");
+    if let Err(erro) = fs::create_dir_all(&pasta) {
+        warn!(%erro, "diagnostico.pasta.nao_criada");
+        return;
+    }
+    match travar(&estado.audio).exportar_teste(&pasta) {
+        Ok(()) => info!(pasta = %pasta.display(), "diagnostico.gravacao.salva"),
+        Err(erro) => warn!(mensagem = %erro.mensagem, "diagnostico.gravacao.nao_salva"),
+    }
+}
+
 fn laco(app: &AppHandle) {
     let mut balistica = Balistica::default();
     let mut diagnostico = Diagnostico::new(Instant::now());
@@ -294,6 +308,7 @@ fn laco(app: &AppHandle) {
         tratar_falhas(app, &estado, &amostragem, agora);
         if amostragem.teste_concluido {
             emitir(app, &TesteMicPronto(travar(&estado.audio).estado_teste()));
+            guardar_diagnostico(&estado);
         }
         if let Some(telemetria) = amostragem.telemetria.as_ref() {
             diagnostico.observar(telemetria, amostragem.monitor.as_ref(), agora);
