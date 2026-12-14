@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Mosaico } from '../../../shared/components/Mosaico'
 import { Interruptor, Opcoes } from '../../../shared/components/audio'
 import { cores } from '../../../theme/sistema'
 import { useInfoApp } from '../../motor/hooks/useMotor'
@@ -13,8 +14,10 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        paddingBottom: 20,
-        borderBottom: `1px solid ${cores.borda}`,
+        padding: 18,
+        borderRadius: 16,
+        background: cores.painel,
+        border: `1px solid ${cores.borda}`,
       }}
     >
       <h3
@@ -117,19 +120,8 @@ export function ConteudoConfiguracoes() {
   }
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 20,
-        background: cores.painel,
-        border: `1px solid ${cores.borda}`,
-        borderRadius: 16,
-        padding: 20,
-        maxWidth: 760,
-      }}
-    >
-      <Secao titulo="Se o microfone sumir">
+    <Mosaico larguraMinima={380} colunasMaximas={2}>
+      <Secao key="microfone" titulo="Se o microfone sumir">
         <Opcoes
           rotulo="Enquanto o microfone escolhido estiver desconectado"
           valor={configuracao.data?.fallback_entrada ?? 'esperar_escolhido'}
@@ -142,7 +134,7 @@ export function ConteudoConfiguracoes() {
           }}
         />
       </Secao>
-      <Secao titulo="Inicialização">
+      <Secao key="inicio" titulo="Inicialização">
         {preferencias.map((p) => (
           <Linha key={p.chave} texto={p.texto} detalhe={p.detalhe}>
             <Interruptor
@@ -154,7 +146,7 @@ export function ConteudoConfiguracoes() {
           </Linha>
         ))}
       </Secao>
-      <Secao titulo="Atalhos globais">
+      <Secao key="atalhos" titulo="Atalhos globais">
         <p style={{ margin: 0, fontSize: 12, color: cores.textoSuave }}>
           Funcionam com o MixerX na bandeja e com jogos em tela cheia.
         </p>
@@ -168,7 +160,7 @@ export function ConteudoConfiguracoes() {
           />
         ))}
       </Secao>
-      <Secao titulo="Aparência">
+      <Secao key="aparencia" titulo="Aparência">
         <Linha
           texto="Tema"
           detalhe="O MixerX é escuro de propósito: some na tela durante jogos e lives"
@@ -179,9 +171,18 @@ export function ConteudoConfiguracoes() {
           <span style={{ fontSize: 13, color: cores.textoSuave }}>Português (Brasil)</span>
         </Linha>
       </Secao>
-      <section style={{ fontSize: 12, color: cores.textoApagado }}>
-        MixerX {info.data?.versao ?? ''} · áudio {info.data?.backendAudio ?? ''}
-      </section>
-    </div>
+      <Secao key="sobre" titulo="Sobre">
+        <Linha texto="Versão">
+          <span style={{ fontSize: 13, color: cores.textoSuave }}>
+            MixerX {info.data?.versao ?? ''}
+          </span>
+        </Linha>
+        <Linha texto="Áudio">
+          <span style={{ fontSize: 13, color: cores.textoSuave }}>
+            {info.data?.backendAudio ?? '—'}
+          </span>
+        </Linha>
+      </Secao>
+    </Mosaico>
   )
 }

@@ -62,8 +62,9 @@ export function OuvirMinhaVoz() {
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 18,
-        padding: 20,
+        flexWrap: 'wrap',
+        gap: 16,
+        padding: 18,
         borderRadius: 18,
         background: ouvindo
           ? 'linear-gradient(135deg, rgba(47,224,138,0.16), rgba(17,17,20,1) 60%)'
@@ -85,7 +86,7 @@ export function OuvirMinhaVoz() {
       >
         <Headphones size={26} />
       </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: '1 1 260px', minWidth: 0 }}>
         <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>
           {ouvindo ? 'Você está se ouvindo' : 'Ouvir minha voz enquanto ajusto'}
         </h2>
@@ -103,46 +104,58 @@ export function OuvirMinhaVoz() {
           </p>
         )}
       </div>
-      {ouvindo && (
-        <Opcoes
-          rotulo="Comparar"
-          valor={status.data?.bypass ? 'sem' : 'com'}
-          opcoes={[
-            { valor: 'com', texto: 'Com MixerX' },
-            { valor: 'sem', texto: 'Sem nada' },
-          ]}
-          aoMudar={(v) => bypass.mutate(v === 'sem')}
-        />
-      )}
-      {ouvindo ? (
-        <Dica
-          texto={
-            saidaDireta
-              ? caboNaLista
-                ? 'Para de mandar o som para os fones e volta a enviar a sua voz para o Discord (VB-Cable).'
-                : 'O som está indo direto para os fones porque o VB-Cable não foi encontrado. Instale o VB-Cable para poder parar e usar no Discord.'
-              : 'Desliga o retorno nos fones. O Discord continua recebendo a sua voz normalmente.'
-          }
-        >
-          <Botao
-            onClick={desligar}
-            disabled={
-              definirMonitor.isPending || escolherSaida.isPending || (!!saidaDireta && !caboNaLista)
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+          marginLeft: 'auto',
+        }}
+      >
+        {ouvindo && (
+          <Opcoes
+            rotulo="Comparar"
+            valor={status.data?.bypass ? 'sem' : 'com'}
+            opcoes={[
+              { valor: 'com', texto: 'Com MixerX' },
+              { valor: 'sem', texto: 'Sem nada' },
+            ]}
+            aoMudar={(v) => bypass.mutate(v === 'sem')}
+          />
+        )}
+        {ouvindo ? (
+          <Dica
+            texto={
+              saidaDireta
+                ? caboNaLista
+                  ? 'Para de mandar o som para os fones e volta a enviar a sua voz para o Discord (VB-Cable).'
+                  : 'O som está indo direto para os fones porque o VB-Cable não foi encontrado. Instale o VB-Cable para poder parar e usar no Discord.'
+                : 'Desliga o retorno nos fones. O Discord continua recebendo a sua voz normalmente.'
             }
           >
-            Parar de ouvir
+            <Botao
+              onClick={desligar}
+              disabled={
+                definirMonitor.isPending ||
+                escolherSaida.isPending ||
+                (!!saidaDireta && !caboNaLista)
+              }
+            >
+              Parar de ouvir
+            </Botao>
+          </Dica>
+        ) : (
+          <Botao
+            variante="primario"
+            icone={<Headphones size={16} />}
+            onClick={ligar}
+            disabled={definirMonitor.isPending || escolherSaida.isPending || !fonesPadrao}
+          >
+            Ouvir minha voz
           </Botao>
-        </Dica>
-      ) : (
-        <Botao
-          variante="primario"
-          icone={<Headphones size={16} />}
-          onClick={ligar}
-          disabled={definirMonitor.isPending || escolherSaida.isPending || !fonesPadrao}
-        >
-          Ouvir minha voz
-        </Botao>
-      )}
+        )}
+      </div>
     </section>
   )
 }

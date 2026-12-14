@@ -2,7 +2,7 @@ import { cores } from '../theme/sistema'
 import { PAGINAS, useNavegacao } from './navegacao'
 
 /** Menu da esquerda: uma página por assunto. */
-export function MenuLateral() {
+export function MenuLateral({ compacto = false }: { compacto?: boolean }) {
   const { pagina, ir } = useNavegacao()
   return (
     <nav
@@ -11,7 +11,7 @@ export function MenuLateral() {
         display: 'flex',
         flexDirection: 'column',
         gap: 4,
-        padding: 12,
+        padding: compacto ? 8 : 12,
         borderRight: `1px solid ${cores.borda}`,
         background: cores.fundo,
         overflowY: 'auto',
@@ -26,14 +26,16 @@ export function MenuLateral() {
             type="button"
             className="mx-foco"
             aria-current={ativa ? 'page' : undefined}
-            title={item.descricao}
+            title={compacto ? `${item.titulo}: ${item.descricao}` : item.descricao}
+            aria-label={item.titulo}
             onClick={() => ir(item.pagina)}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 12,
               width: '100%',
-              padding: '10px 12px',
+              justifyContent: compacto ? 'center' : 'flex-start',
+              padding: compacto ? '12px 0' : '10px 12px',
               borderRadius: 10,
               border: 'none',
               textAlign: 'left',
@@ -49,20 +51,22 @@ export function MenuLateral() {
               color={ativa ? cores.sinal : cores.textoSuave}
               style={{ flexShrink: 0 }}
             />
-            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <span style={{ fontSize: 13, fontWeight: ativa ? 650 : 500 }}>{item.titulo}</span>
-              <span
-                style={{
-                  fontSize: 11,
-                  color: cores.textoApagado,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {item.descricao}
+            {!compacto && (
+              <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <span style={{ fontSize: 13, fontWeight: ativa ? 650 : 500 }}>{item.titulo}</span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    color: cores.textoApagado,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {item.descricao}
+                </span>
               </span>
-            </span>
+            )}
           </button>
         )
       })}

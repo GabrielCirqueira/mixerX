@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Ajuda } from '../../../shared/components/Ajuda'
+import { Mosaico } from '../../../shared/components/Mosaico'
 import { Fader, Interruptor, Opcoes } from '../../../shared/components/audio'
 import { useCanalTelemetria } from '../../../shared/hooks/useCanalTelemetria'
 import { useCanvasAnimado } from '../../../shared/hooks/useCanvasAnimado'
@@ -207,15 +208,9 @@ export function PainelFacil() {
   const corte = Math.round(((limiarGate + 75) / 50) * 100)
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
-        gap: 14,
-        alignItems: 'start',
-      }}
-    >
+    <Mosaico larguraMinima={360} colunasMaximas={3}>
       <Cartao
+        key="volume"
         numero={1}
         titulo="Volume do microfone"
         frase="Fale normalmente: a barra deve ficar na faixa verde."
@@ -241,6 +236,7 @@ export function PainelFacil() {
         </div>
       </Cartao>
       <Cartao
+        key="ruido"
         numero={2}
         titulo="Tirar ruído de fundo"
         frase="Some com ventilador, teclado, rua e ar-condicionado. Sua voz fica."
@@ -263,6 +259,7 @@ export function PainelFacil() {
         />
       </Cartao>
       <Cartao
+        key="gate"
         numero={3}
         titulo="Silenciar quando eu não falo"
         frase="Corta o som entre as frases, para ninguém ouvir respiração ou teclado."
@@ -302,6 +299,7 @@ export function PainelFacil() {
         />
       </Cartao>
       <Cartao
+        key="compressor"
         numero={4}
         titulo="Volume constante"
         frase="Deixa a voz no mesmo volume, sem gritos altos demais nem partes sumindo."
@@ -322,6 +320,7 @@ export function PainelFacil() {
         />
       </Cartao>
       <Cartao
+        key="saida"
         numero={5}
         titulo="Volume final"
         frase="Quão alto você chega no Discord. Se os amigos disserem que está baixo, aumente."
@@ -339,6 +338,6 @@ export function PainelFacil() {
           aoMudar={(ganho_db) => ajustar('ganho_saida', { ganho_db })}
         />
       </Cartao>
-    </div>
+    </Mosaico>
   )
 }

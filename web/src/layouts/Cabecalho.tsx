@@ -1,4 +1,4 @@
-import { Mic, MicOff, Power, Settings2 } from 'lucide-react'
+import { Activity, Mic, MicOff, Power, Settings2 } from 'lucide-react'
 import { useBypassGeral, useMudo, useStatusMotor } from '../features/motor/hooks/useMotor'
 import { SeletorPreset } from '../features/presets/components/SeletorPreset'
 import { Botao } from '../shared/components/Botao'
@@ -31,7 +31,17 @@ function Marca() {
 }
 
 /** Marca, preset, status, bypass geral e configurações. */
-export function Cabecalho({ aoAbrirConfiguracoes }: { aoAbrirConfiguracoes: () => void }) {
+export function Cabecalho({
+  aoAbrirConfiguracoes,
+  compacto = false,
+  aoAbrirAgora,
+}: {
+  aoAbrirConfiguracoes: () => void
+  /** Botões só com ícone (janela estreita). */
+  compacto?: boolean
+  /** Presente quando o painel "Agora" está escondido: mostra o botão que o abre. */
+  aoAbrirAgora?: () => void
+}) {
   const status = useStatusMotor()
   const bypass = useBypassGeral()
   const ligado = status.data?.bypass ?? false
@@ -62,7 +72,7 @@ export function Cabecalho({ aoAbrirConfiguracoes }: { aoAbrirConfiguracoes: () =
           aria-pressed={mudo}
           onClick={() => mutar.mutate(!mudo)}
         >
-          {mudo ? 'Mutado' : 'Mutar'}
+          {compacto ? null : mudo ? 'Mutado' : 'Mutar'}
         </Botao>
       </Dica>
       <Dica texto="Bypass: desliga todos os efeitos de uma vez e manda a voz crua. Serve para comparar com e sem o MixerX. Lembre de desligar depois!">
@@ -72,9 +82,16 @@ export function Cabecalho({ aoAbrirConfiguracoes }: { aoAbrirConfiguracoes: () =
           aria-pressed={ligado}
           onClick={() => bypass.mutate(!ligado)}
         >
-          {ligado ? 'Bypass ligado' : 'Bypass'}
+          {compacto ? null : ligado ? 'Bypass ligado' : 'Bypass'}
         </Botao>
       </Dica>
+      {aoAbrirAgora && (
+        <Dica texto="Agora: como tudo está configurado neste momento (áudio, perfil, voz, efeitos) e os medidores.">
+          <Botao icone={<Activity size={15} />} onClick={aoAbrirAgora}>
+            {compacto ? null : 'Agora'}
+          </Botao>
+        </Dica>
+      )}
       <Dica texto="Configurações: iniciar com o Windows, atalhos de teclado, bandeja e aviso de mudo.">
         <Botao
           variante="fantasma"

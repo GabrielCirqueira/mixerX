@@ -99,7 +99,18 @@ export function Fader(props: PropsFader) {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ flex: 1, fontSize: 12.5, color: cores.texto, fontWeight: 500 }}>
+          <span
+            style={{
+              flex: 1,
+              minWidth: 0,
+              fontSize: 12.5,
+              color: cores.texto,
+              fontWeight: 500,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
             {rotulo}
           </span>
           {!noPadrao && !desabilitado && (
@@ -122,15 +133,17 @@ export function Fader(props: PropsFader) {
               <RotateCcw size={13} />
             </button>
           )}
-          <ValorComUnidade
-            valor={valor}
-            unidade={unidade}
-            casas={casas}
-            minimo={props.minimo}
-            maximo={props.maximo}
-            rotulo={rotulo}
-            aoConfirmar={mudar}
-          />
+          <span style={{ width: 88, flexShrink: 0 }}>
+            <ValorComUnidade
+              valor={valor}
+              unidade={unidade}
+              casas={casas}
+              minimo={props.minimo}
+              maximo={props.maximo}
+              rotulo={rotulo}
+              aoConfirmar={mudar}
+            />
+          </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <BotaoPasso

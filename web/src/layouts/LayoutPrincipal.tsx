@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAvisosDispositivo } from '../features/entrada/hooks/useDispositivos'
 import { useAlertasMotor } from '../features/motor/hooks/useMotor'
 import { PaginaInicio } from '../paginas/PaginaInicio'
@@ -9,6 +10,7 @@ import {
   PaginaPerfis,
   PaginaTeste,
 } from '../paginas/Paginas'
+import { LARGURA, useLarguraJanela } from '../shared/hooks/useLarguraJanela'
 import { executandoNoTauri } from '../shared/tauri'
 import { cores } from '../theme/sistema'
 import { AvisoBandeja } from './AvisoBandeja'
@@ -40,12 +42,20 @@ function Conteudo({ pagina }: { pagina: Pagina }) {
 
 function Estrutura() {
   const { pagina, ir } = useNavegacao()
+  const largura = useLarguraJanela()
+  const menuCompacto = largura < LARGURA.menuCompleto
+  const painelFixo = largura >= LARGURA.painelFixo
+  const [agoraAberto, setAgoraAberto] = useState(false)
   useAlertasMotor()
   useAvisosDispositivo()
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      <Cabecalho aoAbrirConfiguracoes={() => ir('configuracoes')} />
+      <Cabecalho
+        aoAbrirConfiguracoes={() => ir('configuracoes')}
+        compacto={largura < LARGURA.cabecalhoCompleto}
+        aoAbrirAgora={painelFixo ? undefined : () => setAgoraAberto(true)}
+      />
       <AvisoSaidaPadrao />
       <BannerAudio />
       {!executandoNoTauri() && (
@@ -65,15 +75,20 @@ function Estrutura() {
           flex: 1,
           minHeight: 0,
           display: 'grid',
-          gridTemplateColumns: '232px minmax(0, 1fr) 320px',
+          gridTemplateColumns: `${menuCompacto ? 68 : 232}px minmax(0, 1fr)${painelFixo ? ' 320px' : ''}`,
         }}
       >
-        <MenuLateral />
-        <main key={pagina} style={{ overflowY: 'auto', padding: 24 }}>
-          <Conteudo pagina={pagina} />
+        <MenuLateral compacto={menuCompacto} />
+        <main key={pagina} style={{ overflowY: 'auto', padding: menuCompacto ? 18 : 24 }}>
+          <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+            <Conteudo pagina={pagina} />
+          </div>
         </main>
-        <PainelAgora />
+        {painelFixo && <PainelAgora />}
       </div>
+      {!painelFixo && agoraAberto && (
+        <PainelAgora flutuante aoFechar={() => setAgoraAberto(false)} />
+      )}
       <AvisoBandeja />
     </div>
   )

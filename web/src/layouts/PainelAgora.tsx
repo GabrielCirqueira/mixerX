@@ -8,6 +8,7 @@ import {
   Sparkles,
   VolumeX,
   Wand2,
+  X,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { PainelMedidores } from '../features/medidores/components/PainelMedidores'
@@ -278,11 +279,30 @@ function Efeitos() {
   )
 }
 
-/** Coluna da direita: medidores e um retrato de tudo o que está configurado. */
-export function PainelAgora() {
-  return (
+/**
+ * Coluna da direita: medidores e um retrato de tudo o que está configurado.
+ * Em janelas estreitas vira uma gaveta por cima do conteúdo (`flutuante`).
+ */
+export function PainelAgora({
+  flutuante = false,
+  aoFechar,
+}: { flutuante?: boolean; aoFechar?: () => void }) {
+  const painel = (
     <aside
+      aria-label="Situação atual"
       style={{
+        ...(flutuante
+          ? {
+              position: 'fixed',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: 340,
+              maxWidth: '92vw',
+              zIndex: 40,
+              boxShadow: '-24px 0 60px rgba(0,0,0,0.7)',
+            }
+          : {}),
         borderLeft: `1px solid ${cores.borda}`,
         overflowY: 'auto',
         padding: 14,
@@ -292,9 +312,50 @@ export function PainelAgora() {
         background: cores.fundo,
       }}
     >
+      {flutuante && (
+        <button
+          type="button"
+          className="mx-foco"
+          onClick={aoFechar}
+          style={{
+            alignSelf: 'flex-end',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 10px',
+            borderRadius: 8,
+            border: `1px solid ${cores.borda}`,
+            background: cores.controle,
+            color: cores.textoSuave,
+            cursor: 'pointer',
+            fontSize: 12,
+          }}
+        >
+          <X size={14} /> Fechar
+        </button>
+      )}
       <Situacao />
       <PainelMedidores />
       <Efeitos />
     </aside>
+  )
+  if (!flutuante) return painel
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Fechar o painel"
+        onClick={aoFechar}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 39,
+          border: 'none',
+          background: 'rgba(0,0,0,0.55)',
+          cursor: 'default',
+        }}
+      />
+      {painel}
+    </>
   )
 }
