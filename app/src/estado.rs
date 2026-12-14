@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 use motor::ServicoInferencia;
 use presets::{
@@ -21,6 +21,7 @@ use crate::ciclo_vida::{ServicoAudio, StatusMotor};
 use crate::erro::ErroComando;
 use crate::sessao::{AjusteEfeito, PresetAtual, SessaoPresets};
 use crate::telemetria::PacoteTelemetria;
+use crate::vigia::Vigia;
 
 /// Trava um `Mutex`, recuperando o valor mesmo se outra thread tiver entrado em pânico.
 pub fn travar<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -82,6 +83,10 @@ pub struct EstadoApp {
     pub encerrando: AtomicBool,
     /// Thread de telemetria (aguardada ao sair).
     pub thread_telemetria: Mutex<Option<JoinHandle<()>>>,
+    /// Vigia do áudio (*watchdog*, presença e reconexão).
+    pub vigia: Mutex<Vigia>,
+    /// Thread do vigia (aguardada ao sair).
+    pub thread_vigia: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl EstadoApp {
@@ -109,6 +114,8 @@ impl EstadoApp {
             canal: Mutex::new(CanalTelemetria::default()),
             encerrando: AtomicBool::new(false),
             thread_telemetria: Mutex::new(None),
+            vigia: Mutex::new(Vigia::new(Instant::now(), SystemTime::now())),
+            thread_vigia: Mutex::new(None),
         })
     }
 

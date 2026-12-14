@@ -230,6 +230,16 @@ impl ServicoAudio {
         let cabo = escolher_saida(saida)?;
         let config_mic = escolher_configuracao(&mic, Preferencia::ENTRADA)?;
         let config_cabo = escolher_configuracao(&cabo, Preferencia::SAIDA)?;
+        info!(
+            mic_taxa = config_mic.taxa_hz,
+            mic_canais = config_mic.canais,
+            mic_formato = ?config_mic.formato,
+            mic_capacidades = ?mic.capacidades,
+            cabo_taxa = config_cabo.taxa_hz,
+            cabo_canais = config_cabo.canais,
+            cabo_formato = ?config_cabo.formato,
+            "audio.configuracao"
+        );
         let ponte = ConfigPonte::new(taxa(config_mic.taxa_hz), taxa(config_cabo.taxa_hz));
         let (mut lado_entrada, mut lado_saida, estatisticas) = criar_ponte(ponte);
         self.controle.vincular_ponte(Arc::clone(&estatisticas));
@@ -461,20 +471,6 @@ impl ServicoAudio {
         self.estado = EstadoMotor::Reconectando { tentativas, motivo };
     }
 
-    /// Os dispositivos em uso ainda existem? (`true` se não der para saber.)
-    #[must_use]
-    pub fn dispositivos_presentes(&self) -> bool {
-        let entrada = self
-            .entrada
-            .as_ref()
-            .is_none_or(|d| presente(&d.id, TipoDispositivo::Entrada).unwrap_or(true));
-        let saida = self
-            .saida
-            .as_ref()
-            .is_none_or(|d| presente(&d.id, TipoDispositivo::Saida).unwrap_or(true));
-        entrada && saida
-    }
-
     /// Aplica um preset no áudio em tempo real (rampas, sem estalo).
     ///
     /// # Errors
@@ -586,7 +582,11 @@ impl ServicoAudio {
 }
 
 fn taxa(hz: u32) -> TaxaAmostragem {
-    TaxaAmostragem::try_from(hz).unwrap_or(TAXA_INTERNA)
+    TaxaAmostragem::try_from(hz).unwrap_or_else(|erro| {
+        // Tratar outra taxa como 48 kHz deixa o som acelerado e picotado: precisa aparecer.
+        warn!(%erro, "audio.taxa.desconhecida");
+        TAXA_INTERNA
+    })
 }
 
 /// O microfone pedido; se sumiu, o padrão do Windows só quando `usar_padrao`.
@@ -635,4 +635,16 @@ pub fn listar_microfones() -> Result<Vec<Dispositivo>, ErroComando> {
 /// Falha ao listar.
 pub fn listar_destinos() -> Result<Vec<Dispositivo>, ErroComando> {
     Ok(listar_saidas()?.iter().map(Dispositivo::from).collect())
+}
+
+/// Os dispositivos ainda existem? (`true` se não der para saber.) Lento no Windows (lista
+/// todos os dispositivos): chame sem segurar o lock do áudio e fora da thread de telemetria.
+#[must_use]
+pub fn dispositivos_presentes(
+    entrada: Option<&IdDispositivo>,
+    saida: Option<&IdDispositivo>,
+) -> bool {
+    let entrada = entrada.is_none_or(|id| presente(id, TipoDispositivo::Entrada).unwrap_or(true));
+    let saida = saida.is_none_or(|id| presente(id, TipoDispositivo::Saida).unwrap_or(true));
+    entrada && saida
 }

@@ -10,6 +10,12 @@ use crate::inferencia::{ConexaoIa, Quadro};
 
 /// Quadros de entrada guardados para o caso de o resultado da IA atrasar.
 const QUADROS_HISTORICO: usize = 8;
+/// Quadros de folga dados à thread de IA antes de usar o resultado.
+///
+/// O driver às vezes completa dois quadros no mesmo callback (pedaços que não são
+/// múltiplos de 480, mic a 44,1 kHz); com um quadro só de folga, o segundo saía cru e a
+/// alternância entre quadros tratados e crus soava robótica, com zumbido de 100 Hz.
+const QUADROS_FOLGA_IA: u64 = 2;
 
 /// A supressão de ruído na cadeia.
 #[derive(Debug)]
@@ -76,10 +82,13 @@ impl EfeitoSupressaoRuido {
         }
     }
 
-    /// Atraso do modelo + um quadro da troca com a thread (1 920 amostras = 40 ms).
+    /// Atraso do modelo + a folga da troca com a thread (2 400 amostras = 50 ms).
     pub(crate) fn latencia(&self) -> Amostras {
         self.conexao.as_ref().map_or(Amostras::ZERO, |estado| {
-            Amostras::new(estado.ia.latencia_modelo.valor() + QUADRO_MODELO_AMOSTRAS)
+            Amostras::new(
+                estado.ia.latencia_modelo.valor()
+                    + QUADROS_FOLGA_IA as usize * QUADRO_MODELO_AMOSTRAS,
+            )
         })
     }
 }
@@ -114,7 +123,7 @@ impl EstadoConexao {
                 .fetch_add(1, Ordering::Relaxed);
         }
         self.ia.thread.unpark();
-        match sequencia.checked_sub(1) {
+        match sequencia.checked_sub(QUADROS_FOLGA_IA) {
             Some(anterior) => self.emitir(anterior),
             None => self.empurrar_saida(None),
         }

@@ -3,13 +3,17 @@ import { PainelConfiguracoes } from '../features/configuracoes/components/Painel
 import { CadeiaEfeitos } from '../features/efeitos/components/CadeiaEfeitos'
 import { PainelEntrada } from '../features/entrada/components/PainelEntrada'
 import { useAvisosDispositivo } from '../features/entrada/hooks/useDispositivos'
+import { PainelFacil } from '../features/facil/components/PainelFacil'
 import { useAlertasMotor } from '../features/motor/hooks/useMotor'
 import { Opcoes } from '../shared/components/audio'
 import { executandoNoTauri } from '../shared/tauri'
 import { cores } from '../theme/sistema'
 import { AvisoBandeja } from './AvisoBandeja'
+import { AvisoSaidaPadrao } from './AvisoSaidaPadrao'
 import { BannerAudio } from './BannerAudio'
 import { Cabecalho } from './Cabecalho'
+
+type Modo = 'facil' | 'completo' | 'avancado'
 
 function Painel({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -43,13 +47,20 @@ function Painel({ titulo, children }: { titulo: string; children: React.ReactNod
 /** Cabeçalho + cadeia no centro + coluna lateral com entrada e medidores. */
 export function LayoutPrincipal({ lateral }: { lateral?: React.ReactNode }) {
   const [configuracoes, setConfiguracoes] = useState(false)
-  const [avancado, setAvancado] = useState(false)
+  const [modo, setModoEstado] = useState<Modo>(
+    () => (localStorage.getItem('mixerx.modo') as Modo | null) ?? 'facil'
+  )
+  const setModo = (novo: Modo) => {
+    localStorage.setItem('mixerx.modo', novo)
+    setModoEstado(novo)
+  }
   useAlertasMotor()
   useAvisosDispositivo()
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
       <Cabecalho aoAbrirConfiguracoes={() => setConfiguracoes(true)} />
+      <AvisoSaidaPadrao />
       <BannerAudio />
       {!executandoNoTauri() && (
         <div
@@ -90,23 +101,26 @@ export function LayoutPrincipal({ lateral }: { lateral?: React.ReactNode }) {
           >
             <div>
               <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, letterSpacing: -0.3 }}>
-                Cadeia de efeitos
+                {modo === 'facil' ? 'Ajuste a sua voz' : 'Todos os efeitos'}
               </h1>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: cores.textoSuave }}>
-                Na ordem em que a sua voz passa. Duplo clique num controle volta ao padrão.
+                {modo === 'facil'
+                  ? 'O essencial, em 5 passos. Clique no ? para entender cada um.'
+                  : 'Na ordem em que a sua voz passa. Duplo clique num controle volta ao padrão.'}
               </p>
             </div>
             <Opcoes
-              rotulo="Controles"
-              valor={avancado ? 'avancado' : 'simples'}
+              rotulo="Modo"
+              valor={modo}
               opcoes={[
-                { valor: 'simples', texto: 'Simples' },
+                { valor: 'facil', texto: 'Fácil' },
+                { valor: 'completo', texto: 'Completo' },
                 { valor: 'avancado', texto: 'Avançado' },
               ]}
-              aoMudar={(modo) => setAvancado(modo === 'avancado')}
+              aoMudar={setModo}
             />
           </div>
-          <CadeiaEfeitos avancado={avancado} />
+          {modo === 'facil' ? <PainelFacil /> : <CadeiaEfeitos avancado={modo === 'avancado'} />}
         </main>
         <aside
           style={{

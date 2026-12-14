@@ -16,7 +16,7 @@ pub async fn ler_configuracao(
     Ok(travar(&estado.configuracao).clone())
 }
 
-/// Substitui e salva a configuração.
+/// Substitui e salva a configuração (aplica atalhos, auto-start e overlay).
 #[tauri::command]
 pub async fn salvar_configuracao(
     configuracao: ConfiguracaoApp,
@@ -27,7 +27,6 @@ pub async fn salvar_configuracao(
     let anterior = travar(&estado.configuracao).clone();
     let salva = estado.alterar_configuracao(|atual| *atual = configuracao)?;
     if let Err(erro) = sistema::aplicar_configuracao(&app, &salva) {
-        // Atalho ocupado por outro programa: volta ao que funcionava.
         estado.alterar_configuracao(|atual| *atual = anterior.clone())?;
         let _restaurado = sistema::aplicar_configuracao(&app, &anterior);
         return Err(erro);

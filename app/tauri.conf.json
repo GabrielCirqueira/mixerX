@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "identifier": "com.cirqueirax.mixerx",
   "build": {
-    "beforeDevCommand": "npm --prefix ../web run dev",
-    "beforeBuildCommand": "npm --prefix ../web run build",
+    "beforeDevCommand": "npm --prefix web run dev",
+    "beforeBuildCommand": "npm --prefix web run build",
     "devUrl": "http://127.0.0.1:5173",
     "frontendDist": "../web/dist"
   },

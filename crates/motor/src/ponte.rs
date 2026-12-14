@@ -5,7 +5,7 @@
 //! a 48 kHz:
 //!
 //! ```text
-//! mic (taxa do mic) ─▶ LadoEntrada: reamostra → acumula blocos de 480 → processa → ring
+//! mic (taxa do mic) ─▶ LadoEntrada: [anti-aliasing] → reamostra → acumula blocos de 480 → processa → ring
 //! ring ─▶ LadoSaida: espera o pré-enchimento → reamostra com correção de deriva → saída
 //! ```
 //!
@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use atomic_float::AtomicF32;
-use dsp::{Amostras, Milissegundos, TaxaAmostragem};
+use dsp::{Amostras, Biquad, Coeficientes, Milissegundos, TaxaAmostragem};
 use rtrb::{Consumer, Producer, RingBuffer};
 
 use crate::acumulador::Acumulador;
@@ -58,6 +58,10 @@ const GANHO_INTEGRAL_PPM_POR_AMOSTRA: f64 = 0.05;
 const CORRECAO_MAXIMA_PPM: f64 = 1_000.0;
 /// Coeficiente da média móvel exponencial do nível exibido (≈ 1 s com callbacks de 10 ms).
 const COEFICIENTE_MEDIA_NIVEL: f64 = 0.01;
+/// Corte do filtro anti-aliasing usado quando o microfone roda acima de 48 kHz.
+const CORTE_ANTI_ALIASING_HZ: f32 = 20_000.0;
+/// Q dos dois estágios de um Butterworth de 4ª ordem.
+const Q_BUTTERWORTH_4: [f32; 2] = [0.541_196_1, 1.306_563];
 
 /// Parâmetros da ponte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,9 +151,19 @@ pub fn criar_ponte(config: ConfigPonte) -> (LadoEntrada, LadoSaida, Arc<Estatist
     let estatisticas = Arc::new(EstatisticasPonte::default());
     let reamostrador_entrada = (config.taxa_entrada != TAXA_INTERNA)
         .then(|| Reamostrador::new(config.taxa_entrada, TAXA_INTERNA));
+    let anti_aliasing = (config.taxa_entrada > TAXA_INTERNA).then(|| {
+        Q_BUTTERWORTH_4.map(|q| {
+            Biquad::new(Coeficientes::passa_baixa(
+                CORTE_ANTI_ALIASING_HZ,
+                q,
+                config.taxa_entrada,
+            ))
+        })
+    });
     let entrada = LadoEntrada {
         para_taxa_interna: razao(config.taxa_entrada),
         reamostrador: reamostrador_entrada,
+        anti_aliasing,
         rascunho: vec![0.0; RASCUNHO_ENTRADA_AMOSTRAS],
         acumulador: Acumulador::new(Amostras::new(TAMANHO_BLOCO_AMOSTRAS)),
         produtor,
@@ -182,6 +196,9 @@ fn razao(taxa: TaxaAmostragem) -> f64 {
 pub struct LadoEntrada {
     para_taxa_interna: f64,
     reamostrador: Option<Reamostrador>,
+    /// Passa-baixa antes de reduzir a taxa (mic a 96 kHz, por exemplo): sem ele o que
+    /// passa de 24 kHz dobraria para dentro da faixa audível como chiado.
+    anti_aliasing: Option<[Biquad; 2]>,
     rascunho: Vec<f32>,
     acumulador: Acumulador,
     produtor: Producer<f32>,
@@ -204,7 +221,13 @@ impl LadoEntrada {
             });
             return;
         };
-        let mut fonte = amostras.iter().copied();
+        let mut filtro = self.anti_aliasing.as_mut();
+        let mut fonte = amostras.iter().map(|&amostra| match filtro.as_mut() {
+            Some([primeiro, segundo]) => {
+                segundo.processar_amostra(primeiro.processar_amostra(amostra))
+            }
+            None => amostra,
+        });
         let mut puxar = || fonte.next();
         loop {
             let mut produzidas = 0;

@@ -12,6 +12,7 @@ export function BannerAudio() {
     return null
   }
   const reconectando = estado.tipo === 'reconectando'
+  const semCabo = estado.motivo.includes('VB-Cable')
   const cor = reconectando ? cores.alerta : cores.perigo
   return (
     <div
@@ -29,7 +30,26 @@ export function BannerAudio() {
     >
       {reconectando ? <RefreshCw size={16} className="mx-girar" /> : <AlertTriangle size={16} />}
       <span style={{ flex: 1, color: cores.texto }}>
-        {estado.motivo}
+        {semCabo ? (
+          <>
+            O VB-Cable não está instalado: é ele que leva a sua voz ao Discord.{' '}
+            <a
+              href="https://vb-audio.com/Cable/"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: cores.alerta, fontWeight: 600 }}
+            >
+              Baixar VB-Cable
+            </a>
+            <span style={{ color: cores.textoSuave }}>
+              {' '}
+              · Para testar agora, escolha os seus fones em{' '}
+              <strong>Entrada e saída → Enviar para</strong>.
+            </span>
+          </>
+        ) : (
+          estado.motivo
+        )}
         {reconectando && (
           <span style={{ color: cores.textoSuave }}>
             {' '}

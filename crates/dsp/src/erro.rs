@@ -46,8 +46,8 @@ pub enum ErroDsp {
         valor: f32,
     },
 
-    /// A taxa de amostragem não faz parte do conjunto suportado pelo motor (`44100` ou `48000` Hz).
-    #[error("A taxa de amostragem de {valor} Hz não é suportada (use 44100 ou 48000 Hz).")]
+    /// A taxa de amostragem não é uma das taxas de dispositivo conhecidas (8 kHz a 192 kHz).
+    #[error("A taxa de amostragem de {valor} Hz não é suportada (use de 8000 a 192000 Hz).")]
     TaxaAmostragemNaoSuportada {
         /// Taxa em Hz rejeitada.
         valor: u32,

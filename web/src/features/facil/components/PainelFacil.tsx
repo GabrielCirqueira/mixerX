@@ -1,0 +1,271 @@
+import { type ReactNode, useEffect, useState } from 'react'
+import { Ajuda } from '../../../shared/components/Ajuda'
+import { Fader, Interruptor, Opcoes } from '../../../shared/components/audio'
+import { useCanalTelemetria } from '../../../shared/hooks/useCanalTelemetria'
+import { useCanvasAnimado } from '../../../shared/hooks/useCanvasAnimado'
+import { cores } from '../../../theme/sistema'
+import { useAjustarEfeito } from '../../efeitos/hooks/useEfeitos'
+import { usePresetAtual } from '../../presets/hooks/usePresets'
+import { OuvirMinhaVoz } from './OuvirMinhaVoz'
+
+function Cartao(props: {
+  numero: number
+  titulo: string
+  frase: string
+  ajuda: string
+  ligado?: boolean
+  aoAlternar?: (ligado: boolean) => void
+  children: ReactNode
+}) {
+  const ativo = props.ligado ?? true
+  return (
+    <section
+      style={{
+        background: cores.cartao,
+        border: `1px solid ${ativo ? cores.bordaForte : cores.borda}`,
+        borderRadius: 16,
+        padding: 18,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+      }}
+    >
+      <header style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+        <span
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 8,
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: 12,
+            fontWeight: 700,
+            background: ativo ? cores.sinalSuave : cores.controle,
+            color: ativo ? cores.sinal : cores.textoApagado,
+            flexShrink: 0,
+          }}
+        >
+          {props.numero}
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3
+            style={{
+              margin: 0,
+              fontSize: 15,
+              fontWeight: 650,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              position: 'relative',
+            }}
+          >
+            {props.titulo} <Ajuda texto={props.ajuda} />
+          </h3>
+          <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: cores.textoSuave }}>
+            {props.frase}
+          </p>
+        </div>
+        {props.aoAlternar && (
+          <Interruptor ligado={ativo} rotulo={props.titulo} aoAlternar={props.aoAlternar} />
+        )}
+      </header>
+      <div style={{ opacity: ativo ? 1 : 0.45, pointerEvents: ativo ? 'auto' : 'none' }}>
+        {props.children}
+      </div>
+    </section>
+  )
+}
+
+/** Barra do microfone com a faixa ideal da fala marcada (−24 a −12 dB). */
+function MedidorVolume() {
+  const telemetria = useCanalTelemetria()
+  const estourando = useEntradaEstourando()
+  const canvas = useCanvasAnimado((ctx, largura, altura) => {
+    const x = (db: number) => ((Math.max(-60, Math.min(0, db)) + 60) / 60) * largura
+    ctx.fillStyle = cores.controle
+    ctx.fillRect(0, 0, largura, altura)
+    ctx.fillStyle = 'rgba(47,224,138,0.18)'
+    ctx.fillRect(x(-24), 0, x(-12) - x(-24), altura)
+    const nivel = telemetria.current?.entrada.nivelDb ?? -60
+    const pico = telemetria.current?.entrada.picoDb ?? -60
+    const bom = (nivel ?? -60) >= -24 && (nivel ?? -60) <= -12
+    ctx.fillStyle = (pico ?? -60) > -3 ? cores.perigo : bom ? cores.sinal : cores.textoSuave
+    ctx.fillRect(0, altura * 0.25, x(nivel ?? -60), altura * 0.5)
+    ctx.fillStyle = cores.texto
+    ctx.fillRect(x(pico ?? -60) - 1, 0, 2, altura)
+  })
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label="Volume do microfone"
+        style={{ width: '100%', height: 16, borderRadius: 6, display: 'block' }}
+      />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          fontSize: 11,
+          color: cores.textoApagado,
+        }}
+      >
+        <span>baixo demais</span>
+        <span style={{ color: cores.sinal }}>faixa ideal ao falar</span>
+        <span>estourando</span>
+      </div>
+      {estourando && (
+        <p
+          role="alert"
+          style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: cores.perigo }}
+        >
+          Seu microfone está estourando: a voz chega distorcida e nenhum ajuste daqui conserta isso.
+          Abaixe o nível no Windows: Configurações → Sistema → Som → seu microfone → Volume de
+          entrada (comece em 70) e, se houver, desligue o "Aumento do microfone".
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Fica verdadeiro por 3 s depois de qualquer pico acima de −1 dBFS na entrada. */
+function useEntradaEstourando(): boolean {
+  const telemetria = useCanalTelemetria()
+  const [estourando, definirEstourando] = useState(false)
+  useEffect(() => {
+    let ultimoEstouro = 0
+    const intervalo = window.setInterval(() => {
+      const agora = Date.now()
+      if ((telemetria.current?.entrada.picoDb ?? -100) > -1) ultimoEstouro = agora
+      definirEstourando(agora - ultimoEstouro < 3000)
+    }, 100)
+    return () => window.clearInterval(intervalo)
+  }, [telemetria])
+  return estourando
+}
+
+const NIVEIS_RUIDO = { suave: 25, medio: 45, forte: 100 } as const
+const NIVEIS_COMPRESSAO = {
+  leve: { limiar_db: -18, razao: 2 },
+  media: { limiar_db: -24, razao: 3 },
+  forte: { limiar_db: -30, razao: 5 },
+} as const
+
+/** Modo fácil: só o essencial, em linguagem simples. */
+export function PainelFacil() {
+  const atual = usePresetAtual()
+  const ajustar = useAjustarEfeito()
+  const e = atual.data?.preset.efeitos
+  if (!e) return null
+
+  const forca = e.supressao_ruido.forca_db ?? 30
+  const nivelRuido = forca <= 30 ? 'suave' : forca <= 60 ? 'medio' : 'forte'
+  const razao = e.compressor.razao ?? 3
+  const nivelCompressao = razao <= 2.5 ? 'leve' : razao <= 4 ? 'media' : 'forte'
+  const limiarGate = e.gate.limiar_db ?? -45
+  // Slider "quanto corta": 0 = só corta silêncio total (−75 dB), 100 = corta bastante (−25 dB).
+  const corte = Math.round(((limiarGate + 75) / 50) * 100)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 820 }}>
+      <OuvirMinhaVoz />
+      <Cartao
+        numero={1}
+        titulo="Volume do microfone"
+        frase="Fale normalmente: a barra deve ficar na faixa verde."
+        ajuda="É o volume do seu microfone antes de qualquer tratamento. Muito baixo, os outros efeitos não funcionam direito; muito alto, a voz estoura (barra vermelha). Ajuste falando no seu tom normal."
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <MedidorVolume />
+          <Fader
+            rotulo="Volume"
+            valor={e.ganho_entrada.ganho_db ?? 0}
+            padrao={0}
+            minimo={-12}
+            maximo={24}
+            passo={0.5}
+            unidade="dB"
+            aoMudar={(ganho_db) => ajustar('ganho_entrada', { ganho_db })}
+          />
+        </div>
+      </Cartao>
+      <Cartao
+        numero={2}
+        titulo="Tirar ruído de fundo"
+        frase="Some com ventilador, teclado, rua e ar-condicionado. Sua voz fica."
+        ajuda="Uma inteligência artificial separa a sua voz do barulho. 'Suave' mantém a voz mais natural; 'Forte' limpa mais, mas em excesso pode deixar a voz um pouco metálica. Comece no Médio."
+        ligado={e.supressao_ruido.ativo}
+        aoAlternar={(ativo) => ajustar('supressao_ruido', { ...e.supressao_ruido, ativo })}
+      >
+        <Opcoes
+          rotulo="Intensidade"
+          valor={nivelRuido}
+          opcoes={[
+            { valor: 'suave', texto: 'Suave' },
+            { valor: 'medio', texto: 'Médio' },
+            { valor: 'forte', texto: 'Forte' },
+          ]}
+          aoMudar={(n) =>
+            ajustar('supressao_ruido', { ...e.supressao_ruido, forca_db: NIVEIS_RUIDO[n] })
+          }
+        />
+      </Cartao>
+      <Cartao
+        numero={3}
+        titulo="Silenciar quando eu não falo"
+        frase="Corta o som entre as frases, para ninguém ouvir respiração ou teclado."
+        ajuda="Se ainda ouvir barulho quando está calado, mova para a direita (corta mais). Se o começo ou o fim das palavras estiver sumindo, mova para a esquerda (corta menos)."
+        ligado={e.gate.ativo}
+        aoAlternar={(ativo) => ajustar('gate', { ...e.gate, ativo })}
+      >
+        <Fader
+          rotulo="Quanto corta (esquerda: só silêncio · direita: corta mais)"
+          valor={corte}
+          padrao={60}
+          minimo={0}
+          maximo={100}
+          passo={1}
+          casas={0}
+          unidade="%"
+          aoMudar={(v) => ajustar('gate', { ...e.gate, limiar_db: -75 + (v / 100) * 50 })}
+        />
+      </Cartao>
+      <Cartao
+        numero={4}
+        titulo="Volume constante"
+        frase="Deixa a voz no mesmo volume, sem gritos altos demais nem partes sumindo."
+        ajuda="Quando você fala alto, ele abaixa; quando fala baixo, você continua audível. 'Leve' é quase imperceptível; 'Forte' deixa a voz bem uniforme, estilo rádio."
+        ligado={e.compressor.ativo}
+        aoAlternar={(ativo) => ajustar('compressor', { ...e.compressor, ativo })}
+      >
+        <Opcoes
+          rotulo="Intensidade"
+          valor={nivelCompressao}
+          opcoes={[
+            { valor: 'leve', texto: 'Leve' },
+            { valor: 'media', texto: 'Média' },
+            { valor: 'forte', texto: 'Forte' },
+          ]}
+          aoMudar={(n) => ajustar('compressor', { ...e.compressor, ...NIVEIS_COMPRESSAO[n] })}
+        />
+      </Cartao>
+      <Cartao
+        numero={5}
+        titulo="Volume final"
+        frase="Quão alto você chega no Discord. Se os amigos disserem que está baixo, aumente."
+        ajuda="É o último ajuste antes de sair. Um limitador de segurança nunca deixa passar do máximo, então aumentar aqui não estoura."
+      >
+        <Fader
+          rotulo="Volume final"
+          valor={e.ganho_saida.ganho_db ?? 0}
+          padrao={0}
+          minimo={-12}
+          maximo={12}
+          passo={0.5}
+          unidade="dB"
+          aoMudar={(ganho_db) => ajustar('ganho_saida', { ganho_db })}
+        />
+      </Cartao>
+    </div>
+  )
+}

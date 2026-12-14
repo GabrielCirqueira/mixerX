@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Ajuda } from '../../../shared/components/Ajuda'
 import { IndicadorReducao, Interruptor } from '../../../shared/components/audio'
 import { cores } from '../../../theme/sistema'
 import type { DefEfeito } from '../definicoes'
@@ -61,16 +62,19 @@ export function CartaoEfeito({ definicao, ordem, ativo, aoAlternar, children, la
               fontSize: 14,
               fontWeight: 650,
               color: ativo ? cores.texto : cores.textoSuave,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              position: 'relative',
             }}
           >
-            {definicao.titulo}
+            {definicao.titulo} <Ajuda texto={definicao.ajuda} />
           </h3>
           <p style={{ margin: '4px 0 0', fontSize: 12, lineHeight: 1.45, color: cores.textoSuave }}>
             {definicao.descricao}
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {definicao.reducao && ativo && <IndicadorReducao campo={definicao.reducao} />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
           {definicao.alternavel && (
             <Interruptor
               ligado={ativo}
@@ -80,6 +84,20 @@ export function CartaoEfeito({ definicao, ordem, ativo, aoAlternar, children, la
           )}
         </div>
       </header>
+      {definicao.reducao && ativo && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 11,
+            color: cores.textoApagado,
+          }}
+        >
+          <span>Redução agora</span>
+          <IndicadorReducao campo={definicao.reducao} />
+        </div>
+      )}
       <div style={{ opacity: ativo ? 1 : 0.55, transition: 'opacity 150ms' }}>{children}</div>
     </section>
   )

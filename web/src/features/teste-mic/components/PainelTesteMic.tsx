@@ -172,7 +172,8 @@ export function PainelTesteMic() {
       />
       {atual?.avisoAltoFalante && (
         <p style={{ margin: 0, fontSize: 12, color: cores.alerta }}>
-          Parece um alto-falante: use fones para evitar microfonia.
+          Se isto for uma caixa de som (e não fones), o microfone vai captar o retorno e dar
+          microfonia.
         </p>
       )}
 

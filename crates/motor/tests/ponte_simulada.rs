@@ -236,3 +236,33 @@ fn processar_recebe_blocos_de_480_a_48khz_mesmo_com_mic_a_44_1khz() {
     assert!(tamanhos.iter().all(|&tamanho| tamanho == 480));
     assert!(tamanhos.len().abs_diff(total_esperado) <= 1, "{tamanhos:?}");
 }
+
+/// Microfone Realtek de fábrica: 96 kHz. Antes a taxa virava 48 kHz no caminho, a ponte
+/// recebia o dobro de amostras e descartava metade (voz robótica e picotada).
+#[test]
+fn mic_a_96khz_fica_estavel_e_mantem_o_seno() {
+    let taxa_96 = TaxaAmostragem::try_from(96_000).unwrap();
+    let resultado = simular(
+        (taxa_96, 60.0),
+        (TaxaAmostragem::HZ_48000, -40.0),
+        120.0,
+        20.0,
+    );
+    assert_estavel(&resultado);
+    let saida = &resultado.saida;
+    let rms = (saida.iter().map(|a| a * a).sum::<f32>() / saida.len() as f32).sqrt();
+    assert!(
+        (rms - 0.5 / 2.0_f32.sqrt()).abs() < 0.02,
+        "o seno de 1 kHz devia passar inteiro pelo anti-aliasing: rms {rms}"
+    );
+    let cruzamentos = saida
+        .windows(2)
+        .filter(|par| par[0] <= 0.0 && par[1] > 0.0)
+        .count() as f32;
+    let segundos = saida.len() as f32 / 48_000.0;
+    assert!(
+        (cruzamentos / segundos - 1_000.0).abs() < 5.0,
+        "frequência mudou: {} Hz",
+        cruzamentos / segundos
+    );
+}

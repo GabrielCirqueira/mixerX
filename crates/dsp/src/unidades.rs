@@ -18,6 +18,12 @@ const GANHO_LINEAR_SILENCIO: f32 = 1.0e-6;
 
 const TAXA_44100_HZ: u32 = 44_100;
 const TAXA_48000_HZ: u32 = 48_000;
+/// Taxas que os dispositivos costumam usar; o motor converte qualquer uma para 48 kHz.
+///
+/// Placas Realtek, por exemplo, vêm de fábrica com o microfone a 96 kHz.
+const TAXAS_DISPOSITIVO_HZ: [u32; 11] = [
+    8_000, 11_025, 16_000, 22_050, 32_000, 44_100, 48_000, 88_200, 96_000, 176_400, 192_000,
+];
 const METADE_NYQUIST: f32 = 0.5;
 const MILISSEGUNDOS_POR_SEGUNDO: f32 = 1_000.0;
 
@@ -151,7 +157,10 @@ impl fmt::Display for GanhoLinear {
     }
 }
 
-/// Taxa de amostragem suportada pelo motor de áudio (`44_100` ou `48_000` Hz).
+/// Taxa de amostragem de um dispositivo ou do motor (de `8_000` a `192_000` Hz).
+///
+/// Os efeitos rodam sempre a 48 kHz; as outras taxas só aparecem nas pontas, onde a
+/// ponte converte o microfone e as saídas para a taxa interna.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TaxaAmostragem(u32);
 
@@ -192,7 +201,7 @@ impl TryFrom<u32> for TaxaAmostragem {
 
     fn try_from(valor: u32) -> Result<Self, Self::Error> {
         match valor {
-            TAXA_44100_HZ | TAXA_48000_HZ => Ok(Self(valor)),
+            valor if TAXAS_DISPOSITIVO_HZ.contains(&valor) => Ok(Self(valor)),
             _ => Err(ErroDsp::TaxaAmostragemNaoSuportada { valor }),
         }
     }
@@ -465,7 +474,7 @@ mod tests {
     }
 
     #[test]
-    fn taxa_amostragem_aceita_apenas_44100_e_48000() {
+    fn taxa_amostragem_aceita_so_taxas_de_dispositivo() {
         let t44 = TaxaAmostragem::try_from(44_100).unwrap();
         assert_eq!(t44, TaxaAmostragem::HZ_44100);
         assert!((t44.nyquist() - 22_050.0).abs() < f32::EPSILON);
@@ -475,9 +484,11 @@ mod tests {
         assert!((t48.nyquist() - 24_000.0).abs() < f32::EPSILON);
         assert!((t48.periodo() - (1.0 / 48_000.0)).abs() < 1.0e-9);
 
+        assert_eq!(TaxaAmostragem::try_from(96_000).unwrap().valor(), 96_000);
+        assert_eq!(TaxaAmostragem::try_from(192_000).unwrap().valor(), 192_000);
         assert_eq!(
-            TaxaAmostragem::try_from(96_000),
-            Err(ErroDsp::TaxaAmostragemNaoSuportada { valor: 96_000 })
+            TaxaAmostragem::try_from(12_345),
+            Err(ErroDsp::TaxaAmostragemNaoSuportada { valor: 12_345 })
         );
         assert_eq!(
             TaxaAmostragem::try_from(0),

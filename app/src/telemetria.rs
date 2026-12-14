@@ -15,22 +15,28 @@ use tauri_specta::Event;
 use tracing::{info, warn};
 
 use crate::bandeja;
-use crate::ciclo_vida::{Amostragem, Direcao, EstadoMotor};
+use crate::ciclo_vida::{dispositivos_presentes, Amostragem, Direcao, EstadoMotor};
 use crate::estado::{travar, EstadoApp};
 use crate::eventos::{
     DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado,
     TesteMicPronto, TipoAlerta,
 };
-use crate::vigia::{Motivo, Vigia};
+use crate::vigia::Motivo;
 
 /// Período de envio (≈ 30 Hz).
 pub const PERIODO: Duration = Duration::from_millis(33);
-/// Quadros por segundo da thread (para tarefas de 1 em 1 s, como a bandeja).
-const QUADROS_POR_SEGUNDO: u32 = 30;
+/// Período da thread do vigia.
+const PERIODO_VIGIA: Duration = Duration::from_millis(250);
+/// Voltas do vigia por segundo (a bandeja é conferida 1×/s).
+const VOLTAS_POR_SEGUNDO: u32 = 4;
 /// Carga a partir da qual avisamos sobrecarga.
 const CARGA_ALERTA: f32 = 0.9;
 /// Intervalo mínimo entre dois alertas do mesmo tipo.
 const INTERVALO_ALERTA: Duration = Duration::from_secs(10);
+/// Intervalo do resumo de saúde do áudio no log.
+const INTERVALO_DIAGNOSTICO: Duration = Duration::from_secs(5);
+/// Pico de entrada a partir do qual o microfone conta como estourando, em dBFS.
+const PICO_ESTOURO_DB: f32 = -0.5;
 
 /// Nível de um medidor, já com balística (subida instantânea, queda suave, pico retido).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, Type)]
@@ -173,12 +179,66 @@ pub fn iniciar(app: AppHandle) -> IoResult<JoinHandle<()>> {
         .spawn(move || laco(&app))
 }
 
+/// Resumo periódico no log: falhas de áudio no intervalo, para diagnosticar som picotado.
+#[derive(Debug)]
+struct Diagnostico {
+    inicio: Instant,
+    underruns: u64,
+    overruns: u64,
+    ia_atrasados: u64,
+    ia_processados: u64,
+    pico_entrada_db: f32,
+    leituras_estouradas: u32,
+}
+
+impl Diagnostico {
+    fn new(agora: Instant) -> Self {
+        Self {
+            inicio: agora,
+            underruns: 0,
+            overruns: 0,
+            ia_atrasados: 0,
+            ia_processados: 0,
+            pico_entrada_db: f32::NEG_INFINITY,
+            leituras_estouradas: 0,
+        }
+    }
+
+    fn observar(&mut self, t: &TelemetriaAudio, agora: Instant) {
+        self.pico_entrada_db = self.pico_entrada_db.max(t.pico_entrada_db);
+        if t.pico_entrada_db > PICO_ESTOURO_DB {
+            self.leituras_estouradas += 1;
+        }
+        if agora.duration_since(self.inicio) < INTERVALO_DIAGNOSTICO {
+            return;
+        }
+        info!(
+            underruns = t.underruns.saturating_sub(self.underruns),
+            overruns = t.overruns.saturating_sub(self.overruns),
+            ia_atrasados = t.quadros_ia_atrasados.saturating_sub(self.ia_atrasados),
+            ia_processados = t.quadros_ia_processados.saturating_sub(self.ia_processados),
+            pico_entrada_db = self.pico_entrada_db,
+            leituras_estouradas = self.leituras_estouradas,
+            latencia_cadeia_ms = t.latencia_cadeia_ms,
+            latencia_ponte_ms = t.latencia_ponte_ms,
+            carga_ia = t.carga_ia,
+            "audio.diagnostico"
+        );
+        *self = Self {
+            underruns: t.underruns,
+            overruns: t.overruns,
+            ia_atrasados: t.quadros_ia_atrasados,
+            ia_processados: t.quadros_ia_processados,
+            ..Self::new(agora)
+        };
+    }
+}
+
 fn laco(app: &AppHandle) {
     let mut balistica = Balistica::default();
+    let mut diagnostico = Diagnostico::new(Instant::now());
     let mut vigilancia = Vigilancia::default();
     let mut anterior = Instant::now();
-    let mut vigia = Vigia::new(anterior, SystemTime::now());
-    let mut quadros: u32 = 0;
     loop {
         thread::sleep(PERIODO);
         let estado = app.state::<EstadoApp>();
@@ -187,11 +247,12 @@ fn laco(app: &AppHandle) {
         }
         let agora = Instant::now();
         let amostragem = travar(&estado.audio).amostrar();
-        tratar_falhas(app, &estado, &amostragem, &mut vigia, agora);
+        tratar_falhas(app, &estado, &amostragem, agora);
         if amostragem.teste_concluido {
             emitir(app, &TesteMicPronto(travar(&estado.audio).estado_teste()));
         }
         if let Some(telemetria) = amostragem.telemetria.as_ref() {
+            diagnostico.observar(telemetria, agora);
             for alerta in vigilancia.alertas(telemetria, agora) {
                 emitir(app, &alerta);
             }
@@ -202,59 +263,90 @@ fn laco(app: &AppHandle) {
             );
             travar(&estado.canal).enviar(pacote);
         }
-        vigiar(app, &estado, &amostragem, &mut vigia, agora);
+        vigiar_rapido(app, &estado, &amostragem, agora);
         anterior = agora;
         salvar_se_preciso(app, &estado, agora);
-        quadros = quadros.wrapping_add(1);
-        if quadros.is_multiple_of(QUADROS_POR_SEGUNDO) {
+    }
+}
+
+/// Checagens baratas, a 30 Hz: *watchdog* e volta da hibernação.
+fn vigiar_rapido(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem, agora: Instant) {
+    let rodando = *travar(&estado.audio).estado() == EstadoMotor::Rodando;
+    let motivo = {
+        let mut vigia = travar(&estado.vigia);
+        let suspensao = vigia.voltou_de_suspensao(agora, SystemTime::now());
+        let blocos = amostragem.telemetria.map_or(0, |t| t.blocos_processados);
+        let parado = vigia.observar_blocos(rodando, blocos, agora);
+        match (rodando, parado, suspensao) {
+            (true, Some(motivo), _) => Some(motivo),
+            (true, None, true) => Some(Motivo::VoltouDaHibernacao),
+            _ => None,
+        }
+    };
+    if let Some(motivo) = motivo {
+        cair(app, estado, motivo, agora);
+    }
+}
+
+/// Sobe a thread `mixerx-vigia`: as checagens lentas (listar dispositivos, reabrir o áudio,
+/// redesenhar a bandeja) ficam longe da telemetria, que nunca engasga por causa delas.
+///
+/// # Errors
+///
+/// Se o sistema não deixar criar a thread.
+pub fn iniciar_vigia(app: AppHandle) -> IoResult<JoinHandle<()>> {
+    thread::Builder::new()
+        .name("mixerx-vigia".to_owned())
+        .spawn(move || laco_vigia(&app))
+}
+
+fn laco_vigia(app: &AppHandle) {
+    let mut voltas: u32 = 0;
+    loop {
+        thread::sleep(PERIODO_VIGIA);
+        let estado = app.state::<EstadoApp>();
+        if estado.encerrando.load(Ordering::Acquire) {
+            break;
+        }
+        vigiar_lento(app, &estado, Instant::now());
+        voltas = voltas.wrapping_add(1);
+        if voltas.is_multiple_of(VOLTAS_POR_SEGUNDO) {
             bandeja::atualizar(app);
         }
     }
 }
 
-/// *Watchdog*, hibernação, presença dos dispositivos e reconexão com espera crescente.
-fn vigiar(
-    app: &AppHandle,
-    estado: &EstadoApp,
-    amostragem: &Amostragem,
-    vigia: &mut Vigia,
-    agora: Instant,
-) {
-    let estado_motor = travar(&estado.audio).estado().clone();
-    let rodando = estado_motor == EstadoMotor::Rodando;
-    let suspensao = vigia.voltou_de_suspensao(agora, SystemTime::now());
-    if rodando {
-        let blocos = amostragem.telemetria.map_or(0, |t| t.blocos_processados);
-        if let Some(motivo) = vigia.observar_blocos(true, blocos, agora) {
-            cair(app, estado, vigia, motivo, agora);
-            return;
-        }
-        if suspensao {
-            cair(app, estado, vigia, Motivo::VoltouDaHibernacao, agora);
-            return;
-        }
-        if vigia.hora_de_verificar_presenca(agora)
-            && !travar(&estado.audio).dispositivos_presentes()
-        {
-            cair(app, estado, vigia, Motivo::DispositivoSumiu, agora);
+/// Presença dos dispositivos (a cada 2 s) e reconexão com espera crescente.
+fn vigiar_lento(app: &AppHandle, estado: &EstadoApp, agora: Instant) {
+    let (estado_motor, (entrada, saida)) = {
+        let audio = travar(&estado.audio);
+        (audio.estado().clone(), audio.ids_em_uso())
+    };
+    if estado_motor == EstadoMotor::Rodando {
+        let verificar = travar(&estado.vigia).hora_de_verificar_presenca(agora);
+        // Listar dispositivos é lento: sem nenhum lock nas mãos.
+        if verificar && !dispositivos_presentes(entrada.as_ref(), saida.as_ref()) {
+            cair(app, estado, Motivo::DispositivoSumiu, agora);
         }
         return;
     }
-    vigia.observar_blocos(false, 0, agora);
     let EstadoMotor::Reconectando { motivo, .. } = estado_motor else {
         // Parado pelo usuário ou falha definitiva: ninguém tenta reconectar.
-        vigia.encerrar(agora);
+        travar(&estado.vigia).encerrar(agora);
         return;
     };
-    if vigia.reconectando().is_none() {
-        vigia.iniciar_reconexao(agora);
-    }
-    if !vigia.hora_de_tentar(agora) {
-        return;
+    {
+        let mut vigia = travar(&estado.vigia);
+        if vigia.reconectando().is_none() {
+            vigia.iniciar_reconexao(agora);
+        }
+        if !vigia.hora_de_tentar(agora) {
+            return;
+        }
     }
     match estado.reiniciar_audio() {
         Ok(status) => {
-            vigia.encerrar(agora);
+            travar(&estado.vigia).encerrar(Instant::now());
             info!("audio.reconectado");
             if let Some(entrada) = status.entrada.as_ref() {
                 emitir(
@@ -268,7 +360,7 @@ fn vigiar(
             emitir(app, &MotorEstado(status));
         }
         Err(erro) => {
-            let tentativas = vigia.falhou(agora);
+            let tentativas = travar(&estado.vigia).falhou(Instant::now());
             let status = {
                 let mut audio = travar(&estado.audio);
                 audio.marcar_reconectando(tentativas, motivo);
@@ -281,24 +373,18 @@ fn vigiar(
 }
 
 /// O áudio caiu: fecha tudo, avisa e agenda a reconexão.
-fn cair(app: &AppHandle, estado: &EstadoApp, vigia: &mut Vigia, motivo: Motivo, agora: Instant) {
+fn cair(app: &AppHandle, estado: &EstadoApp, motivo: Motivo, agora: Instant) {
     warn!(?motivo, "audio.caiu");
     let status = {
         let mut audio = travar(&estado.audio);
         audio.marcar_reconectando(0, motivo.mensagem().to_owned());
         audio.status()
     };
-    vigia.iniciar_reconexao(agora);
+    travar(&estado.vigia).iniciar_reconexao(agora);
     emitir(app, &MotorEstado(status));
 }
 
-fn tratar_falhas(
-    app: &AppHandle,
-    estado: &EstadoApp,
-    amostragem: &Amostragem,
-    vigia: &mut Vigia,
-    agora: Instant,
-) {
+fn tratar_falhas(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem, agora: Instant) {
     let Some(falha) = amostragem
         .falhas
         .iter()
@@ -318,7 +404,7 @@ fn tratar_falhas(
         travar(&estado.audio).desligar_monitor();
         return;
     }
-    cair(app, estado, vigia, Motivo::DispositivoSumiu, agora);
+    cair(app, estado, Motivo::DispositivoSumiu, agora);
 }
 
 fn salvar_se_preciso(app: &AppHandle, estado: &EstadoApp, agora: Instant) {

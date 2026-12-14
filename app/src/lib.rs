@@ -102,7 +102,8 @@ pub fn especificacao() -> Especificacao<Wry> {
 /// Inicializa os logs e sobe o Tauri.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn executar() {
-    let filtro = EnvFilter::try_from_default_env().unwrap_or_else(|_erro| EnvFilter::new("info"));
+    let filtro =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_erro| EnvFilter::new("info,df=error"));
     fmt().with_env_filter(filtro).init();
 
     if let Err(erro) = iniciar_tauri() {
@@ -174,6 +175,8 @@ fn preparar(app: &mut App) -> Result<()> {
     }
     let thread_telemetria = telemetria::iniciar(identificador.clone())?;
     *travar(&app.state::<EstadoApp>().thread_telemetria) = Some(thread_telemetria);
+    let thread_vigia = telemetria::iniciar_vigia(identificador.clone())?;
+    *travar(&app.state::<EstadoApp>().thread_vigia) = Some(thread_vigia);
     thread::Builder::new()
         .name("mixerx-inicio".to_owned())
         .spawn(move || ligar_audio(&identificador))?;
@@ -231,6 +234,9 @@ fn encerrar(app: &AppHandle) {
     };
     estado.encerrando.store(true, Ordering::Release);
     if let Some(thread) = travar(&estado.thread_telemetria).take() {
+        let _encerrada = thread.join();
+    }
+    if let Some(thread) = travar(&estado.thread_vigia).take() {
         let _encerrada = thread.join();
     }
     estado.encerrar();

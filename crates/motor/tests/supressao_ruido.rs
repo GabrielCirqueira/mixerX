@@ -13,8 +13,8 @@ use motor::{criar_motor, ControleMotor, Estado, Motor};
 const BLOCO: usize = 480;
 const TAXA: TaxaAmostragem = TaxaAmostragem::HZ_48000;
 const INDICE_PASSA_ALTA: usize = 1;
-/// 30 ms do modelo + 10 ms da troca com a thread.
-const LATENCIA_IA: usize = 1_920;
+/// 30 ms do modelo + 20 ms de folga da troca com a thread.
+const LATENCIA_IA: usize = 2_400;
 const INDICE_GATE: usize = 4;
 const INDICE_DE_ESSER: usize = 6;
 const INDICE_COMPRESSOR: usize = 7;
@@ -127,7 +127,7 @@ fn ruido_cai_mais_de_20_db_e_a_voz_perde_menos_de_3_db() {
         "em tempo real nada atrasa"
     );
     assert!(
-        (telemetria.latencia_cadeia_ms - 43.5).abs() < 0.01,
+        (telemetria.latencia_cadeia_ms - 53.5).abs() < 0.01,
         "{}",
         telemetria.latencia_cadeia_ms
     );

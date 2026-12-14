@@ -34,6 +34,8 @@ export interface DefEfeito {
   campo: CampoEfeito
   titulo: string
   descricao: string
+  /** Explicação em linguagem simples (botão ?). */
+  ajuda: string
   /** Tem interruptor (ganhos e limiter estão sempre ligados). */
   alternavel: boolean
   reducao?: CampoReducao
@@ -47,6 +49,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'ganho_entrada',
     titulo: 'Ganho de entrada',
     descricao: 'Volume do microfone antes de tudo. Ajuste até a fala ficar perto de −18 dB.',
+    ajuda:
+      'Volume do microfone antes de tudo. Fale normalmente e deixe o medidor IN perto de −18 dB: muito baixo, os efeitos não agem; muito alto, estoura.',
     alternavel: false,
     parametros: [
       {
@@ -65,6 +69,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'passa_alta',
     titulo: 'Passa-alta',
     descricao: 'Corta os graves abaixo do corte: ronco, vento e batidas na mesa.',
+    ajuda:
+      'Remove sons muito graves que você não precisa: ronco do PC, vento, batida na mesa. 80 Hz serve para quase todo mundo; vozes muito graves podem preferir 60 Hz.',
     alternavel: true,
     parametros: [
       {
@@ -93,6 +99,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'notch',
     titulo: 'Anti-zumbido',
     descricao: 'Remove o zumbido da rede elétrica (50/60 Hz). Ligue só se ouvir o “hum”.',
+    ajuda:
+      "Remove o 'hummm' constante da rede elétrica que alguns microfones captam. No Brasil é 60 Hz. Deixe desligado se você não ouve esse zumbido.",
     alternavel: true,
     parametros: [],
     discretos: [
@@ -119,6 +127,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'supressao_ruido',
     titulo: 'Supressão de ruído (IA)',
     descricao: 'Rede neural que separa a sua voz de ventilador, teclado, rua e ar-condicionado.',
+    ajuda:
+      "Uma IA separa sua voz do barulho de fundo. 'Força' é quanto o ruído pode ser reduzido: 30 dB é natural; acima de 50 pode deixar a voz levemente metálica.",
     alternavel: true,
     parametros: [
       {
@@ -147,6 +157,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'gate',
     titulo: 'Noise gate',
     descricao: 'Silencia o microfone quando você não está falando. Abre acima do limiar.',
+    ajuda:
+      "Fecha o microfone quando o som fica abaixo do 'Limiar'. Barulho passando entre as frases: suba o limiar. Começo das palavras sumindo: abaixe. 'Fechado' é quanto ele abaixa (−80 = silêncio).",
     alternavel: true,
     reducao: 'reducaoGateDb',
     parametros: [
@@ -212,6 +224,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'eq',
     titulo: 'Equalizador',
     descricao: 'Molda o timbre em 6 bandas: mais corpo, mais clareza, menos nasal.',
+    ajuda:
+      'Ajusta o timbre por faixas: graves (corpo), médios (presença) e agudos (brilho). Arraste os pontos no gráfico. Pequenas mudanças (±3 dB) já fazem diferença.',
     alternavel: true,
     parametros: [],
   },
@@ -219,6 +233,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'de_esser',
     titulo: 'De-esser',
     descricao: 'Suaviza os “S” e “X” estridentes sem abafar a voz.',
+    ajuda:
+      "Abaixa só os chiados do 'S' e 'X' quando eles ficam fortes demais. Se os 'S' ainda incomodam, abaixe o limiar.",
     alternavel: true,
     reducao: 'reducaoDeEsserDb',
     parametros: [
@@ -255,6 +271,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'compressor',
     titulo: 'Compressor',
     descricao: 'Aproxima as partes fortes e fracas da fala para um volume constante.',
+    ajuda:
+      "Diminui a diferença entre fala alta e baixa. 'Limiar' é onde começa a agir; 'Razão' é o quanto aperta (3:1 é natural, 6:1 é forte).",
     alternavel: true,
     reducao: 'reducaoCompressorDb',
     parametros: [
@@ -331,6 +349,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'ganho_saida',
     titulo: 'Ganho de saída',
     descricao: 'Volume final enviado ao Discord, depois de todo o tratamento.',
+    ajuda:
+      'Volume final que chega ao Discord. Pode aumentar sem medo: o limiter logo depois impede que estoure.',
     alternavel: false,
     parametros: [
       {
@@ -349,6 +369,8 @@ export const CADEIA: ReadonlyArray<DefEfeito> = [
     campo: 'limiter',
     titulo: 'Limiter de segurança',
     descricao: 'Teto que nunca deixa a saída estourar. Sempre ligado.',
+    ajuda:
+      "Rede de segurança: nada passa do 'Teto'. Fica sempre ligado para nunca estourar o ouvido de quem te escuta.",
     alternavel: false,
     reducao: 'reducaoLimiterDb',
     parametros: [

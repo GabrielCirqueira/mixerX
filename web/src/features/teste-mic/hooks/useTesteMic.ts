@@ -23,12 +23,6 @@ export function useDefinirMonitor() {
     mutationFn: (ajuste: AjusteMonitor) => apiTesteMic.definirMonitor(ajuste),
     onSuccess: (status) => {
       cliente.setQueryData(CHAVE_MONITOR, status)
-      if (status.avisoAltoFalante) {
-        avisar.alerta(
-          'Use fones de ouvido',
-          'Com alto-falantes o microfone capta o monitor e dá microfonia.'
-        )
-      }
     },
     onError: (erro) => avisar.erro(erro, 'Não foi possível ajustar o monitor'),
   })

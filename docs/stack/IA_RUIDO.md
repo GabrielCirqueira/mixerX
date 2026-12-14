@@ -12,7 +12,7 @@ remover ruído estacionário e transiente em tempo real. Decisão e medições: 
 | Taxa | 48 kHz (a do motor) |
 | Quadro (salto) | 480 amostras = 10 ms (o bloco do motor) |
 | Latência do modelo | 1 440 amostras = 30 ms (`fft − salto + lookahead × salto`, lida do modelo) |
-| Latência do efeito | 1 920 amostras = 40 ms (+1 quadro da thread), declarada em `latencia()` |
+| Latência do efeito | 2 400 amostras = 50 ms (30 ms do modelo + 2 quadros de folga da thread: com 1 só, dois quadros completados no mesmo callback faziam o segundo sair cru e o som ficava robótico), declarada em `latencia()` |
 | Custo | 0,77 ms por quadro (release, ~8 % de um núcleo) |
 | Modelo | `assets/modelos/DeepFilterNet3_onnx.tar.gz`, embutido com `include_bytes!` |
 

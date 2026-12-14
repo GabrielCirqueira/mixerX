@@ -58,7 +58,7 @@ export const commands = {
 	exportarPreset: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<null>("exportar_preset", { id }, options),
 	/** Configuração atual. */
 	lerConfiguracao: (options?: InvokeOptions) => __TAURI_INVOKE<ConfiguracaoApp_Serialize>("ler_configuracao", undefined, options),
-	/** Substitui e salva a configuração. */
+	/** Substitui e salva a configuração (aplica atalhos, auto-start e overlay). */
 	salvarConfiguracao: (configuracao: ConfiguracaoApp_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ConfiguracaoApp_Serialize>("salvar_configuracao", { configuracao }, options),
 	/** Registra o canal por onde a interface recebe a telemetria (~30 Hz). Um novo substitui o anterior. */
 	abrirCanalTelemetria: (canal: Channel<PacoteTelemetria>, options?: InvokeOptions) => __TAURI_INVOKE<null>("abrir_canal_telemetria", { canal }, options),
