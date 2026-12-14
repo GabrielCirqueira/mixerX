@@ -13,6 +13,7 @@ import {
 import { type ReactNode, useState } from 'react'
 import { Botao } from '../../../shared/components/Botao'
 import { Dialogo } from '../../../shared/components/Dialogo'
+import { Dica } from '../../../shared/components/Dica'
 import { cores } from '../../../theme/sistema'
 import {
   usarApagar,
@@ -251,6 +252,30 @@ export function SeletorPreset() {
           </Menu.Positioner>
         </Portal>
       </Menu.Root>
+      <div style={{ display: 'flex', gap: 6 }}>
+        {!deFabrica && atual.data?.alterado && (
+          <Dica texto="Grava os ajustes atuais neste preset. (Ele também se salva sozinho 1 segundo depois de cada mudança.)">
+            <Botao compacto onClick={() => salvar.mutate(undefined)} disabled={salvar.isPending}>
+              <Save size={14} /> Salvar
+            </Botao>
+          </Dica>
+        )}
+        <Dica
+          texto={
+            deFabrica
+              ? 'Os presets de fábrica não mudam. Salve os seus ajustes com um nome para poder voltar a eles quando quiser.'
+              : 'Cria um preset novo com os ajustes atuais, com o nome que você escolher.'
+          }
+        >
+          <Botao
+            compacto
+            variante={deFabrica && atual.data?.alterado ? 'primario' : undefined}
+            onClick={() => setPedido({ tipo: 'salvar_como' })}
+          >
+            <FilePlus2 size={14} /> {deFabrica ? 'Salvar meus ajustes' : 'Salvar como novo'}
+          </Botao>
+        </Dica>
+      </div>
 
       <Dialogo
         aberto={pedido?.tipo === 'salvar_como' || pedido?.tipo === 'renomear'}

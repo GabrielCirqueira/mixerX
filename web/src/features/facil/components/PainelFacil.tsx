@@ -6,7 +6,7 @@ import { useCanvasAnimado } from '../../../shared/hooks/useCanvasAnimado'
 import { cores } from '../../../theme/sistema'
 import { useAjustarEfeito } from '../../efeitos/hooks/useEfeitos'
 import { usePresetAtual } from '../../presets/hooks/usePresets'
-import { OuvirMinhaVoz } from './OuvirMinhaVoz'
+import { AjusteAutomatico } from './AjusteAutomatico'
 
 function Cartao(props: {
   numero: number
@@ -167,8 +167,14 @@ export function PainelFacil() {
   const corte = Math.round(((limiarGate + 75) / 50) * 100)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 820 }}>
-      <OuvirMinhaVoz />
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+        gap: 14,
+        alignItems: 'start',
+      }}
+    >
       <Cartao
         numero={1}
         titulo="Volume do microfone"
@@ -177,11 +183,16 @@ export function PainelFacil() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <MedidorVolume />
+          <AjusteAutomatico
+            ganhoAtual={e.ganho_entrada.ganho_db ?? 0}
+            aoAjustar={(ganho_db) => ajustar('ganho_entrada', { ganho_db })}
+          />
           <Fader
-            rotulo="Volume"
+            rotulo="Volume do microfone"
+            dica="Aumenta ou diminui o volume que entra no MixerX. Arraste, use − e + ou clique no número para digitar. Se a barra acima fica vermelha, abaixe."
             valor={e.ganho_entrada.ganho_db ?? 0}
             padrao={0}
-            minimo={-12}
+            minimo={-24}
             maximo={24}
             passo={0.5}
             unidade="dB"
@@ -199,6 +210,7 @@ export function PainelFacil() {
       >
         <Opcoes
           rotulo="Intensidade"
+          dica="Suave: tira só o ruído constante (ventilador), voz bem natural. Médio: tira também teclado e barulhos curtos; o recomendado. Forte: remove tudo que não for voz; se a voz falhar ou ficar metálica, volte para o Médio."
           valor={nivelRuido}
           opcoes={[
             { valor: 'suave', texto: 'Suave' },
@@ -219,7 +231,8 @@ export function PainelFacil() {
         aoAlternar={(ativo) => ajustar('gate', { ...e.gate, ativo })}
       >
         <Fader
-          rotulo="Quanto corta (esquerda: só silêncio · direita: corta mais)"
+          rotulo="Quanto corta"
+          dica="Esquerda: só fecha no silêncio total. Direita: fecha também com barulhos mais altos. Se o começo das palavras some, mova para a esquerda."
           valor={corte}
           padrao={60}
           minimo={0}
@@ -228,6 +241,24 @@ export function PainelFacil() {
           casas={0}
           unidade="%"
           aoMudar={(v) => ajustar('gate', { ...e.gate, limiar_db: -75 + (v / 100) * 50 })}
+        />
+        <Fader
+          rotulo="Esperar antes de fechar"
+          dica="Quanto tempo o microfone continua aberto depois que você para de falar. Se ouve 'cortinhos' no fim das palavras ou nas pausas curtas, aumente (300 a 500 ms)."
+          valor={e.gate.hold_ms ?? 150}
+          padrao={200}
+          minimo={20}
+          maximo={800}
+          passo={10}
+          casas={0}
+          unidade="ms"
+          aoMudar={(hold_ms) =>
+            ajustar('gate', {
+              ...e.gate,
+              hold_ms,
+              release_ms: Math.max(e.gate.release_ms ?? 150, 150),
+            })
+          }
         />
       </Cartao>
       <Cartao
@@ -240,6 +271,7 @@ export function PainelFacil() {
       >
         <Opcoes
           rotulo="Intensidade"
+          dica="Leve: quase imperceptível. Média: voz uniforme, boa para jogos e calls. Forte: estilo rádio, tudo no mesmo volume."
           valor={nivelCompressao}
           opcoes={[
             { valor: 'leve', texto: 'Leve' },
@@ -257,6 +289,7 @@ export function PainelFacil() {
       >
         <Fader
           rotulo="Volume final"
+          dica="Volume que chega no Discord. Um limitador de segurança nunca deixa estourar, então pode aumentar à vontade."
           valor={e.ganho_saida.ganho_db ?? 0}
           padrao={0}
           minimo={-12}

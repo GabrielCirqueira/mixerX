@@ -1,4 +1,5 @@
 import { AlertTriangle, ExternalLink, Info } from 'lucide-react'
+import { Dica } from '../../../shared/components/Dica'
 import { Selecao } from '../../../shared/components/Selecao'
 import { cores } from '../../../theme/sistema'
 import { useStatusMotor } from '../../motor/hooks/useMotor'
@@ -25,28 +26,38 @@ export function PainelEntrada() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <Selecao
-        rotulo="Microfone"
-        valor={microfoneAtual}
-        vazio={entradas.isLoading ? 'Procurando…' : 'Escolha o microfone'}
-        desabilitado={ocupado}
-        opcoes={(entradas.data ?? []).map((d) => ({
-          valor: d.id,
-          texto: d.padrao ? `${d.nome} (padrão)` : d.nome,
-        }))}
-        aoMudar={(id) => escolherEntrada.mutate(id)}
-      />
-      <Selecao
-        rotulo="Enviar para"
-        valor={saidaAtual}
-        vazio="VB-Cable (automático)"
-        desabilitado={ocupado}
-        opcoes={(saidas.data ?? []).map((d) => ({
-          valor: d.id,
-          texto: d.caboVirtual ? `${d.nome} ★` : d.nome,
-        }))}
-        aoMudar={(id) => escolherSaida.mutate(id)}
-      />
+      <Dica
+        bloco
+        texto="O microfone físico que você usa para falar. Escolha o mesmo em que você fala no Discord (não escolha o CABLE Output aqui)."
+      >
+        <Selecao
+          rotulo="Microfone"
+          valor={microfoneAtual}
+          vazio={entradas.isLoading ? 'Procurando…' : 'Escolha o microfone'}
+          desabilitado={ocupado}
+          opcoes={(entradas.data ?? []).map((d) => ({
+            valor: d.id,
+            texto: d.padrao ? `${d.nome} (padrão)` : d.nome,
+          }))}
+          aoMudar={(id) => escolherEntrada.mutate(id)}
+        />
+      </Dica>
+      <Dica
+        bloco
+        texto="Para onde vai a voz tratada. Deixe no VB-Cable (CABLE Input, marcado com ★) e escolha 'CABLE Output' como microfone no Discord. Escolher os seus fones aqui só serve para testar."
+      >
+        <Selecao
+          rotulo="Enviar para"
+          valor={saidaAtual}
+          vazio="VB-Cable (automático)"
+          desabilitado={ocupado}
+          opcoes={(saidas.data ?? []).map((d) => ({
+            valor: d.id,
+            texto: d.caboVirtual ? `${d.nome} ★` : d.nome,
+          }))}
+          aoMudar={(id) => escolherSaida.mutate(id)}
+        />
+      </Dica>
       {cabo.data && !cabo.data.instalado ? (
         <div
           style={{

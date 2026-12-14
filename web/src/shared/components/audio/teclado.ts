@@ -1,4 +1,4 @@
-import type { KeyboardEvent, WheelEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import { type Faixa, passoDe } from './escala'
 
 /** Setas, PageUp/PageDown (×10), Home/End para controles do tipo slider. */
@@ -27,17 +27,4 @@ export function teclaDeSlider(
     return
   }
   evento.preventDefault()
-}
-
-/** Roda do mouse: um passo por entalhe. */
-export function rodaDeSlider(
-  evento: WheelEvent,
-  valor: number,
-  faixa: Faixa,
-  aoMudar: (valor: number) => void
-) {
-  if (evento.deltaY === 0) {
-    return
-  }
-  aoMudar(passoDe(valor, faixa, evento.deltaY < 0 ? 1 : -1, evento.shiftKey ? 0.2 : 1))
 }

@@ -1,5 +1,6 @@
 import { Download, Headphones, Mic, Play, Square } from 'lucide-react'
 import { Botao } from '../../../shared/components/Botao'
+import { Dica } from '../../../shared/components/Dica'
 import { Selecao } from '../../../shared/components/Selecao'
 import { Fader, Interruptor, Opcoes } from '../../../shared/components/audio'
 import { useCanalTelemetria } from '../../../shared/hooks/useCanalTelemetria'
@@ -136,22 +137,30 @@ export function PainelTesteMic() {
         >
           <Headphones size={13} /> Monitor nos fones
         </h2>
-        <Interruptor
-          ligado={atual?.ativo ?? false}
-          rotulo="Monitor"
-          desabilitado={!atual || definir.isPending}
-          aoAlternar={(ativo) => ajustar({ ativo })}
-        />
+        <Dica texto="Liga o retorno: você escuta nos fones a sua voz como o Discord recebe, em tempo real, enquanto mexe nos ajustes.">
+          <Interruptor
+            ligado={atual?.ativo ?? false}
+            rotulo="Monitor"
+            desabilitado={!atual || definir.isPending}
+            aoAlternar={(ativo) => ajustar({ ativo })}
+          />
+        </Dica>
       </div>
-      <Selecao
-        rotulo="Fones"
-        valor={atual?.dispositivo?.id ?? ''}
-        vazio="Saída padrão do Windows"
-        opcoes={fones.map((d) => ({ valor: d.id, texto: d.nome }))}
-        aoMudar={(id) => ajustar({ dispositivo: id })}
-      />
+      <Dica
+        bloco
+        texto="Onde você escuta o retorno. Fones ligados na placa de som aparecem como 'Alto-falantes (Realtek…)'; isso é normal."
+      >
+        <Selecao
+          rotulo="Fones"
+          valor={atual?.dispositivo?.id ?? ''}
+          vazio="Saída padrão do Windows"
+          opcoes={fones.map((d) => ({ valor: d.id, texto: d.nome }))}
+          aoMudar={(id) => ajustar({ dispositivo: id })}
+        />
+      </Dica>
       <Fader
         rotulo="Volume do monitor"
+        dica="Só o volume que VOCÊ escuta nos fones. Não muda nada no que o Discord recebe."
         valor={atual?.volumeDb ?? -6}
         padrao={-6}
         minimo={-60}
@@ -163,6 +172,7 @@ export function PainelTesteMic() {
       />
       <Opcoes
         rotulo="Ouvir ao vivo"
+        dica="Com MixerX: sua voz tratada (como o Discord ouve). Original: o microfone cru, para comparar a diferença."
         valor={atual?.fonte ?? 'tratada'}
         opcoes={[
           { valor: 'tratada', texto: 'Com MixerX' },
@@ -225,6 +235,7 @@ export function PainelTesteMic() {
           </div>
           <Opcoes
             rotulo="Ouvir (troca sem parar)"
+            dica="Troque entre A e B enquanto toca para comparar a mesma frase sem e com o MixerX."
             valor={versao}
             opcoes={[
               { valor: 'original', texto: 'A · Original' },

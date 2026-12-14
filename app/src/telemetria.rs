@@ -7,7 +7,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime};
 
 use dispositivos::FalhaFluxo;
-use motor::{MedidorBalistico, TelemetriaAudio};
+use motor::{MedidorBalistico, RetratoPonte, TelemetriaAudio};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -189,6 +189,7 @@ struct Diagnostico {
     ia_processados: u64,
     pico_entrada_db: f32,
     leituras_estouradas: u32,
+    underruns_monitor: u64,
 }
 
 impl Diagnostico {
@@ -201,10 +202,11 @@ impl Diagnostico {
             ia_processados: 0,
             pico_entrada_db: f32::NEG_INFINITY,
             leituras_estouradas: 0,
+            underruns_monitor: 0,
         }
     }
 
-    fn observar(&mut self, t: &TelemetriaAudio, agora: Instant) {
+    fn observar(&mut self, t: &TelemetriaAudio, monitor: Option<&RetratoPonte>, agora: Instant) {
         self.pico_entrada_db = self.pico_entrada_db.max(t.pico_entrada_db);
         if t.pico_entrada_db > PICO_ESTOURO_DB {
             self.leituras_estouradas += 1;
@@ -212,8 +214,12 @@ impl Diagnostico {
         if agora.duration_since(self.inicio) < INTERVALO_DIAGNOSTICO {
             return;
         }
+        let underruns_monitor = monitor.map_or(0, |m| m.underruns);
         info!(
             underruns = t.underruns.saturating_sub(self.underruns),
+            underruns_monitor = underruns_monitor.saturating_sub(self.underruns_monitor),
+            overruns_monitor = monitor.map_or(0, |m| m.overruns),
+            latencia_monitor_ms = monitor.map_or(0.0, |m| m.latencia_estimada.valor()),
             overruns = t.overruns.saturating_sub(self.overruns),
             ia_atrasados = t.quadros_ia_atrasados.saturating_sub(self.ia_atrasados),
             ia_processados = t.quadros_ia_processados.saturating_sub(self.ia_processados),
@@ -229,6 +235,7 @@ impl Diagnostico {
             overruns: t.overruns,
             ia_atrasados: t.quadros_ia_atrasados,
             ia_processados: t.quadros_ia_processados,
+            underruns_monitor,
             ..Self::new(agora)
         };
     }
@@ -252,7 +259,7 @@ fn laco(app: &AppHandle) {
             emitir(app, &TesteMicPronto(travar(&estado.audio).estado_teste()));
         }
         if let Some(telemetria) = amostragem.telemetria.as_ref() {
-            diagnostico.observar(telemetria, agora);
+            diagnostico.observar(telemetria, amostragem.monitor.as_ref(), agora);
             for alerta in vigilancia.alertas(telemetria, agora) {
                 emitir(app, &alerta);
             }

@@ -3,8 +3,10 @@ import { PainelConfiguracoes } from '../features/configuracoes/components/Painel
 import { CadeiaEfeitos } from '../features/efeitos/components/CadeiaEfeitos'
 import { PainelEntrada } from '../features/entrada/components/PainelEntrada'
 import { useAvisosDispositivo } from '../features/entrada/hooks/useDispositivos'
+import { OuvirMinhaVoz } from '../features/facil/components/OuvirMinhaVoz'
 import { PainelFacil } from '../features/facil/components/PainelFacil'
 import { useAlertasMotor } from '../features/motor/hooks/useMotor'
+import { Dica } from '../shared/components/Dica'
 import { Opcoes } from '../shared/components/audio'
 import { executandoNoTauri } from '../shared/tauri'
 import { cores } from '../theme/sistema'
@@ -105,21 +107,24 @@ export function LayoutPrincipal({ lateral }: { lateral?: React.ReactNode }) {
               </h1>
               <p style={{ margin: '4px 0 0', fontSize: 13, color: cores.textoSuave }}>
                 {modo === 'facil'
-                  ? 'O essencial, em 5 passos. Clique no ? para entender cada um.'
-                  : 'Na ordem em que a sua voz passa. Duplo clique num controle volta ao padrão.'}
+                  ? 'O essencial, em 5 passos. Passe o mouse em qualquer controle para ver o que ele faz.'
+                  : 'Na ordem em que a sua voz passa. Passe o mouse em qualquer controle para ver o que ele faz.'}
               </p>
             </div>
-            <Opcoes
-              rotulo="Modo"
-              valor={modo}
-              opcoes={[
-                { valor: 'facil', texto: 'Fácil' },
-                { valor: 'completo', texto: 'Completo' },
-                { valor: 'avancado', texto: 'Avançado' },
-              ]}
-              aoMudar={setModo}
-            />
+            <Dica texto="Fácil: só os 5 ajustes essenciais, em português simples. Completo: todos os efeitos com os controles principais. Avançado: todos os controles de cada efeito, para quem já entende de áudio.">
+              <Opcoes
+                rotulo="Modo"
+                valor={modo}
+                opcoes={[
+                  { valor: 'facil', texto: 'Fácil' },
+                  { valor: 'completo', texto: 'Completo' },
+                  { valor: 'avancado', texto: 'Avançado' },
+                ]}
+                aoMudar={setModo}
+              />
+            </Dica>
           </div>
+          <OuvirMinhaVoz />
           {modo === 'facil' ? <PainelFacil /> : <CadeiaEfeitos avancado={modo === 'avancado'} />}
         </main>
         <aside

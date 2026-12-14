@@ -12,8 +12,8 @@ use dispositivos::{
 };
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{
-    criar_motor, criar_ponte, ConfigPonte, ControleMotor, EstatisticasPonte, ServicoInferencia,
-    TelemetriaAudio, VersaoAB, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
+    criar_motor, criar_ponte, ConfigPonte, ControleMotor, EstatisticasPonte, RetratoPonte,
+    ServicoInferencia, TelemetriaAudio, VersaoAB, TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
 };
 use presets::Preset;
 use rtrb::{Consumer, RingBuffer};
@@ -127,6 +127,8 @@ pub struct Amostragem {
     pub espectro: Vec<f32>,
     /// O teste A/B acabou de terminar de gravar.
     pub teste_concluido: bool,
+    /// Ponte dos fones (monitor), se ligado.
+    pub monitor: Option<RetratoPonte>,
 }
 
 /// Dono do motor e dos fluxos.
@@ -143,6 +145,7 @@ pub struct ServicoAudio {
     saida: Option<InfoDispositivo>,
     falhas: Vec<(Direcao, Consumer<FalhaFluxo>)>,
     ponte: Option<Arc<EstatisticasPonte>>,
+    ponte_monitor: Option<Arc<EstatisticasPonte>>,
     bypass: bool,
     monitor: Option<InfoDispositivo>,
     /// O monitor deve reabrir junto com o áudio.
@@ -171,6 +174,7 @@ impl ServicoAudio {
             saida: None,
             falhas: Vec::new(),
             ponte: None,
+            ponte_monitor: None,
             bypass: false,
             monitor: None,
             monitor_desejado: false,
@@ -322,7 +326,7 @@ impl ServicoAudio {
                 id: fones.unwrap_or("fones").to_owned(),
             })?;
         let configuracao = escolher_configuracao(&escolhida, Preferencia::SAIDA)?;
-        let (lado_entrada, mut lado_saida, _estatisticas) =
+        let (lado_entrada, mut lado_saida, estatisticas_monitor) =
             criar_ponte(ConfigPonte::new(TAXA_INTERNA, taxa(configuracao.taxa_hz)));
         let (mut falhas, leitor) = RingBuffer::new(CAPACIDADE_FALHAS_MONITOR);
         self.fluxos.abrir_monitor(PedidoMonitor {
@@ -344,6 +348,7 @@ impl ServicoAudio {
             .retain(|(direcao, _)| *direcao != Direcao::Monitor);
         self.falhas.push((Direcao::Monitor, leitor));
         self.monitor = Some(escolhida);
+        self.ponte_monitor = Some(estatisticas_monitor);
         Ok(())
     }
 
@@ -556,6 +561,11 @@ impl ServicoAudio {
             self.gravando_antes = self.controle.gravando();
         }
         Amostragem {
+            monitor: self
+                .ponte_monitor
+                .as_ref()
+                .filter(|_| self.monitor.is_some())
+                .map(|ponte| ponte.retrato()),
             telemetria,
             falhas,
             espectro,

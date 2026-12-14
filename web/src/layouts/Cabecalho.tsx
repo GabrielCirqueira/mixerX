@@ -2,6 +2,7 @@ import { Mic, MicOff, Power, Settings2 } from 'lucide-react'
 import { useBypassGeral, useMudo, useStatusMotor } from '../features/motor/hooks/useMotor'
 import { SeletorPreset } from '../features/presets/components/SeletorPreset'
 import { Botao } from '../shared/components/Botao'
+import { Dica } from '../shared/components/Dica'
 import { cores } from '../theme/sistema'
 import { IndicadorStatus } from './IndicadorStatus'
 
@@ -54,31 +55,34 @@ export function Cabecalho({ aoAbrirConfiguracoes }: { aoAbrirConfiguracoes: () =
       <SeletorPreset />
       <div style={{ flex: 1 }} />
       <IndicadorStatus />
-      <Botao
-        variante={mudo ? 'perigo' : 'secundario'}
-        icone={mudo ? <MicOff size={15} /> : <Mic size={15} />}
-        aria-pressed={mudo}
-        title="Mutar: o Discord recebe silêncio (atalho configurável)"
-        onClick={() => mutar.mutate(!mudo)}
-      >
-        {mudo ? 'Mutado' : 'Mutar'}
-      </Botao>
-      <Botao
-        variante={ligado ? 'perigo' : 'secundario'}
-        icone={<Power size={15} />}
-        aria-pressed={ligado}
-        title="Bypass geral: ouve o microfone sem nenhum efeito (para comparar)"
-        onClick={() => bypass.mutate(!ligado)}
-      >
-        {ligado ? 'Bypass ligado' : 'Bypass'}
-      </Botao>
-      <Botao
-        variante="fantasma"
-        aria-label="Configurações"
-        title="Configurações"
-        icone={<Settings2 size={18} />}
-        onClick={aoAbrirConfiguracoes}
-      />
+      <Dica texto="Mutar: o Discord passa a receber silêncio, mas o MixerX continua aberto. Clique de novo para voltar. Dá para criar um atalho de teclado nas configurações (engrenagem).">
+        <Botao
+          variante={mudo ? 'perigo' : 'secundario'}
+          icone={mudo ? <MicOff size={15} /> : <Mic size={15} />}
+          aria-pressed={mudo}
+          onClick={() => mutar.mutate(!mudo)}
+        >
+          {mudo ? 'Mutado' : 'Mutar'}
+        </Botao>
+      </Dica>
+      <Dica texto="Bypass: desliga todos os efeitos de uma vez e manda a voz crua. Serve para comparar com e sem o MixerX. Lembre de desligar depois!">
+        <Botao
+          variante={ligado ? 'perigo' : 'secundario'}
+          icone={<Power size={15} />}
+          aria-pressed={ligado}
+          onClick={() => bypass.mutate(!ligado)}
+        >
+          {ligado ? 'Bypass ligado' : 'Bypass'}
+        </Botao>
+      </Dica>
+      <Dica texto="Configurações: iniciar com o Windows, atalhos de teclado, bandeja e aviso de mudo.">
+        <Botao
+          variante="fantasma"
+          aria-label="Configurações"
+          icone={<Settings2 size={18} />}
+          onClick={aoAbrirConfiguracoes}
+        />
+      </Dica>
     </header>
   )
 }

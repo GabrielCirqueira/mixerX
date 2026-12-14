@@ -2,6 +2,7 @@ import { Selecao } from '../../../shared/components/Selecao'
 import { Interruptor, Knob } from '../../../shared/components/audio'
 import { formatarHertz } from '../../../shared/utils/unidades'
 import { cores } from '../../../theme/sistema'
+import { ajudaDe } from '../ajudas'
 import type { ConfigBandaEq, ConfigEq, TipoBandaConfig } from '../api'
 import { CurvaEq } from '../eq/CurvaEq'
 
@@ -38,7 +39,7 @@ export function ControlesEq({ config, padrao, avancado, aoMudar }: Props) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${avancado ? 3 : 6}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(auto-fill, minmax(${avancado ? 280 : 220}px, 1fr))`,
           gap: 10,
         }}
       >
@@ -94,9 +95,10 @@ export function ControlesEq({ config, padrao, avancado, aoMudar }: Props) {
                   />
                 </div>
               )}
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
                 <Knob
                   rotulo="Ganho"
+                  dica={ajudaDe('eq', 'ganho_db')}
                   minimo={-18}
                   maximo={18}
                   passo={0.5}
@@ -110,7 +112,8 @@ export function ControlesEq({ config, padrao, avancado, aoMudar }: Props) {
                 {avancado && (
                   <>
                     <Knob
-                      rotulo="Freq."
+                      rotulo="Frequência"
+                      dica={ajudaDe('eq', 'frequencia_hz')}
                       minimo={20}
                       maximo={20000}
                       passo={1}
@@ -122,7 +125,8 @@ export function ControlesEq({ config, padrao, avancado, aoMudar }: Props) {
                       aoMudar={(frequencia_hz) => mudarBanda(indice, { ...banda, frequencia_hz })}
                     />
                     <Knob
-                      rotulo="Q"
+                      rotulo="Largura (Q)"
+                      dica={ajudaDe('eq', 'q')}
                       minimo={0.1}
                       maximo={10}
                       passo={0.01}
