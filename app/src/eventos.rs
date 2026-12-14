@@ -50,6 +50,8 @@ pub enum TipoAlerta {
     NanRecorrente,
     /// A saída ficou sem amostras.
     Falhas,
+    /// O som dos fones voltou para o microfone (laço de microfonia): o monitor foi desligado.
+    Microfonia,
 }
 
 /// Alerta do motor (aparece como aviso na interface).

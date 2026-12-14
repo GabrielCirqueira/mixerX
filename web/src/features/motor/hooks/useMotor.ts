@@ -50,7 +50,16 @@ export function useBypassGeral() {
 
 /** Avisos do motor (CPU alta, efeito isolado) viram toasts. */
 export function useAlertasMotor() {
-  useEventoTauri(eventosMotor.alerta, (alerta) => avisar.alerta('Atenção', alerta.mensagem))
+  const cliente = useQueryClient()
+  useEventoTauri(eventosMotor.alerta, (alerta) => {
+    if (alerta.tipo === 'microfonia') {
+      // O monitor foi desligado pelo motor: atualiza o interruptor e o "Ouvir minha voz".
+      cliente.invalidateQueries({ queryKey: ['monitor'] })
+      avisar.alerta('Microfonia detectada', alerta.mensagem, 20000)
+      return
+    }
+    avisar.alerta('Atenção', alerta.mensagem)
+  })
 }
 
 export function useMudo() {

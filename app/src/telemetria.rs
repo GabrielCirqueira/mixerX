@@ -37,6 +37,31 @@ const INTERVALO_ALERTA: Duration = Duration::from_secs(10);
 const INTERVALO_DIAGNOSTICO: Duration = Duration::from_secs(5);
 /// Pico de entrada a partir do qual o microfone conta como estourando, em dBFS.
 const PICO_ESTOURO_DB: f32 = -0.5;
+/// Leituras seguidas (≈ 2 s) com a entrada estourada e o monitor ligado que indicam
+/// microfonia: a fala tem pausas, um laço de retorno não.
+const LEITURAS_MICROFONIA: u32 = 60;
+
+/// Desliga o monitor quando o som dos fones volta para o microfone sem parar.
+#[derive(Debug, Default)]
+struct ProtecaoMicrofonia {
+    seguidas: u32,
+}
+
+impl ProtecaoMicrofonia {
+    /// Devolve verdadeiro quando é hora de desligar o monitor.
+    fn observar(&mut self, t: &TelemetriaAudio, monitor_ligado: bool) -> bool {
+        if !monitor_ligado || t.pico_entrada_db <= PICO_ESTOURO_DB {
+            self.seguidas = 0;
+            return false;
+        }
+        self.seguidas += 1;
+        if self.seguidas < LEITURAS_MICROFONIA {
+            return false;
+        }
+        self.seguidas = 0;
+        true
+    }
+}
 
 /// Nível de um medidor, já com balística (subida instantânea, queda suave, pico retido).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, Type)]
@@ -244,6 +269,7 @@ impl Diagnostico {
 fn laco(app: &AppHandle) {
     let mut balistica = Balistica::default();
     let mut diagnostico = Diagnostico::new(Instant::now());
+    let mut microfonia = ProtecaoMicrofonia::default();
     let mut vigilancia = Vigilancia::default();
     let mut anterior = Instant::now();
     loop {
@@ -260,6 +286,21 @@ fn laco(app: &AppHandle) {
         }
         if let Some(telemetria) = amostragem.telemetria.as_ref() {
             diagnostico.observar(telemetria, amostragem.monitor.as_ref(), agora);
+            if microfonia.observar(telemetria, amostragem.monitor.is_some()) {
+                travar(&estado.audio).desligar_monitor();
+                warn!("audio.microfonia.monitor_desligado");
+                emitir(
+                    app,
+                    &MotorAlerta {
+                        tipo: TipoAlerta::Microfonia,
+                        mensagem: "Microfonia: o som dos fones estava voltando para o microfone \
+                                   (por isso a voz falhava). Desliguei o monitor. Use fones \
+                                   fechados, abaixe o volume do monitor ou o nível do microfone \
+                                   no Windows antes de ligar de novo."
+                            .to_owned(),
+                    },
+                );
+            }
             for alerta in vigilancia.alertas(telemetria, agora) {
                 emitir(app, &alerta);
             }

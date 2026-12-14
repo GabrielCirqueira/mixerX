@@ -8,8 +8,8 @@ export const toaster = createToaster({ placement: 'bottom-end', pauseOnPageIdle:
 export const avisar = {
   erro: (erro: unknown, titulo = 'Algo deu errado') =>
     toaster.create({ type: 'error', title: titulo, description: mensagemDeErro(erro) }),
-  alerta: (titulo: string, descricao?: string) =>
-    toaster.create({ type: 'warning', title: titulo, description: descricao }),
+  alerta: (titulo: string, descricao?: string, duracao?: number) =>
+    toaster.create({ type: 'warning', title: titulo, description: descricao, duration: duracao }),
   sucesso: (titulo: string, descricao?: string) =>
     toaster.create({ type: 'success', title: titulo, description: descricao, duration: 2500 }),
 }

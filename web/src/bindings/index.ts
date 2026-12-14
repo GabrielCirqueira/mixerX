@@ -1084,7 +1084,9 @@ export type TipoAlerta =
 /**  Um efeito gerou `NaN`/infinito e foi isolado. */
 "nan_recorrente" | 
 /**  A saída ficou sem amostras. */
-"falhas";
+"falhas" | 
+/**  O som dos fones voltou para o microfone (laço de microfonia): o monitor foi desligado. */
+"microfonia";
 
 /**  Forma de uma banda, no JSON em `snake_case`. */
 export type TipoBandaConfig = 
