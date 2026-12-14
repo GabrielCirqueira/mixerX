@@ -218,6 +218,8 @@ struct Diagnostico {
     pico_entrada_db: f32,
     leituras_estouradas: u32,
     underruns_monitor: u64,
+    pico_saida_db: f32,
+    protecao_entrada_db: f32,
 }
 
 impl Diagnostico {
@@ -231,11 +233,15 @@ impl Diagnostico {
             pico_entrada_db: f32::NEG_INFINITY,
             leituras_estouradas: 0,
             underruns_monitor: 0,
+            pico_saida_db: f32::NEG_INFINITY,
+            protecao_entrada_db: 0.0,
         }
     }
 
     fn observar(&mut self, t: &TelemetriaAudio, monitor: Option<&RetratoPonte>, agora: Instant) {
         self.pico_entrada_db = self.pico_entrada_db.max(t.pico_entrada_db);
+        self.pico_saida_db = self.pico_saida_db.max(t.pico_saida_db);
+        self.protecao_entrada_db = self.protecao_entrada_db.min(t.protecao_entrada_db);
         if t.pico_entrada_db > PICO_ESTOURO_DB {
             self.leituras_estouradas += 1;
         }
@@ -256,8 +262,8 @@ impl Diagnostico {
             latencia_cadeia_ms = t.latencia_cadeia_ms,
             latencia_ponte_ms = t.latencia_ponte_ms,
             carga_ia = t.carga_ia,
-            protecao_entrada_db = t.protecao_entrada_db,
-            pico_saida_db = t.pico_saida_db,
+            protecao_entrada_db = self.protecao_entrada_db,
+            pico_saida_db = self.pico_saida_db,
             "audio.diagnostico"
         );
         *self = Self {
