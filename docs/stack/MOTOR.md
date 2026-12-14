@@ -189,3 +189,5 @@ e a detecção (`ValorDiscreto`). A telemetria informa `reducao.compressor_db`.
 **Tópico 16: espectro e picos retidos.**
 - `espectro.rs`: o `Motor` empurra cada bloco tratado num ring `rtrb` de 8192 amostras (sem alocar; ring cheio descarta o resto). Na thread de controle, `AnalisadorEspectro` junta as últimas 2048 amostras, aplica Hann, roda a FFT real (`realfft`) e resume em 96 bandas log de 20 Hz a 20 kHz, com subida imediata e queda de 2 dB por análise. `recriar_motor` troca a fonte.
 - Picos: o motor publica o maior pico dos últimos 4 blocos (40 ms), para a leitura a 30 Hz não perder picos.
+
+**Proteção de entrada (`protecao.rs`).** No Windows o driver entrega `f32` e o ganho digital do Realtek (até +30 dB) leva o microfone muito acima de 1,0 sem cortar. Acima de ±1 a IA de ruído confunde voz com ruído e come pedaços da fala. Antes da cadeia, quando o pico do bloco passa de 0 dBFS, o ganho desce na hora até −3 dBFS e só volta (3 dB/s) quando sobra folga. Sem excesso o sinal passa intacto. A redução sai na telemetria (`protecao_entrada_db`) e o modo Fácil avisa o usuário.

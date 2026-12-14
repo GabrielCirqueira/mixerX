@@ -2,5 +2,25 @@
   "versao": 2,
   "id": "00000000-0000-4000-8000-000000000001",
   "nome": "Padrão",
-  "efeitos": {}
+  "efeitos": {
+    "supressao_ruido": {
+      "ativo": true,
+      "forca_db": 45.0,
+      "pos_filtro": false
+    },
+    "gate": {
+      "ativo": true,
+      "limiar_db": -50.0,
+      "atenuacao_db": -18.0,
+      "hold_ms": 250.0,
+      "release_ms": 250.0
+    },
+    "compressor": {
+      "ativo": true,
+      "limiar_db": -24.0,
+      "razao": 2.5,
+      "joelho_db": 6.0,
+      "compensacao_automatica": true
+    }
+  }
 }

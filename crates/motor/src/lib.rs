@@ -15,6 +15,7 @@ pub mod montagem;
 pub mod motor;
 pub mod parametros;
 pub mod ponte;
+pub mod protecao;
 pub mod reamostragem;
 pub mod telemetria;
 
@@ -48,5 +49,6 @@ pub use ponte::{
     criar_ponte, ConfigPonte, EstatisticasPonte, LadoEntrada, LadoSaida, RetratoPonte,
     TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
 };
+pub use protecao::ProtecaoEntrada;
 pub use reamostragem::Reamostrador;
 pub use telemetria::{LeituraMedidor, MedidorBalistico, ReducaoGanho, TelemetriaAudio};

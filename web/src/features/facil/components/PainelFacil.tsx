@@ -79,7 +79,7 @@ function Cartao(props: {
 /** Barra do microfone com a faixa ideal da fala marcada (−24 a −12 dB). */
 function MedidorVolume() {
   const telemetria = useCanalTelemetria()
-  const estourando = useEntradaEstourando()
+  const { estourando, protecao } = useEntradaEstourando()
   const canvas = useCanvasAnimado((ctx, largura, altura) => {
     const x = (db: number) => ((Math.max(-60, Math.min(0, db)) + 60) / 60) * largura
     ctx.fillStyle = cores.controle
@@ -87,7 +87,10 @@ function MedidorVolume() {
     ctx.fillStyle = 'rgba(47,224,138,0.18)'
     ctx.fillRect(x(-24), 0, x(-12) - x(-24), altura)
     const nivel = telemetria.current?.entrada.nivelDb ?? -60
-    const pico = telemetria.current?.entrada.picoDb ?? -60
+    // O pico medido é o bruto do microfone; o que segue para os efeitos já passou pela
+    // proteção de entrada.
+    const pico =
+      (telemetria.current?.entrada.picoDb ?? -60) + (telemetria.current?.protecaoEntradaDb ?? 0)
     const bom = (nivel ?? -60) >= -24 && (nivel ?? -60) <= -12
     ctx.fillStyle = (pico ?? -60) > -3 ? cores.perigo : bom ? cores.sinal : cores.textoSuave
     ctx.fillRect(0, altura * 0.25, x(nivel ?? -60), altura * 0.5)
@@ -114,34 +117,71 @@ function MedidorVolume() {
         <span style={{ color: cores.sinal }}>faixa ideal ao falar</span>
         <span>estourando</span>
       </div>
-      {estourando && (
-        <p
-          role="alert"
-          style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: cores.perigo }}
+      {protecao < -0.5 ? (
+        <output
+          style={{
+            display: 'block',
+            margin: '4px 0 0',
+            fontSize: 13,
+            lineHeight: 1.5,
+            color: cores.info,
+          }}
         >
-          Seu microfone está estourando: a voz chega distorcida e nenhum ajuste daqui conserta isso.
-          Abaixe o nível no Windows: Configurações → Sistema → Som → seu microfone → Volume de
-          entrada (comece em 70) e, se houver, desligue o "Aumento do microfone".
-        </p>
+          O Windows está mandando o seu microfone {Math.round(-protecao)} dB acima do máximo. O
+          MixerX está abaixando isso sozinho para a voz não falhar. Para a melhor qualidade, abaixe
+          o nível do microfone no Windows (Win+R → mmsys.cpl → Gravação → Microfone → Níveis) até
+          esta mensagem sumir.
+        </output>
+      ) : (
+        estourando && (
+          <p
+            role="alert"
+            style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: cores.perigo }}
+          >
+            O microfone está chegando no limite. Clique em "Ajustar automaticamente" ou abaixe o
+            Volume do microfone abaixo.
+          </p>
+        )
       )}
     </div>
   )
 }
 
-/** Fica verdadeiro por 3 s depois de qualquer pico acima de −1 dBFS na entrada. */
-function useEntradaEstourando(): boolean {
+/**
+ * `estourando`: verdadeiro por 3 s depois de um pico acima de −1 dBFS na entrada.
+ * `protecao`: a maior redução da proteção de entrada nos últimos 3 s, em dB.
+ */
+function useEntradaEstourando(): { estourando: boolean; protecao: number } {
   const telemetria = useCanalTelemetria()
-  const [estourando, definirEstourando] = useState(false)
+  const [estado, definirEstado] = useState({ estourando: false, protecao: 0 })
   useEffect(() => {
     let ultimoEstouro = 0
+    let ultimaProtecao = 0
+    let maiorProtecao = 0
     const intervalo = window.setInterval(() => {
       const agora = Date.now()
-      if ((telemetria.current?.entrada.picoDb ?? -100) > -1) ultimoEstouro = agora
-      definirEstourando(agora - ultimoEstouro < 3000)
+      const pacote = telemetria.current
+      if ((pacote?.entrada.picoDb ?? -100) > -1) ultimoEstouro = agora
+      const protecao = pacote?.protecaoEntradaDb ?? 0
+      if (protecao < -0.5) {
+        ultimaProtecao = agora
+        maiorProtecao = Math.min(maiorProtecao, protecao)
+      } else if (agora - ultimaProtecao > 3000) {
+        maiorProtecao = 0
+      }
+      definirEstado((anterior) => {
+        const novo = {
+          estourando: agora - ultimoEstouro < 3000,
+          protecao: Math.round(maiorProtecao),
+        }
+        return anterior.estourando === novo.estourando && anterior.protecao === novo.protecao
+          ? anterior
+          : novo
+      })
     }, 100)
     return () => window.clearInterval(intervalo)
   }, [telemetria])
-  return estourando
+  return estado
 }
 
 const NIVEIS_RUIDO = { suave: 25, medio: 45, forte: 100 } as const

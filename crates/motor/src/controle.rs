@@ -31,6 +31,8 @@ use crate::motor::{Motor, BLOCOS_RETENCAO_PICO, CAPACIDADE_FILA_DESCARTE};
 use crate::parametros::ParametrosAtomicos;
 use crate::ponte::EstatisticasPonte;
 use crate::ponte::LadoEntrada;
+use crate::ponte::TAMANHO_BLOCO_AMOSTRAS;
+use crate::protecao::ProtecaoEntrada;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 
 /// Cria o par motor (thread de áudio) e controle (thread de controle).
@@ -94,6 +96,8 @@ fn montar_motor(
         retorno: Retorno::new(monitor, produtor_devolucao, bloco_maximo.valor()),
         mudo: false,
         ganho_mudo: 1.0,
+        // O motor sempre recebe blocos de 10 ms da ponte.
+        protecao: ProtecaoEntrada::new(TAMANHO_BLOCO_AMOSTRAS as f32 / taxa.as_f32()),
     };
     let canais = CanaisControle {
         comandos: produtor_comandos,

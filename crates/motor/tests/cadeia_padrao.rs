@@ -152,7 +152,8 @@ fn release_do_limiter_vem_do_controle() {
         .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
         .unwrap();
     controle.definir_release_limiter(Milissegundos::try_from(10.0).unwrap());
-    let mut alto = vec![3.0_f32; 480];
+    // Abaixo de 0 dBFS (a proteção de entrada não age) e acima do teto de −1 dBFS.
+    let mut alto = vec![0.99_f32; 480];
     processar(&mut motor, &mut alto);
     let mut baixo = vec![0.1_f32; 4_800];
     processar(&mut motor, &mut baixo);

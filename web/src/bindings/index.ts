@@ -818,6 +818,8 @@ export type PacoteTelemetria = {
 	espectro: (number | null)[],
 	/**  Fração gravada do teste A/B (0 quando não está gravando). */
 	gravacaoProgresso: number | null,
+	/**  Quanto a proteção de entrada abaixa o microfone estourado, em dB (0 = nada). */
+	protecaoEntradaDb: number | null,
 };
 
 /**  Preferências da janela e da bandeja. */

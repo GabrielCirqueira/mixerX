@@ -6,6 +6,7 @@ import { useAvisosDispositivo } from '../features/entrada/hooks/useDispositivos'
 import { OuvirMinhaVoz } from '../features/facil/components/OuvirMinhaVoz'
 import { PainelFacil } from '../features/facil/components/PainelFacil'
 import { useAlertasMotor } from '../features/motor/hooks/useMotor'
+import { PerfisProntos } from '../features/presets/components/PerfisProntos'
 import { Dica } from '../shared/components/Dica'
 import { Opcoes } from '../shared/components/audio'
 import { executandoNoTauri } from '../shared/tauri'
@@ -125,6 +126,7 @@ export function LayoutPrincipal({ lateral }: { lateral?: React.ReactNode }) {
             </Dica>
           </div>
           <OuvirMinhaVoz />
+          <PerfisProntos />
           {modo === 'facil' ? <PainelFacil /> : <CadeiaEfeitos avancado={modo === 'avancado'} />}
         </main>
         <aside

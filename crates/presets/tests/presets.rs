@@ -28,22 +28,26 @@ fn armazenamento() -> (TempDir, Armazenamento) {
 }
 
 #[test]
-fn os_cinco_presets_de_fabrica_sao_validos_e_estao_na_lista() {
-    assert_eq!(validar_fabrica().unwrap(), 5);
+fn os_nove_presets_de_fabrica_sao_validos_e_estao_na_lista() {
+    assert_eq!(validar_fabrica().unwrap(), 9);
     let nomes: Vec<String> = presets_de_fabrica().into_iter().map(|p| p.nome).collect();
     assert_eq!(
         nomes,
         [
             "Padrão",
-            "Discord",
-            "Live",
-            "Mic muito ruidoso",
+            "Discord e jogos",
+            "Headset (fone com microfone)",
+            "Notebook (microfone embutido)",
+            "Teclado barulhento",
+            "Microfone muito ruidoso",
+            "Sala silenciosa (voz natural)",
+            "Live e gravação",
             "Voz suave"
         ]
     );
     let (_pasta, armazenamento) = armazenamento();
     let lista = armazenamento.listar().unwrap();
-    assert_eq!(lista.len(), 5);
+    assert_eq!(lista.len(), 9);
     assert!(lista
         .iter()
         .all(|item| item.origem == OrigemPreset::Fabrica));
@@ -87,7 +91,7 @@ fn arquivo_corrompido_nao_derruba_e_volta_para_o_padrao() {
     )
     .unwrap();
     // A lista ignora o arquivo ruim; carregar devolve o "Padrão" e o erro para avisar.
-    assert_eq!(armazenamento.listar().unwrap().len(), 5);
+    assert_eq!(armazenamento.listar().unwrap().len(), 9);
     let (preset, erro) = armazenamento.carregar_ou_padrao(&id);
     assert_eq!(preset.id.como_str(), ID_PADRAO);
     assert!(matches!(erro, Some(ErroPreset::Serializacao(_))));
@@ -243,6 +247,6 @@ fn alterar_um_preset_de_fabrica_salva_uma_copia_editada() {
     let mut automatico = SalvamentoAutomatico::default();
     automatico.registrar(discord, Instant::now());
     let copia = automatico.salvar_agora(&armazenamento).unwrap().unwrap();
-    assert_eq!(copia.nome, "Discord (editado)");
+    assert_eq!(copia.nome, "Discord e jogos (personalizado)");
     assert!((copia.efeitos.compressor.razao - 5.0).abs() < f32::EPSILON);
 }

@@ -31,8 +31,8 @@ fn preset_de_fabrica_grava_os_parametros() {
     let discord = presets_de_fabrica().remove(1);
     controle.aplicar_preset(&discord).unwrap();
     let parametros = controle.parametros();
-    assert!((parametros.ruido().forca().ler().valor() - 40.0).abs() < 1e-6);
-    assert!((parametros.gate().hold().ler().valor() - 120.0).abs() < 1e-6);
+    assert!((parametros.ruido().forca().ler().valor() - 50.0).abs() < 1e-6);
+    assert!((parametros.gate().hold().ler().valor() - 250.0).abs() < 1e-6);
     let banda = parametros.eq().banda(2).unwrap().configuracao();
     assert!((banda.ganho.valor() - 3.0).abs() < 1e-6);
     assert_eq!(

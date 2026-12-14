@@ -147,7 +147,7 @@ export function SeletorPreset() {
           <button
             type="button"
             className="mx-foco"
-            aria-label="Preset ativo"
+            aria-label="Perfil ativo"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -179,7 +179,7 @@ export function SeletorPreset() {
                   letterSpacing: 0.8,
                 }}
               >
-                Preset {deFabrica ? '· fábrica' : ''}
+                Perfil {deFabrica ? '· pronto' : '· meu'}
               </span>
               <span
                 style={{
@@ -196,7 +196,7 @@ export function SeletorPreset() {
             </span>
             {atual.data?.alterado && (
               <span
-                title="Alterado: será salvo em instantes"
+                title="Personalizado: será salvo em instantes"
                 style={{
                   width: 8,
                   height: 8,
@@ -220,8 +220,8 @@ export function SeletorPreset() {
                 overflowY: 'auto',
               }}
             >
-              {grupo('Fábrica', fabrica)}
-              {grupo('Meus presets', usuario)}
+              {grupo('Perfis prontos', fabrica)}
+              {grupo('Meus perfis', usuario)}
               <Menu.Separator style={{ borderColor: cores.borda }} />
               <ItemMenu valor="salvar" icone={<Save size={14} />}>
                 Salvar agora
@@ -254,7 +254,7 @@ export function SeletorPreset() {
       </Menu.Root>
       <div style={{ display: 'flex', gap: 6 }}>
         {!deFabrica && atual.data?.alterado && (
-          <Dica texto="Grava os ajustes atuais neste preset. (Ele também se salva sozinho 1 segundo depois de cada mudança.)">
+          <Dica texto="Grava os ajustes atuais neste perfil. (Ele também se salva sozinho 1 segundo depois de cada mudança.)">
             <Botao compacto onClick={() => salvar.mutate(undefined)} disabled={salvar.isPending}>
               <Save size={14} /> Salvar
             </Botao>
@@ -263,8 +263,8 @@ export function SeletorPreset() {
         <Dica
           texto={
             deFabrica
-              ? 'Os presets de fábrica não mudam. Salve os seus ajustes com um nome para poder voltar a eles quando quiser.'
-              : 'Cria um preset novo com os ajustes atuais, com o nome que você escolher.'
+              ? 'Os perfis prontos não mudam. Salve os seus ajustes com um nome para poder voltar a eles quando quiser.'
+              : 'Cria um perfil novo com os ajustes atuais, com o nome que você escolher.'
           }
         >
           <Botao
@@ -280,7 +280,7 @@ export function SeletorPreset() {
       <Dialogo
         aberto={pedido?.tipo === 'salvar_como' || pedido?.tipo === 'renomear'}
         aoFechar={() => setPedido(null)}
-        titulo={pedido?.tipo === 'renomear' ? 'Renomear preset' : 'Salvar como novo preset'}
+        titulo={pedido?.tipo === 'renomear' ? 'Renomear perfil' : 'Salvar como novo perfil'}
         rodape={
           <>
             <Botao variante="fantasma" onClick={() => setPedido(null)}>
@@ -320,7 +320,7 @@ export function SeletorPreset() {
       <Dialogo
         aberto={pedido?.tipo === 'apagar'}
         aoFechar={() => setPedido(null)}
-        titulo="Apagar preset?"
+        titulo="Apagar perfil?"
         rodape={
           <>
             <Botao variante="fantasma" onClick={() => setPedido(null)}>
@@ -339,7 +339,7 @@ export function SeletorPreset() {
         }
       >
         <p style={{ margin: 0, color: cores.textoSuave, fontSize: 14 }}>
-          “{preset?.nome}” será apagado para sempre e o MixerX volta para o preset “Padrão”.
+          “{preset?.nome}” será apagado para sempre e o MixerX volta para o perfil “Padrão”.
         </p>
       </Dialogo>
     </>

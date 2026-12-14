@@ -15,6 +15,7 @@ use crate::comandos::ComandoMotor;
 use crate::efeito::Bypass;
 use crate::espectro::empurrar;
 use crate::monitor::Retorno;
+use crate::protecao::ProtecaoEntrada;
 use crate::telemetria::TelemetriaAudio;
 
 /// Capacidade da fila de descarte (cadeias antigas devolvidas à thread de controle).
@@ -38,6 +39,7 @@ pub struct Motor {
     pub(crate) retorno: Retorno,
     pub(crate) mudo: bool,
     pub(crate) ganho_mudo: f32,
+    pub(crate) protecao: ProtecaoEntrada,
 }
 
 /// Blocos de 10 ms em que um pico continua publicado (cobre uma leitura a cada 33 ms).
@@ -53,6 +55,7 @@ impl Motor {
             self.medidas.entradas_saneadas += 1;
         }
         let pico_entrada = pico(bloco);
+        self.medidas.protecao_entrada_db = self.protecao.processar(bloco);
         self.retorno.guardar_original(bloco);
         self.medidas.rms_entrada_db = em_decibeis(rms(bloco));
 

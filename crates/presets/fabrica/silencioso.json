@@ -1,0 +1,31 @@
+{
+  "versao": 2,
+  "id": "00000000-0000-4000-8000-000000000007",
+  "nome": "Sala silenciosa (voz natural)",
+  "efeitos": {
+    "passa_alta": {
+      "ativo": true,
+      "frequencia_hz": 70.0,
+      "inclinacao_db_por_oitava": 12
+    },
+    "supressao_ruido": {
+      "ativo": true,
+      "forca_db": 20.0,
+      "pos_filtro": false
+    },
+    "gate": {
+      "ativo": false,
+      "limiar_db": -55.0,
+      "atenuacao_db": -12.0,
+      "hold_ms": 300.0,
+      "release_ms": 300.0
+    },
+    "compressor": {
+      "ativo": true,
+      "limiar_db": -20.0,
+      "razao": 2.0,
+      "joelho_db": 10.0,
+      "compensacao_automatica": true
+    }
+  }
+}

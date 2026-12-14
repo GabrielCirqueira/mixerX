@@ -8,7 +8,7 @@ Salva o ajuste completo da cadeia e alterna entre perfis ("Discord", "Live", "No
 
 | Parte | Comportamento |
 | :--- | :--- |
-| Fábrica | 5 presets embutidos no executável, somente leitura: **Padrão**, **Discord**, **Live**, **Mic muito ruidoso** e **Voz suave**. "Duplicar" cria uma cópia editável do usuário |
+| Fábrica ("Perfis prontos" na tela) | 9 presets embutidos no executável, somente leitura: **Padrão**, **Discord e jogos**, **Headset (fone com microfone)**, **Notebook (microfone embutido)**, **Teclado barulhento**, **Microfone muito ruidoso**, **Sala silenciosa (voz natural)**, **Live e gravação** e **Voz suave**. Mexer em um deles salva sozinho uma cópia "Nome (personalizado)", que o botão "Salvar com nome" renomeia. Todos usam gate com atenuação parcial e *hold* ≥ 250 ms, para não cortar o fim das palavras |
 | Usuário | Um arquivo por preset em `%APPDATA%\MixerX\presets\<uuid>.json` |
 | Operações | Listar, carregar, salvar, salvar como, renomear, duplicar, apagar, importar e exportar (`.mixerx.json`) |
 | Escrita atômica | Grava `<arquivo>.tmp`, força para o disco e renomeia: queda de energia nunca deixa meio arquivo |

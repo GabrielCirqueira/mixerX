@@ -103,6 +103,8 @@ pub struct PacoteTelemetria {
     pub espectro: Vec<f32>,
     /// Fração gravada do teste A/B (0 quando não está gravando).
     pub gravacao_progresso: f32,
+    /// Quanto a proteção de entrada abaixa o microfone estourado, em dB (0 = nada).
+    pub protecao_entrada_db: f32,
 }
 
 /// Balística dos medidores entre um pacote e o outro.
@@ -152,6 +154,7 @@ impl Balistica {
             underruns: t.underruns,
             espectro,
             gravacao_progresso: t.gravacao_progresso,
+            protecao_entrada_db: t.protecao_entrada_db,
         }
     }
 }
@@ -253,6 +256,8 @@ impl Diagnostico {
             latencia_cadeia_ms = t.latencia_cadeia_ms,
             latencia_ponte_ms = t.latencia_ponte_ms,
             carga_ia = t.carga_ia,
+            protecao_entrada_db = t.protecao_entrada_db,
+            pico_saida_db = t.pico_saida_db,
             "audio.diagnostico"
         );
         *self = Self {

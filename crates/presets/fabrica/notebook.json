@@ -1,0 +1,77 @@
+{
+  "versao": 2,
+  "id": "00000000-0000-4000-8000-000000000008",
+  "nome": "Notebook (microfone embutido)",
+  "efeitos": {
+    "passa_alta": {
+      "ativo": true,
+      "frequencia_hz": 140.0,
+      "inclinacao_db_por_oitava": 24
+    },
+    "supressao_ruido": {
+      "ativo": true,
+      "forca_db": 60.0,
+      "pos_filtro": true
+    },
+    "gate": {
+      "ativo": true,
+      "limiar_db": -48.0,
+      "atenuacao_db": -25.0,
+      "hold_ms": 300.0,
+      "release_ms": 250.0
+    },
+    "eq": {
+      "bandas": [
+        {
+          "ativa": true,
+          "tipo": "prateleira_graves",
+          "frequencia_hz": 180.0,
+          "ganho_db": -3.0,
+          "q": 0.707
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 500.0,
+          "ganho_db": -2.0,
+          "q": 1.0
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 3000.0,
+          "ganho_db": 4.0,
+          "q": 1.0
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 5000.0,
+          "ganho_db": 1.0,
+          "q": 2.0
+        },
+        {
+          "ativa": false,
+          "tipo": "passa_baixa",
+          "frequencia_hz": 18000.0,
+          "ganho_db": 0.0,
+          "q": 0.707
+        },
+        {
+          "ativa": true,
+          "tipo": "prateleira_agudos",
+          "frequencia_hz": 9000.0,
+          "ganho_db": 2.0,
+          "q": 0.707
+        }
+      ]
+    },
+    "compressor": {
+      "ativo": true,
+      "limiar_db": -26.0,
+      "razao": 3.5,
+      "joelho_db": 6.0,
+      "compensacao_automatica": true
+    }
+  }
+}

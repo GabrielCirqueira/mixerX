@@ -65,6 +65,9 @@ pub struct TelemetriaAudio {
     pub carga_ia: f32,
     /// Fração gravada do teste A/B (0 quando não está gravando).
     pub gravacao_progresso: f32,
+    /// Quanto a proteção de entrada está abaixando o microfone que chega acima de 0 dBFS,
+    /// em dB (0 = sem excesso).
+    pub protecao_entrada_db: f32,
 }
 
 /// Cria o buffer triplo lock-free da telemetria.

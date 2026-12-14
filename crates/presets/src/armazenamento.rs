@@ -158,14 +158,14 @@ impl Armazenamento {
     }
 
     /// Salva as alterações; se o preset for de fábrica, cria uma cópia do usuário
-    /// ("Nome (editado)") e devolve a cópia, que passa a ser o preset ativo.
+    /// ("Nome (personalizado)") e devolve a cópia, que passa a ser o preset ativo.
     ///
     /// # Errors
     ///
     /// Validação ou disco.
     pub fn salvar_alteracoes(&self, preset: &Preset) -> Result<Preset, ErroPreset> {
         if e_de_fabrica(&preset.id) {
-            return self.salvar_como(preset, &nome_derivado(&preset.nome, " (editado)"));
+            return self.salvar_como(preset, &nome_derivado(&preset.nome, " (personalizado)"));
         }
         self.salvar(preset)
     }

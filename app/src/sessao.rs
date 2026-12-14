@@ -149,7 +149,7 @@ impl SessaoPresets {
     }
 
     /// Salva se o último ajuste tiver mais de 1 s. Devolve `true` se o preset ativo mudou
-    /// de identidade (um preset de fábrica alterado vira "Nome (editado)").
+    /// de identidade (um preset de fábrica alterado vira "Nome (personalizado)").
     ///
     /// # Errors
     ///
@@ -291,7 +291,7 @@ mod testes {
         assert!(!sessao.tique(inicio + Duration::from_millis(500)).unwrap());
         assert!(sessao.tique(inicio + Duration::from_millis(1_100)).unwrap());
         let atual = sessao.atual();
-        assert_eq!(atual.preset.nome, "Padrão (editado)");
+        assert_eq!(atual.preset.nome, "Padrão (personalizado)");
         assert_eq!(atual.origem, OrigemPreset::Usuario);
         assert!(!atual.alterado);
         assert!((atual.preset.efeitos.gate.limiar_db + 50.0).abs() < f32::EPSILON);
