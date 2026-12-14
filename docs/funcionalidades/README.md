@@ -29,3 +29,4 @@ Cada efeito da cadeia de áudio ou recurso visível ao usuário possui um arquiv
 | [EQ_PARAMETRICO.md](EQ_PARAMETRICO.md) | Equalizador paramétrico de 6 bandas com gráfico de resposta |
 | [DE_ESSER.md](DE_ESSER.md) | De-esser por EQ dinâmico: reduz só os agudos quando há sibilância |
 | [PRESETS.md](PRESETS.md) | Salvamento, carregamento, importação/exportação e migração de versão |
+| [VOZES.md](VOZES.md) | 16 vozes divertidas (tom, personagens, lugares e aparelhos) aplicadas depois do perfil |
