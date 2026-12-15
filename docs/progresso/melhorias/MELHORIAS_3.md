@@ -94,3 +94,13 @@
 - **Arquivos**: crates/dispositivos/src/cabo_linux.rs, crates/dispositivos/src/roteamento.rs, crates/dispositivos/src/lib.rs, app/src/saida/servico.rs
 
 ---
+
+### ✅ Melhoria 50 — Aviso de 'nenhum som chegando' e texto de roteamento atualizado
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Com o mixer ligado e sem som passando, a página não explicava por que nada mudava.
+- **Solução**: Depois de 6 s de silêncio nos medidores aparece um aviso com o que conferir (checagem 1 vez por segundo, sem estado por quadro). O texto do Linux agora diz que o desvio é automático.
+- **Arquivos**: web/src/features/saida/components/PainelRoteamento.tsx
+
+---

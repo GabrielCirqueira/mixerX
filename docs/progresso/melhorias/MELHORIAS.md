@@ -62,3 +62,4 @@
 | M47 | Documentação do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M48 | Verificação real do app: bindings gerados e clippy do crate app | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M49 | Som do sistema desviado sozinho para o mixer dos fones (Linux) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M50 | Aviso de 'nenhum som chegando' e texto de roteamento atualizado | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
