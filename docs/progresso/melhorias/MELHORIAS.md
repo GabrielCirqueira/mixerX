@@ -69,3 +69,4 @@
 | M54 | Listas de dispositivos sem entradas fantasma (Linux) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M55 | CI: clippy do Windows e build dos pacotes Linux | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M56 | CI: clippy map_unwrap_or e benchmark com --noplot | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M57 | Seleção de fonte e fones passa a aparecer na lista | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |

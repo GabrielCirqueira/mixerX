@@ -164,3 +164,13 @@
 - **Arquivos**: .github/workflows/ci.yml, crates/dispositivos/src/cabo_linux.rs
 
 ---
+
+### ✅ Melhoria 57 — Seleção de fonte e fones passa a aparecer na lista
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Ao escolher 'De onde vem o som' ou 'Seus fones' a opção não ficava marcada: a escolha era salva, mas a interface só lia a fonte/fones em uso, que só existem com o mixer ligado. Com o mixer ligado os campos ficavam travados.
+- **Solução**: O status do mixer agora traz fonteEscolhida e fonesEscolhidos (do config, ligado ou não); sem escolha, a lista mostra a primeira fonte e os fones padrão. Os campos não travam mais com o mixer ligado: trocar reabre o mixer. Bindings regenerados.
+- **Arquivos**: app/src/saida/servico.rs, app/src/saida/operacoes.rs, web/src/bindings/index.ts, web/src/features/saida/components/PainelRoteamento.tsx
+
+---

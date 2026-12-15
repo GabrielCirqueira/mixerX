@@ -884,6 +884,10 @@ export type StatusSaida_Deserialize = {
 	fonte?: Dispositivo | null,
 	/**  Fones em uso. */
 	fones?: Dispositivo | null,
+	/**  Fonte que o usuário escolheu (vale também com o mixer desligado). */
+	fonteEscolhida?: string | null,
+	/**  Fones que o usuário escolheu (vale também com o mixer desligado). */
+	fonesEscolhidos?: string | null,
 	/**  Efeitos contornados (o som passa limpo). */
 	bypass: boolean,
 };
@@ -896,6 +900,10 @@ export type StatusSaida_Serialize = {
 	fonte: Dispositivo | null,
 	/**  Fones em uso. */
 	fones: Dispositivo | null,
+	/**  Fonte que o usuário escolheu (vale também com o mixer desligado). */
+	fonteEscolhida: string | null,
+	/**  Fones que o usuário escolheu (vale também com o mixer desligado). */
+	fonesEscolhidos: string | null,
 	/**  Efeitos contornados (o som passa limpo). */
 	bypass: boolean,
 };

@@ -36,6 +36,7 @@ impl EstadoApp {
         };
         let sessao = travar(&self.sessao_saida);
         let mut saida = travar(&self.saida);
+        saida.definir_escolhas(fonte.clone(), fones.clone());
         saida.iniciar(fonte.as_deref(), fones.as_deref(), sessao.preset())?;
         let status = saida.status();
         drop(saida);
@@ -46,6 +47,7 @@ impl EstadoApp {
 
     /// Religa o mixer ao abrir o app, se ele estava ligado na última sessão.
     pub fn subir_saida(&self) {
+        self.sincronizar_escolhas_saida();
         let ativo = travar(&self.configuracao).saida_fones.ativo;
         if !ativo {
             return;
@@ -53,6 +55,17 @@ impl EstadoApp {
         if let Err(erro) = self.iniciar_saida() {
             warn!(mensagem = %erro.mensagem, "saida.inicio.falhou");
         }
+    }
+
+    fn sincronizar_escolhas_saida(&self) {
+        let (fonte, fones) = {
+            let configuracao = travar(&self.configuracao);
+            (
+                configuracao.saida_fones.dispositivo_fonte.clone(),
+                configuracao.saida_fones.dispositivo_fones.clone(),
+            )
+        };
+        travar(&self.saida).definir_escolhas(fonte, fones);
     }
 
     /// Desliga o mixer dos fones e lembra que ficou desligado.
@@ -77,6 +90,7 @@ impl EstadoApp {
     /// Falha se a configuração não puder ser salva ou o mixer não reabrir.
     pub fn escolher_fonte_som(&self, id: String) -> Result<StatusSaida, ErroComando> {
         self.alterar_configuracao(|c| c.saida_fones.dispositivo_fonte = Some(id))?;
+        self.sincronizar_escolhas_saida();
         self.reabrir_saida_se_ligada()
     }
 
@@ -87,6 +101,7 @@ impl EstadoApp {
     /// Falha se a configuração não puder ser salva ou o mixer não reabrir.
     pub fn escolher_fones(&self, id: String) -> Result<StatusSaida, ErroComando> {
         self.alterar_configuracao(|c| c.saida_fones.dispositivo_fones = Some(id))?;
+        self.sincronizar_escolhas_saida();
         self.reabrir_saida_se_ligada()
     }
 

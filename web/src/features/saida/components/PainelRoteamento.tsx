@@ -63,20 +63,27 @@ export function PainelRoteamento() {
         <div style={{ flex: '1 1 260px' }}>
           <Selecao
             rotulo="De onde vem o som"
-            valor={status.data?.fonte?.id ?? ''}
+            valor={
+              status.data?.fonteEscolhida ?? status.data?.fonte?.id ?? fontes.data?.[0]?.id ?? ''
+            }
             vazio="Escolha a fonte"
             opcoes={opcoes(fontes.data)}
-            desabilitado={ligado || escolherFonte.isPending}
+            desabilitado={escolherFonte.isPending}
             aoMudar={(id) => escolherFonte.mutate(id)}
           />
         </div>
         <div style={{ flex: '1 1 260px' }}>
           <Selecao
             rotulo="Seus fones"
-            valor={status.data?.fones?.id ?? ''}
+            valor={
+              status.data?.fonesEscolhidos ??
+              status.data?.fones?.id ??
+              fones.data?.find((d) => d.padrao)?.id ??
+              ''
+            }
             vazio="Escolha os fones"
             opcoes={opcoes(fones.data)}
-            desabilitado={ligado || escolherFones.isPending}
+            desabilitado={escolherFones.isPending}
             aoMudar={(id) => escolherFones.mutate(id)}
           />
         </div>

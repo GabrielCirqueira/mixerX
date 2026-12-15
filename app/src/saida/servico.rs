@@ -55,6 +55,10 @@ pub struct StatusSaida {
     pub fonte: Option<Dispositivo>,
     /// Fones em uso.
     pub fones: Option<Dispositivo>,
+    /// Fonte que o usuário escolheu (vale também com o mixer desligado).
+    pub fonte_escolhida: Option<String>,
+    /// Fones que o usuário escolheu (vale também com o mixer desligado).
+    pub fones_escolhidos: Option<String>,
     /// Efeitos contornados (o som passa limpo).
     pub bypass: bool,
 }
@@ -79,6 +83,8 @@ pub struct ServicoSaida {
     falhas: Vec<Consumer<FalhaFluxo>>,
     ajuste: AjusteSaida,
     desvio: Option<DesvioSistema>,
+    fonte_escolhida: Option<String>,
+    fones_escolhidos: Option<String>,
 }
 
 impl ServicoSaida {
@@ -101,6 +107,8 @@ impl ServicoSaida {
             falhas: Vec::new(),
             ajuste: AjusteSaida::default(),
             desvio: None,
+            fonte_escolhida: None,
+            fones_escolhidos: None,
         })
     }
 
@@ -196,6 +204,12 @@ impl ServicoSaida {
         Ok(())
     }
 
+    /// Guarda as escolhas do usuário para a interface mostrar, ligado ou não.
+    pub fn definir_escolhas(&mut self, fonte: Option<String>, fones: Option<String>) {
+        self.fonte_escolhida = fonte;
+        self.fones_escolhidos = fones;
+    }
+
     /// Fecha os fluxos e deixa o mixer parado.
     pub fn parar(&mut self) {
         self.parar_fluxos();
@@ -231,6 +245,8 @@ impl ServicoSaida {
             estado: self.estado.clone(),
             fonte: self.fonte.as_ref().map(Dispositivo::from),
             fones: self.fones.as_ref().map(Dispositivo::from),
+            fonte_escolhida: self.fonte_escolhida.clone(),
+            fones_escolhidos: self.fones_escolhidos.clone(),
             bypass: self.ajuste.contornar,
         }
     }
