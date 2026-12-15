@@ -32,7 +32,6 @@ pub fn criar(app: &AppHandle) -> tauri::Result<()> {
         let x = i32::try_from(largura).unwrap_or(1920) - (LARGURA * escala) as i32 - MARGEM;
         janela.set_position(PhysicalPosition::new(x, MARGEM))?;
     }
-    janela.set_ignore_cursor_events(true)?;
     Ok(())
 }
 
@@ -45,7 +44,10 @@ pub fn atualizar(app: &AppHandle, mudo: bool) {
         return;
     };
     let resultado = if mostrar {
-        janela.show()
+        // No X11 a janela GDK só existe depois de mostrada: aplicar antes derruba o app.
+        janela
+            .show()
+            .and_then(|()| janela.set_ignore_cursor_events(true))
     } else {
         janela.hide()
     };
