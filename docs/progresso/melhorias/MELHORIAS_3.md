@@ -134,3 +134,13 @@
 - **Arquivos**: crates/dispositivos/src/nativo.rs
 
 ---
+
+### ✅ Melhoria 54 — Listas de dispositivos sem entradas fantasma (Linux)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: 'De onde vem o som' e 'Seus fones' mostravam HDMI sem monitor, monitores de todas as placas e o cabo do Discord, mesmo com só o alto-falante do notebook.
+- **Solução**: Saídas e entradas cuja porta ativa está sem plugue (pactl, com LC_ALL=C) ficam fora das listas. No Linux a fonte do som lista só 'MixerX Áudio (som do sistema)'. Teste de unidade para a leitura do pactl.
+- **Arquivos**: crates/dispositivos/src/cabo_linux.rs, crates/dispositivos/src/nativo.rs, app/src/saida/servico.rs
+
+---

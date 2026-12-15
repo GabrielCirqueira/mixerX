@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+use crate::cabo_linux::desconectados;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{
     BufferSize, Device, ErrorKind, FromSample, Host, HostId, SampleFormat, SizedSample, Stream,
@@ -59,6 +61,27 @@ fn esquecer_host() {}
 #[cfg(target_os = "linux")]
 const QUADROS_POR_PERIODO_LINUX: u32 = 480;
 
+/// Saídas e entradas sem nada plugado (HDMI sem monitor, fone sem plugue): só atrapalham a lista.
+#[cfg(target_os = "linux")]
+fn nomes_desconectados() -> Vec<String> {
+    desconectados()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn nomes_desconectados() -> Vec<String> {
+    Vec::new()
+}
+
+fn desconectado(dispositivo: &Device, desconectados: &[String]) -> bool {
+    let Ok(id) = dispositivo.id() else {
+        return false;
+    };
+    let id = id.to_string();
+    let nome = id.split_once(':').map_or(id.as_str(), |(_, nome)| nome);
+    let base = nome.strip_suffix(".monitor").unwrap_or(nome);
+    desconectados.iter().any(|d| d == nome || d == base)
+}
+
 fn e_monitor_de_saida(id_sistema: Option<&str>) -> bool {
     cfg!(target_os = "linux") && id_sistema.is_some_and(|id| id.ends_with(".monitor"))
 }
@@ -93,8 +116,10 @@ fn enumerar_com(
     if dispositivos.is_err() {
         esquecer_host();
     }
+    let desconectados = nomes_desconectados();
     let brutos: Vec<Bruto> = dispositivos
         .map_err(ErroDispositivo::FalhaAoListar)?
+        .filter(|dispositivo| !desconectado(dispositivo, &desconectados))
         .filter_map(|dispositivo| descrever(dispositivo, tipo, monitores, padrao.as_ref()))
         .collect();
     let ids = resolver_ids(

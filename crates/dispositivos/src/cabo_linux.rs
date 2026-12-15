@@ -153,3 +153,63 @@ pub(crate) fn devolver_som_do_sistema(anterior: &str) {
     mover(&em_uso, anterior);
     info!(anterior, "cabo_linux.desvio.desfeito");
 }
+
+fn pactl_em_ingles(tipo: &str) -> String {
+    Command::new("pactl")
+        .env("LC_ALL", "C")
+        .args(["list", tipo])
+        .output()
+        .map(|saida| String::from_utf8_lossy(&saida.stdout).into_owned())
+        .unwrap_or_default()
+}
+
+/// Nomes de saídas e entradas cuja porta ativa está desconectada (HDMI sem monitor, fone sem plugue).
+pub(crate) fn desconectados() -> Vec<String> {
+    let mut nomes = Vec::new();
+    for tipo in ["sinks", "sources"] {
+        nomes.extend(desconectados_em(&pactl_em_ingles(tipo)));
+    }
+    nomes
+}
+
+fn desconectados_em(texto: &str) -> Vec<String> {
+    let mut resultado = Vec::new();
+    let mut blocos: Vec<&str> = texto.split("\n\n").collect();
+    blocos.retain(|bloco| bloco.contains("Name:"));
+    for bloco in blocos {
+        let nome = valor(bloco, "Name:");
+        let ativa = valor(bloco, "Active Port:");
+        let (Some(nome), Some(ativa)) = (nome, ativa) else {
+            continue;
+        };
+        let prefixo = format!("{ativa}:");
+        let sem_plugue = bloco
+            .lines()
+            .map(str::trim)
+            .any(|linha| linha.starts_with(&prefixo) && linha.contains("not available)"));
+        if sem_plugue {
+            resultado.push(nome.to_owned());
+        }
+    }
+    resultado
+}
+
+fn valor<'a>(bloco: &'a str, chave: &str) -> Option<&'a str> {
+    bloco
+        .lines()
+        .map(str::trim)
+        .find_map(|linha| linha.strip_prefix(chave))
+        .map(str::trim)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::desconectados_em;
+
+    const AMOSTRA: &str = "Sink #1\n\tName: hdmi_sink\n\tPorts:\n\t\t[Out] HDMI1: HDMI Output (type: HDMI, priority: 500, availability group: HDMI/DP,pcm=3, not available)\n\tActive Port: [Out] HDMI1\n\nSink #2\n\tName: alto_falante\n\tPorts:\n\t\t[Out] Speaker: Speaker (type: Speaker, priority: 100, availability unknown)\n\t\t[Out] Headphones: Headphones (type: Headphones, priority: 200, availability group: Headphone Mic, not available)\n\tActive Port: [Out] Speaker\n\nSink #3\n\tName: virtual\n";
+
+    #[test]
+    fn so_a_porta_ativa_sem_plugue_conta() {
+        assert_eq!(desconectados_em(AMOSTRA), vec!["hdmi_sink".to_owned()]);
+    }
+}

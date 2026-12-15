@@ -280,7 +280,15 @@ pub fn listar_fontes() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     if let Err(erro) = garantir_saida_do_sistema() {
         warn!(%erro, "saida.sistema.nao_criada");
     }
-    listar_fontes_do_sistema()
+    let fontes = listar_fontes_do_sistema()?;
+    // No Linux só a saída virtual do MixerX faz sentido como fonte; as demais monitoram placas reais.
+    if cfg!(target_os = "linux") && fontes.iter().any(|d| e_saida_do_som_do_sistema(&d.nome)) {
+        return Ok(fontes
+            .into_iter()
+            .filter(|d| e_saida_do_som_do_sistema(&d.nome))
+            .collect());
+    }
+    Ok(fontes)
 }
 
 /// Fones que o usuário pode escolher: saídas reais, sem cabos virtuais.

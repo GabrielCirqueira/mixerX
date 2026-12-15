@@ -66,3 +66,4 @@
 | M51 | CI verde: clippy dos testes e formatação | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M52 | CI: clippy manual_midpoint | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M53 | Fim do vazamento de conexões com o servidor de som (Linux) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M54 | Listas de dispositivos sem entradas fantasma (Linux) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
