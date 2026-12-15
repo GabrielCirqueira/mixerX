@@ -4,6 +4,8 @@ use cpal::{
     StreamConfig, SupportedStreamConfigRange,
 };
 use dasp_sample::ToSample;
+#[cfg(target_os = "linux")]
+use std::sync::{Arc, Mutex, PoisonError};
 use tracing::debug;
 
 use crate::configuracao::ConfiguracaoEscolhida;
@@ -15,13 +17,44 @@ use crate::listagem::{
     TipoDispositivo,
 };
 
-fn host() -> Result<Host, ErroDispositivo> {
+fn novo_host() -> Result<Host, ErroDispositivo> {
     #[cfg(windows)]
     let id = HostId::Wasapi;
     #[cfg(target_os = "linux")]
     let id = HostId::PulseAudio;
     cpal::host_from_id(id).map_err(ErroDispositivo::HostIndisponivel)
 }
+
+/// Host compartilhado. No Linux cada `Host` abre uma conexão nova com o servidor de som, e a
+/// vigia lista dispositivos a cada 2 s: sem reaproveitar, as conexões se acumulam até o servidor
+/// recusar novas (inclusive as do `pactl`).
+#[cfg(target_os = "linux")]
+static HOST: Mutex<Option<Arc<Host>>> = Mutex::new(None);
+
+#[cfg(target_os = "linux")]
+fn host() -> Result<Arc<Host>, ErroDispositivo> {
+    let mut guarda = HOST.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(host) = guarda.as_ref() {
+        return Ok(Arc::clone(host));
+    }
+    let host = Arc::new(novo_host()?);
+    *guarda = Some(Arc::clone(&host));
+    Ok(host)
+}
+
+/// Descarta o host guardado, para a próxima chamada reconectar (servidor reiniciado).
+#[cfg(target_os = "linux")]
+fn esquecer_host() {
+    *HOST.lock().unwrap_or_else(PoisonError::into_inner) = None;
+}
+
+#[cfg(windows)]
+fn host() -> Result<Host, ErroDispositivo> {
+    novo_host()
+}
+
+#[cfg(windows)]
+fn esquecer_host() {}
 
 #[cfg(target_os = "linux")]
 const QUADROS_POR_PERIODO_LINUX: u32 = 480;
@@ -57,6 +90,9 @@ fn enumerar_com(
         TipoDispositivo::Entrada => (host.input_devices(), host.default_input_device()),
         TipoDispositivo::Saida => (host.output_devices(), host.default_output_device()),
     };
+    if dispositivos.is_err() {
+        esquecer_host();
+    }
     let brutos: Vec<Bruto> = dispositivos
         .map_err(ErroDispositivo::FalhaAoListar)?
         .filter_map(|dispositivo| descrever(dispositivo, tipo, monitores, padrao.as_ref()))

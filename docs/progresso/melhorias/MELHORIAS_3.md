@@ -124,3 +124,13 @@
 - **Arquivos**: crates/dispositivos/src/conversao.rs, crates/dsp/src/saida/espacial.rs
 
 ---
+
+### ✅ Melhoria 53 — Fim do vazamento de conexões com o servidor de som (Linux)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: A vigia lista dispositivos a cada 2 s e cada listagem criava um Host novo, abrindo conexões que não eram fechadas. Em poucos minutos o app tinha 61 sockets e o servidor (PipeWire) passou a recusar tudo, até o pactl ('Conexão terminada'), então ligar o mixer e desviar o som falhavam.
+- **Solução**: Um Host compartilhado no Linux, recriado só se a listagem falhar. Medido com o app rodando: de 61 conexões crescendo para 11 estáveis, e o pactl voltou a responder.
+- **Arquivos**: crates/dispositivos/src/nativo.rs
+
+---
