@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Prepara uma nova versão do MixerX e cria a tag que dispara a release no GitHub.
-#
-# Uso: make release VERSAO=1.2.0
-#
-# 1. Confere se o CHANGELOG.md tem a seção "## [1.2.0]".
-# 2. Troca a versão em Cargo.toml, app/tauri.conf.json e web/package.json (e os locks).
-# 3. Faz o commit "chore(release): v1.2.0" e cria a tag v1.2.0.
-# 4. Mostra o comando para enviar: a CI gera os instaladores e publica a release.
 set -euo pipefail
 
 versao="${1:-}"

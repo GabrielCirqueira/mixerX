@@ -1,5 +1,3 @@
-//! Erro único devolvido pelos comandos à interface: código estável + mensagem em pt-BR.
-
 use std::fmt::Display;
 
 use dispositivos::ErroDispositivo;
@@ -10,49 +8,34 @@ use specta::Type;
 use thiserror::Error;
 use tracing::warn;
 
-/// Categoria do erro, para a interface decidir o que mostrar (toast, banner, link).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum CodigoErro {
-    /// O motor de áudio recusou o comando.
     Motor,
-    /// Problema com microfone ou saída.
     Dispositivo,
-    /// O VB-Cable não está instalado.
     CaboVirtualAusente,
-    /// O áudio só funciona no Windows.
     PlataformaNaoSuportada,
-    /// Falha ao ler, salvar ou validar um preset.
     Preset,
-    /// Presets de fábrica não podem ser alterados nem apagados.
     PresetSomenteLeitura,
-    /// O preset pedido não existe.
     PresetNaoEncontrado,
-    /// O usuário cancelou um diálogo.
     Cancelado,
-    /// Falha interna inesperada.
     Interno,
 }
 
-/// Erro serializável de todo comando Tauri.
 #[derive(Debug, Clone, PartialEq, Eq, Error, Serialize, Deserialize, Type)]
 #[error("{mensagem}")]
 pub struct ErroComando {
-    /// Categoria estável.
     pub codigo: CodigoErro,
-    /// Mensagem pronta para o usuário.
     pub mensagem: String,
 }
 
 impl ErroComando {
-    /// Cria o erro e registra no log (a fronteira com a interface).
     pub fn novo(codigo: CodigoErro, causa: &impl Display) -> Self {
         let mensagem = causa.to_string();
         warn!(?codigo, %mensagem, "comando.falhou");
         Self { codigo, mensagem }
     }
 
-    /// Falha interna com mensagem própria.
     pub fn interno(mensagem: &str) -> Self {
         Self::novo(CodigoErro::Interno, &mensagem)
     }

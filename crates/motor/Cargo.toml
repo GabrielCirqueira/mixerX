@@ -7,7 +7,6 @@ authors.workspace = true
 publish.workspace = true
 
 [features]
-# Expõe `Efeito::Teste(Box<dyn Processador>)` para os testes do motor. Sem efeito em produção.
 testes = []
 
 [dependencies]
@@ -22,7 +21,6 @@ thiserror.workspace = true
 thread-priority.workspace = true
 
 [dev-dependencies]
-# Auto-dependência que liga a feature `testes` para tests/.
 motor = { path = ".", features = ["testes"] }
 dsp = { workspace = true, features = ["testes"] }
 dispositivos.workspace = true

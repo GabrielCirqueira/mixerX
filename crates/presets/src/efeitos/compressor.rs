@@ -1,40 +1,25 @@
-//! Configuração do compressor.
-
 use serde::{Deserialize, Serialize};
 
-/// Curva, tempos e compensação do compressor.
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigCompressor {
-    /// Se o compressor está ligado.
     pub ativo: bool,
-    /// Nível a partir do qual comprime, em dBFS (−60 a 0).
     pub limiar_db: f32,
-    /// Razão `R:1` (1 a 20).
     pub razao: f32,
-    /// Largura do joelho suave, em dB (0 a 12).
     pub joelho_db: f32,
-    /// Ataque, em ms (0,1 a 100).
     pub ataque_ms: f32,
-    /// Release, em ms (10 a 1000).
     pub release_ms: f32,
-    /// Ganho de compensação manual, em dB (0 a 24).
     pub ganho_compensacao_db: f32,
-    /// Compensação automática (ignora o ganho manual).
     pub compensacao_automatica: bool,
-    /// Detecção: `"rms"` ou `"pico"`.
     pub deteccao: DeteccaoConfig,
 }
 
-/// Como o compressor mede o nível.
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DeteccaoConfig {
-    /// Pico (reage a transientes).
     Pico,
-    /// RMS de 10 ms (mais natural para voz).
     Rms,
 }
 

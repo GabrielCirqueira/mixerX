@@ -35,7 +35,6 @@ export const SEM_VOZ: InfoVoz = {
   icone: MicOff,
 }
 
-/** As 16 vozes, nos grupos da página. */
 export const GRUPOS_VOZES: GrupoVozes[] = [
   {
     titulo: 'Mudar o tom',

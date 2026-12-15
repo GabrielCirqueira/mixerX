@@ -1,22 +1,16 @@
-//! Ganho em dB, suavizado em escala linear para mudar sem clique.
-
 use crate::processador::Processador;
 use crate::suavizacao::{ParametroSuavizado, Rampa, TEMPO_SUAVIZACAO_PADRAO_MS};
 use crate::unidades::{Amostras, Decibeis, Milissegundos, TaxaAmostragem};
 
-/// Menor ganho aceito, em dB.
 pub const GANHO_MINIMO_DB: f32 = -24.0;
-/// Maior ganho aceito, em dB.
 pub const GANHO_MAXIMO_DB: f32 = 36.0;
 
-/// Multiplica o sinal por um ganho de −24 a +36 dB, com rampa de 20 ms a cada mudança.
 #[derive(Debug, Clone)]
 pub struct Ganho {
     linear: ParametroSuavizado,
 }
 
 impl Ganho {
-    /// Cria o ganho já no valor dado (limitado à faixa −24..=+36 dB).
     #[must_use]
     pub fn new(ganho: Decibeis) -> Self {
         Self {
@@ -28,12 +22,10 @@ impl Ganho {
         }
     }
 
-    /// Define o ganho alvo; o valor caminha até ele em 20 ms. Fora da faixa, satura.
     pub fn definir(&mut self, ganho: Decibeis) {
         self.linear.definir_alvo(linear_limitado(ganho));
     }
 
-    /// Ganho alvo atual, em escala linear.
     #[must_use]
     pub fn alvo_linear(&self) -> f32 {
         self.linear.alvo()
@@ -69,7 +61,6 @@ impl Processador for Ganho {
     }
 }
 
-/// `NaN`/infinito (entrada hostil ou estouro de `f32`) vira silêncio.
 fn finito(amostra: f32) -> f32 {
     if amostra.is_finite() {
         amostra
@@ -147,7 +138,6 @@ mod tests {
             .windows(2)
             .map(|par| (par[1] - par[0]).abs())
             .fold(0.0_f32, f32::max);
-        // 0,01 × (15,85 − 1) espalhado em 960 amostras: passo ≈ 0,000155.
         assert!(maior_passo < 0.0002, "{maior_passo}");
         assert!((sinal[1_919] - 0.01 * 15.849).abs() < 1e-3);
     }

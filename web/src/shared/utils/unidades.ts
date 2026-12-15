@@ -1,10 +1,8 @@
-/** Unidades mostradas na interface. */
 export type Unidade = 'dB' | 'dBFS' | 'Hz' | 'ms' | ':1' | 'Q' | '%'
 
 const formatoNumero = (casas: number) =>
   new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
 
-/** `−45 dB`, `80 Hz`, `1,2 kHz`, `5 ms`, `3:1`. */
 export function formatarValor(valor: number, unidade: Unidade, casas = 1): string {
   if (!Number.isFinite(valor)) {
     return '—'
@@ -33,7 +31,6 @@ export function formatarHertz(valor: number): string {
   return `${formatoNumero(0).format(valor)} Hz`
 }
 
-/** Aceita `-45`, `−45,5`, `1.2k`, `1,2 kHz`, `80hz`. Devolve `null` se não der para ler. */
 export function lerValor(texto: string, unidade: Unidade): number | null {
   const limpo = texto
     .trim()
@@ -53,7 +50,6 @@ export function limitar(valor: number, minimo: number, maximo: number): number {
   return Math.min(maximo, Math.max(minimo, valor))
 }
 
-/** Arredonda ao passo do controle (evita `0,30000000004`). */
 export function arredondarAoPasso(valor: number, passo: number): number {
   const casas = Math.max(0, -Math.floor(Math.log10(passo)))
   return Number((Math.round(valor / passo) * passo).toFixed(casas))

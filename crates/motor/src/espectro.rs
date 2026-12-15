@@ -1,10 +1,3 @@
-//! Espectro da saída para a interface.
-//!
-//! O áudio só empurra as amostras tratadas num ring lock-free (sem alocar; se o ring
-//! encher, o resto do bloco é descartado). A thread de controle junta as últimas 2048
-//! amostras, aplica a janela de Hann, faz a FFT real (`realfft`) e resume em 96 bandas
-//! logarítmicas de 20 Hz a 20 kHz, com subida imediata e queda suave.
-
 use std::f32::consts::PI;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::sync::Arc;
@@ -14,28 +7,19 @@ use realfft::num_complex::Complex;
 use realfft::{RealFftPlanner, RealToComplex};
 use rtrb::{Consumer, Producer, RingBuffer};
 
-/// Pontos da FFT.
 pub const TAMANHO_FFT: usize = 2_048;
-/// Bandas enviadas à interface.
 pub const QUANTIDADE_BANDAS_ESPECTRO: usize = 96;
-/// Frequência da primeira borda.
 pub const FREQUENCIA_INICIAL_HZ: f32 = 20.0;
-/// Frequência da última borda.
 pub const FREQUENCIA_FINAL_HZ: f32 = 20_000.0;
-/// Piso exibido, em dB.
 pub const PISO_ESPECTRO_DB: f32 = -100.0;
-/// Capacidade do ring áudio → controle (≈ 170 ms a 48 kHz).
 pub const CAPACIDADE_ESPECTRO_AMOSTRAS: usize = 8_192;
-/// Queda máxima por análise (≈ 30 por segundo), em dB.
 const QUEDA_DB_POR_ANALISE: f32 = 2.0;
 
-/// Cria o ring de amostras da saída.
 #[must_use]
 pub fn criar_canal_espectro() -> (Producer<f32>, Consumer<f32>) {
     RingBuffer::new(CAPACIDADE_ESPECTRO_AMOSTRAS)
 }
 
-/// Lado do áudio: copia o bloco tratado para o ring (sem alocar, nunca bloqueia).
 pub fn empurrar(produtor: &mut Producer<f32>, bloco: &[f32]) {
     for &amostra in bloco {
         if produtor.push(amostra).is_err() {
@@ -44,7 +28,6 @@ pub fn empurrar(produtor: &mut Producer<f32>, bloco: &[f32]) {
     }
 }
 
-/// Lado de controle: FFT e bandas.
 pub struct AnalisadorEspectro {
     fonte: Consumer<f32>,
     historico: Vec<f32>,
@@ -69,7 +52,6 @@ impl Debug for AnalisadorEspectro {
 }
 
 impl AnalisadorEspectro {
-    /// Prepara a FFT para a taxa dada (aloca aqui, nunca no áudio).
     #[must_use]
     pub fn new(fonte: Consumer<f32>, taxa: TaxaAmostragem) -> Self {
         let plano = RealFftPlanner::<f32>::new().plan_fft_forward(TAMANHO_FFT);
@@ -95,13 +77,11 @@ impl AnalisadorEspectro {
         }
     }
 
-    /// Passa a ler de outro ring (o motor foi recriado).
     pub fn trocar_fonte(&mut self, fonte: Consumer<f32>) {
         self.fonte = fonte;
         self.historico.fill(0.0);
     }
 
-    /// Consome o que chegou, calcula a FFT e devolve as bandas em dB (piso −100).
     pub fn analisar(&mut self) -> &[f32] {
         while let Ok(amostra) = self.fonte.pop() {
             if let Some(posicao) = self.historico.get_mut(self.escrita) {
@@ -140,7 +120,6 @@ impl AnalisadorEspectro {
     }
 }
 
-/// Faixa de bins de cada banda (pelo menos um bin: as bandas graves ficam com o mais próximo).
 fn faixas_das_bandas(taxa: TaxaAmostragem) -> Vec<(usize, usize)> {
     let hz_por_bin = taxa.as_f32() / TAMANHO_FFT as f32;
     let ultimo_bin = TAMANHO_FFT / 2;
@@ -170,7 +149,6 @@ fn para_bin(posicao: f32) -> usize {
     posicao.max(0.0) as usize
 }
 
-/// Frequência central de cada banda (para desenhar o eixo).
 #[must_use]
 pub fn frequencias_das_bandas() -> Vec<f32> {
     let razao = FREQUENCIA_FINAL_HZ / FREQUENCIA_INICIAL_HZ;
@@ -201,7 +179,6 @@ mod testes {
             );
         let centro = frequencias_das_bandas()[maior];
         assert!((900.0..1_100.0).contains(&centro), "pico em {centro} Hz");
-        // Seno de amplitude 0,5 = −6 dBFS (a janela de Hann espalha um pouco).
         assert!((-9.0..-4.0).contains(&nivel), "nível {nivel} dB");
         assert!(
             bandas[5] < -60.0,

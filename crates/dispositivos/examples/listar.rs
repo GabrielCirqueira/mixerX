@@ -1,5 +1,3 @@
-//! Lista microfones, saídas e o VB-Cable: `cargo run -p dispositivos --example listar`.
-
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,

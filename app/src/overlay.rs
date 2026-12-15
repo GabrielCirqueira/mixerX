@@ -1,5 +1,3 @@
-//! Sobreposição "MUTADO" no canto da tela: sem borda, sempre no topo e clicável através.
-
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 use tracing::warn;
 
@@ -10,11 +8,6 @@ const LARGURA: f64 = 170.0;
 const ALTURA: f64 = 46.0;
 const MARGEM: i32 = 24;
 
-/// Cria a janela escondida (uma vez, no início).
-///
-/// # Errors
-///
-/// Se o sistema recusar a janela.
 pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     let janela =
         WebviewWindowBuilder::new(app, ROTULO, WebviewUrl::App("index.html#overlay".into()))
@@ -43,7 +36,6 @@ pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Mostra com o microfone mutado (se o usuário quiser o overlay); esconde caso contrário.
 pub fn atualizar(app: &AppHandle, mudo: bool) {
     let mostrar = mudo
         && travar(&app.state::<EstadoApp>().configuracao)

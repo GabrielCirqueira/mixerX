@@ -9,7 +9,6 @@ export const CHAVE_PRESETS = ['presets'] as const
 export const CHAVE_PRESET_ATUAL = ['presets', 'atual'] as const
 const CHAVE_LISTA = ['presets', 'lista'] as const
 
-/** O preset tocando, mantido em dia pelo evento `preset:alterado`. */
 export function usePresetAtual() {
   const cliente = useQueryClient()
   useEventoTauri(eventosPresets.alterado, (atual) => {
@@ -19,7 +18,6 @@ export function usePresetAtual() {
   return useConsulta(CHAVE_PRESET_ATUAL, apiPresets.atual)
 }
 
-/** Os perfis prontos completos (não mudam durante a execução). */
 export function usePerfisProntos() {
   return useConsulta(['presets', 'prontos'], apiPresets.prontos, true)
 }
@@ -28,7 +26,6 @@ export function useListaPresets() {
   return useConsulta(CHAVE_LISTA, apiPresets.listar)
 }
 
-/** Mutação que devolve o preset atual: atualiza o cache e a lista. */
 function useMutacaoPreset<A>(
   executar: (argumento: A) => Promise<PresetAtual>,
   falha: string,

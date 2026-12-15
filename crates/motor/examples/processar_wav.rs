@@ -1,10 +1,3 @@
-//! Diagnóstico: passa um WAV (mono, 48 kHz) pela cadeia com um preset de fábrica, simulando o
-//! tempo real, e grava o resultado. Serve para achar qual efeito corta a voz numa gravação real.
-//!
-//! Uso: `cargo run -p motor --example processar_wav --release -- entrada.wav saida.wav
-//! [indice_do_preset] [efeito_a_desligar...]`. Efeitos: `ruido`, `gate`, `compressor`,
-//! `passa_alta`, `de_esser`, `limiter`.
-
 use std::env;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -34,7 +27,6 @@ fn main() {
     let (mut motor, mut controle) = criar_motor(TAXA, Amostras::new(BLOCO));
     controle.iniciar_supressao_ruido().unwrap();
     let mut preset = presets_de_fabrica().remove(indice);
-    // Ajustes opcionais por variável de ambiente, para comparar.
     if let Some(forca) = env::var("FORCA").ok().and_then(|t| t.parse().ok()) {
         preset.efeitos.supressao_ruido.forca_db = forca;
     }
@@ -64,7 +56,6 @@ fn main() {
                 .unwrap();
         }
     }
-    // Deixa a IA começar e as rampas assentarem.
     let mut aquecer = vec![0.0_f32; BLOCO * 20];
     for bloco in aquecer.chunks_mut(BLOCO) {
         motor.processar_bloco(bloco);

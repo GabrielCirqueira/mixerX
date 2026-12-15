@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { cores } from '../theme/sistema'
 
-/** Moldura comum: título, explicação curta e, à direita, ações da página. */
 export function Pagina({
   titulo,
   descricao,
@@ -39,7 +38,6 @@ export function Pagina({
   )
 }
 
-/** Caixa preta com borda, para agrupar conteúdo. */
 export function Caixa({ titulo, children }: { titulo?: string; children: ReactNode }) {
   return (
     <section

@@ -1,9 +1,3 @@
-//! Enumeração de microfones e saídas e descrição das capacidades de cada um.
-//!
-//! No Windows a consulta usa explicitamente o host WASAPI do `cpal`. Nas demais
-//! plataformas as funções devolvem [`ErroDispositivo::PlataformaNaoSuportada`],
-//! para que o restante do workspace compile e seja testado em qualquer sistema.
-
 use std::fmt::{Display, Formatter, Result as ResultadoFmt};
 
 use serde::{Deserialize, Serialize};
@@ -13,42 +7,29 @@ use crate::erro::ErroDispositivo;
 #[cfg(any(windows, target_os = "linux"))]
 use crate::nativo;
 
-/// Taxas de amostragem comuns testadas contra as faixas de cada dispositivo.
 const TAXAS_CONHECIDAS_HZ: [u32; 11] = [
     8_000, 11_025, 16_000, 22_050, 32_000, 44_100, 48_000, 88_200, 96_000, 176_400, 192_000,
 ];
 
-/// Separador da chave composta usada quando o sistema não fornece um id.
 const SEPARADOR_ID_COMPOSTO: char = '#';
 
-/// Direção do fluxo de um dispositivo de áudio no sistema operacional.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum TipoDispositivo {
-    /// Dispositivo de captura (microfone físico ou entrada virtual).
     Entrada,
-    /// Dispositivo de reprodução (fone de ouvido, caixa de som ou `CABLE Input`).
     Saida,
 }
 
-/// Identificador estável de um dispositivo, persistido na configuração do app.
-///
-/// No Windows é o id do endpoint WASAPI (`wasapi:{...}`), que sobrevive a
-/// reinícios e à troca do nome amigável. Se o sistema não fornecer id, cai para
-/// a chave composta `nome#indice`, em que o índice separa dispositivos homônimos.
-/// Essa chave muda se o nome mudar ou se a ordem de enumeração dos homônimos mudar.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct IdDispositivo(String);
 
 impl IdDispositivo {
-    /// Cria um id a partir do texto já persistido.
     #[must_use]
     pub fn new(valor: impl Into<String>) -> Self {
         Self(valor.into())
     }
 
-    /// Cria a chave composta `nome#indice` para quando o sistema não fornece id.
     #[must_use]
     pub fn composto(nome: &str, indice_entre_homonimos: usize) -> Self {
         Self(format!(
@@ -56,7 +37,6 @@ impl IdDispositivo {
         ))
     }
 
-    /// Texto do id.
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
@@ -69,68 +49,46 @@ impl Display for IdDispositivo {
     }
 }
 
-/// Formato de amostra entregue ou aceito pelo driver.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum FormatoAmostra {
-    /// Ponto flutuante de 32 bits (formato nativo do motor).
     F32,
-    /// Inteiro com sinal de 32 bits.
     I32,
-    /// Inteiro com sinal de 16 bits.
     I16,
-    /// Inteiro sem sinal de 16 bits.
     U16,
-    /// Inteiro sem sinal de 8 bits.
     U8,
 }
 
-/// Uma faixa de configurações suportada pelo dispositivo (canais e formato fixos).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FaixaConfiguracao {
-    /// Número de canais.
     pub canais: u16,
-    /// Menor taxa de amostragem aceita, em Hz.
     pub taxa_minima_hz: u32,
-    /// Maior taxa de amostragem aceita, em Hz.
     pub taxa_maxima_hz: u32,
-    /// Formato das amostras.
     pub formato: FormatoAmostra,
 }
 
 impl FaixaConfiguracao {
-    /// Indica se a faixa aceita a taxa informada.
     #[must_use]
     pub fn aceita_taxa(&self, taxa_hz: u32) -> bool {
         (self.taxa_minima_hz..=self.taxa_maxima_hz).contains(&taxa_hz)
     }
 }
 
-/// Descrição completa de um dispositivo de áudio, pronta para a interface.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct InfoDispositivo {
-    /// Identificador estável (veja [`IdDispositivo`]).
     pub id: IdDispositivo,
-    /// Nome amigável reportado pelo sistema operacional.
     pub nome: String,
-    /// Direção do dispositivo.
     pub tipo: TipoDispositivo,
-    /// Se é o dispositivo padrão do sistema na sua direção.
     pub padrao: bool,
-    /// Taxas de amostragem comuns aceitas, em Hz, em ordem crescente.
     pub taxas_suportadas_hz: Vec<u32>,
-    /// Contagens de canais aceitas, em ordem crescente.
     pub canais: Vec<u16>,
-    /// Formatos de amostra aceitos, do preferido ao menos preferido.
     pub formatos: Vec<FormatoAmostra>,
-    /// Faixas de configuração brutas, usadas para escolher a configuração do fluxo.
     pub capacidades: Vec<FaixaConfiguracao>,
 }
 
 impl InfoDispositivo {
-    /// Monta a descrição derivando taxas, canais e formatos das capacidades.
     #[must_use]
     pub fn new(
         id: IdDispositivo,
@@ -163,28 +121,14 @@ impl InfoDispositivo {
     }
 }
 
-/// Lista os microfones disponíveis, sem o VB-Cable (evita laço de áudio).
-///
-/// # Erros
-///
-/// Retorna [`ErroDispositivo::PlataformaNaoSuportada`] fora do Windows e, no Windows,
-/// `HostIndisponivel` ou `FalhaAoListar` quando o WASAPI não responde.
 pub fn listar_entradas() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     Ok(sem_cabos_virtuais(listar(TipoDispositivo::Entrada)?))
 }
 
-/// Lista as saídas disponíveis, incluindo o `CABLE Input` do VB-Cable.
-///
-/// # Erros
-///
-/// Os mesmos de [`listar_entradas`].
-///
-/// A entrada de 16 canais do VB-Cable fica de fora (ver [`crate::e_cabo_multicanal`]).
 pub fn listar_saidas() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     listar(TipoDispositivo::Saida).map(sem_cabo_multicanal)
 }
 
-/// Nome do backend de áudio usado pelo MixerX nesta plataforma.
 #[must_use]
 pub fn backend_padrao() -> &'static str {
     #[cfg(windows)]
@@ -209,7 +153,6 @@ fn listar(_tipo: TipoDispositivo) -> Result<Vec<InfoDispositivo>, ErroDispositiv
     Err(ErroDispositivo::PlataformaNaoSuportada)
 }
 
-/// Resolve o id de cada dispositivo: o id do sistema quando existe, senão `nome#indice`.
 #[cfg_attr(
     not(any(windows, target_os = "linux")),
     allow(dead_code, reason = "usado só pelos hosts nativos e pelos testes")

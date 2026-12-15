@@ -28,7 +28,6 @@ import {
 const NOME_MAXIMO = 60
 const SUFIXO_AUTOMATICO = ' (personalizado)'
 
-/** Ícone e explicação de cada perfil pronto (pelo id fixo do preset de fábrica). */
 const PERFIS: Record<string, { icone: LucideIcon; resumo: string }> = {
   '00000000-0000-4000-8000-000000000001': {
     icone: Mic,
@@ -121,10 +120,6 @@ function Cartao({
   )
 }
 
-/**
- * Perfis prontos: um clique aplica todos os ajustes de um caso comum. Mexer em qualquer
- * controle transforma o perfil em "Personalizado", que pode ser salvo com um nome.
- */
 export function PerfisProntos() {
   const atual = usePresetAtual()
   const lista = useListaPresets()
@@ -150,7 +145,6 @@ export function PerfisProntos() {
   const confirmar = () => {
     const limpo = nome.trim()
     if (!preset || !limpo) return
-    // A cópia automática ("X (personalizado)") só ganha o nome; nos demais casos cria um novo.
     if (automatico) renomear.mutate({ id: preset.id, nome: limpo })
     else salvarComo.mutate(limpo)
     setDialogo(false)
@@ -290,7 +284,6 @@ export function PerfisProntos() {
             Nome do perfil (até {NOME_MAXIMO} caracteres)
           </span>
           <input
-            // biome-ignore lint/a11y/noAutofocus: diálogo aberto pelo usuário para digitar o nome
             autoFocus
             maxLength={NOME_MAXIMO}
             value={nome}

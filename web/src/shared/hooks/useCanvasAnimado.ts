@@ -2,10 +2,6 @@ import { useEffect, useRef } from 'react'
 
 export type Desenho = (contexto: CanvasRenderingContext2D, largura: number, altura: number) => void
 
-/**
- * Laço de `requestAnimationFrame` num `<canvas>` que acompanha o tamanho do elemento e a
- * densidade da tela. Com a janela escondida ou minimizada não desenha nada.
- */
 export function useCanvasAnimado(desenhar: Desenho) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const funcao = useRef(desenhar)

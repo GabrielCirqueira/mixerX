@@ -16,7 +16,6 @@ const ESCALA_REDUCAO = 24
 const fracao = (db: number | null | undefined) =>
   Math.min(1, Math.max(0, ((db ?? PISO) - PISO) / -PISO))
 
-/** Barra vertical com gradiente verde → âmbar → vermelho (zona acima de −3 dB). */
 function barra(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -42,7 +41,6 @@ function barra(
   ctx.fillRect(x, Math.max(topo, yPico - 1), largura, 2)
 }
 
-/** Medidores de entrada/saída, redução de ganho, voz ativa, CPU e latência. */
 export function PainelMedidores() {
   const telemetria = useCanalTelemetria()
 

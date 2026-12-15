@@ -1,6 +1,3 @@
-//! Thread `mixerx-telemetria`: a ~30 Hz lê o motor, envia o pacote pelo `Channel` da
-//! interface, emite alertas e eventos de dispositivo e dispara o salvamento automático.
-
 use std::fs;
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf};
@@ -25,32 +22,21 @@ use crate::eventos::{
 };
 use crate::vigia::Motivo;
 
-/// Período de envio (≈ 30 Hz).
 pub const PERIODO: Duration = Duration::from_millis(33);
-/// Período da thread do vigia.
 const PERIODO_VIGIA: Duration = Duration::from_millis(250);
-/// Voltas do vigia por segundo (a bandeja é conferida 1×/s).
 const VOLTAS_POR_SEGUNDO: u32 = 4;
-/// Carga a partir da qual avisamos sobrecarga.
 const CARGA_ALERTA: f32 = 0.9;
-/// Intervalo mínimo entre dois alertas do mesmo tipo.
 const INTERVALO_ALERTA: Duration = Duration::from_secs(10);
-/// Intervalo do resumo de saúde do áudio no log.
 const INTERVALO_DIAGNOSTICO: Duration = Duration::from_secs(5);
-/// Pico de entrada a partir do qual o microfone conta como estourando, em dBFS.
 const PICO_ESTOURO_DB: f32 = -0.5;
-/// Leituras seguidas (≈ 2 s) com a entrada estourada e o monitor ligado que indicam
-/// microfonia: a fala tem pausas, um laço de retorno não.
 const LEITURAS_MICROFONIA: u32 = 60;
 
-/// Desliga o monitor quando o som dos fones volta para o microfone sem parar.
 #[derive(Debug, Default)]
 struct ProtecaoMicrofonia {
     seguidas: u32,
 }
 
 impl ProtecaoMicrofonia {
-    /// Devolve verdadeiro quando é hora de desligar o monitor.
     fn observar(&mut self, t: &TelemetriaAudio, monitor_ligado: bool) -> bool {
         if !monitor_ligado || t.pico_entrada_db <= PICO_ESTOURO_DB {
             self.seguidas = 0;
@@ -65,51 +51,32 @@ impl ProtecaoMicrofonia {
     }
 }
 
-/// Nível de um medidor, já com balística (subida instantânea, queda suave, pico retido).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Medidor {
-    /// Nível RMS exibido, em dBFS.
     pub nivel_db: f32,
-    /// Pico retido (1,5 s), em dBFS.
     pub pico_db: f32,
 }
 
-/// Pacote compacto enviado à interface a cada ~33 ms.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PacoteTelemetria {
-    /// Microfone (antes da cadeia).
     pub entrada: Medidor,
-    /// Saída (depois do limiter).
     pub saida: Medidor,
-    /// Redução do gate, em dB (negativo = reduzindo).
     pub reducao_gate_db: f32,
-    /// Redução do compressor, em dB.
     pub reducao_compressor_db: f32,
-    /// Redução do de-esser, em dB.
     pub reducao_de_esser_db: f32,
-    /// Redução do limiter, em dB.
     pub reducao_limiter_db: f32,
-    /// Gate aberto (há voz).
     pub voz_ativa: bool,
-    /// Carga do áudio (1,0 = no limite).
     pub carga_cpu: f32,
-    /// Carga da IA de ruído (1,0 = no limite).
     pub carga_ia: f32,
-    /// Latência da cadeia + ponte, em ms.
     pub latencia_total_ms: f32,
-    /// Faltas de amostra na saída desde o início.
     pub underruns: u64,
-    /// Espectro da saída: 96 bandas log de 20 Hz a 20 kHz, em dB (piso −100).
     pub espectro: Vec<f32>,
-    /// Fração gravada do teste A/B (0 quando não está gravando).
     pub gravacao_progresso: f32,
-    /// Quanto a proteção de entrada abaixa o microfone estourado, em dB (0 = nada).
     pub protecao_entrada_db: f32,
 }
 
-/// Balística dos medidores entre um pacote e o outro.
 #[derive(Debug, Default)]
 struct Balistica {
     entrada_rms: MedidorBalistico,
@@ -161,7 +128,6 @@ impl Balistica {
     }
 }
 
-/// Lembra o que já foi avisado, para não repetir alertas.
 #[derive(Debug, Default)]
 struct Vigilancia {
     isolados: u64,
@@ -198,18 +164,12 @@ fn passou(ultimo: Option<Instant>, agora: Instant) -> bool {
     ultimo.is_none_or(|ultimo| agora.duration_since(ultimo) >= INTERVALO_ALERTA)
 }
 
-/// Sobe a thread de telemetria.
-///
-/// # Errors
-///
-/// Se o sistema não deixar criar a thread.
 pub fn iniciar(app: AppHandle) -> IoResult<JoinHandle<()>> {
     thread::Builder::new()
         .name("mixerx-telemetria".to_owned())
         .spawn(move || laco(&app))
 }
 
-/// Resumo periódico no log: falhas de áudio no intervalo, para diagnosticar som picotado.
 #[derive(Debug)]
 struct Diagnostico {
     inicio: Instant,
@@ -279,11 +239,8 @@ impl Diagnostico {
     }
 }
 
-/// Marcador (só em modo dev): enquanto `diagnostico/AUTO` existir, o app grava trechos de
-/// 10 s em sequência e guarda cada um numa subpasta, para análise dos cortes na voz.
 const MARCADOR_AUTO: &str = "AUTO";
 
-/// Modo dev com o marcador presente: começa outra gravação se nenhuma está em andamento.
 #[cfg(debug_assertions)]
 fn gravar_continuamente(estado: &EstadoApp, ultimo: &mut Option<Instant>, agora: Instant) {
     let marcador = estado
@@ -303,8 +260,6 @@ fn gravar_continuamente(estado: &EstadoApp, ultimo: &mut Option<Instant>, agora:
     }
 }
 
-/// Guarda a última gravação do teste em `diagnostico/` na pasta de dados, para análise.
-/// Com o marcador de gravação contínua, cada trecho vai para uma subpasta própria.
 fn guardar_diagnostico(estado: &EstadoApp) {
     let base = estado.armazenamento.raiz().join("diagnostico");
     let pasta = if base.join(MARCADOR_AUTO).exists() {
@@ -326,7 +281,6 @@ fn guardar_diagnostico(estado: &EstadoApp) {
     apagar_trechos_antigos(&base);
 }
 
-/// Mantém só os 18 trechos mais recentes (3 minutos) da gravação contínua.
 fn apagar_trechos_antigos(base: &Path) {
     let Ok(entradas) = fs::read_dir(base) else {
         return;
@@ -406,7 +360,6 @@ fn laco(app: &AppHandle) {
     }
 }
 
-/// Checagens baratas, a 30 Hz: *watchdog* e volta da hibernação.
 fn vigiar_rapido(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem, agora: Instant) {
     let rodando = *travar(&estado.audio).estado() == EstadoMotor::Rodando;
     let motivo = {
@@ -425,12 +378,6 @@ fn vigiar_rapido(app: &AppHandle, estado: &EstadoApp, amostragem: &Amostragem, a
     }
 }
 
-/// Sobe a thread `mixerx-vigia`: as checagens lentas (listar dispositivos, reabrir o áudio,
-/// redesenhar a bandeja) ficam longe da telemetria, que nunca engasga por causa delas.
-///
-/// # Errors
-///
-/// Se o sistema não deixar criar a thread.
 pub fn iniciar_vigia(app: AppHandle) -> IoResult<JoinHandle<()>> {
     thread::Builder::new()
         .name("mixerx-vigia".to_owned())
@@ -453,7 +400,6 @@ fn laco_vigia(app: &AppHandle) {
     }
 }
 
-/// Presença dos dispositivos (a cada 2 s) e reconexão com espera crescente.
 fn vigiar_lento(app: &AppHandle, estado: &EstadoApp, agora: Instant) {
     let (estado_motor, (entrada, saida)) = {
         let audio = travar(&estado.audio);
@@ -461,14 +407,12 @@ fn vigiar_lento(app: &AppHandle, estado: &EstadoApp, agora: Instant) {
     };
     if estado_motor == EstadoMotor::Rodando {
         let verificar = travar(&estado.vigia).hora_de_verificar_presenca(agora);
-        // Listar dispositivos é lento: sem nenhum lock nas mãos.
         if verificar && !dispositivos_presentes(entrada.as_ref(), saida.as_ref()) {
             cair(app, estado, Motivo::DispositivoSumiu, agora);
         }
         return;
     }
     let EstadoMotor::Reconectando { motivo, .. } = estado_motor else {
-        // Parado pelo usuário ou falha definitiva: ninguém tenta reconectar.
         travar(&estado.vigia).encerrar(agora);
         return;
     };
@@ -509,7 +453,6 @@ fn vigiar_lento(app: &AppHandle, estado: &EstadoApp, agora: Instant) {
     }
 }
 
-/// O áudio caiu: fecha tudo, avisa e agenda a reconexão.
 fn cair(app: &AppHandle, estado: &EstadoApp, motivo: Motivo, agora: Instant) {
     warn!(?motivo, "audio.caiu");
     let status = {
@@ -558,7 +501,6 @@ fn salvar_se_preciso(app: &AppHandle, estado: &EstadoApp, agora: Instant) {
     }
 }
 
-/// Emite um evento e registra se falhar.
 pub fn emitir<E: Event + Serialize + Clone>(app: &AppHandle, evento: &E) {
     if let Err(erro) = evento.emit(app) {
         warn!(%erro, evento = E::NAME, "evento.nao_emitido");

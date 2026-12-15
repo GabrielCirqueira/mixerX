@@ -1,5 +1,3 @@
-//! Ciclo do motor: troca de cadeia, descarte na thread de controle, isolamento de NaN e bypass.
-
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, ThreadId};
@@ -13,7 +11,6 @@ use motor::{
 
 const BLOCO: usize = 480;
 
-/// Multiplica o sinal por um fator fixo.
 struct Multiplicar(f32);
 
 impl Processador for Multiplicar {
@@ -26,7 +23,6 @@ impl Processador for Multiplicar {
     fn resetar(&mut self) {}
 }
 
-/// Devolve NaN sempre; conta quantas vezes processou e foi resetado.
 struct Envenenado {
     chamadas: Arc<Mutex<(u32, u32)>>,
 }
@@ -46,7 +42,6 @@ impl Processador for Envenenado {
     }
 }
 
-/// Registra em qual thread foi solto.
 struct RegistraDrop(Arc<Mutex<Vec<ThreadId>>>);
 
 impl Processador for RegistraDrop {
@@ -86,7 +81,6 @@ fn cadeia_aplica_os_efeitos_na_ordem_e_respeita_estado() {
     motor.processar_bloco(&mut bloco);
     assert!(bloco.iter().all(|&amostra| (amostra - 0.1).abs() < 1e-6));
 
-    // Ligar o efeito é um crossfade de um bloco: 0,1 sobe em rampa até 0,3.
     controle.definir_estado_efeito(1, Estado::Ativo).unwrap();
     let mut bloco = vec![0.1_f32; BLOCO];
     motor.processar_bloco(&mut bloco);
@@ -115,7 +109,6 @@ fn bypass_geral_passa_o_audio_cru() {
     motor.processar_bloco(&mut bloco);
     assert!(bloco.iter().all(|&amostra| (amostra - 0.8).abs() < 1e-6));
 
-    // A troca é um crossfade de um bloco; no bloco seguinte, o áudio já é o cru.
     controle.definir_bypass_geral(Bypass::Ligado).unwrap();
     for _ in 0..2 {
         bloco.fill(0.2);
@@ -186,7 +179,6 @@ fn troca_adiada_quando_o_descarte_esta_cheio() {
             )
             .unwrap();
     }
-    // Descarte com 4 vagas: as trocas 1–4 acontecem, a 5ª espera uma vaga.
     let mut bloco = vec![1.0_f32; BLOCO];
     motor.processar_bloco(&mut bloco);
     assert!(
@@ -241,12 +233,10 @@ fn cadeia_antiga_e_solta_na_thread_de_controle() {
     }
     parar.store(true, Ordering::Relaxed);
     let motor = audio.join().unwrap();
-    // Cadeias ainda na fila de comandos são soltas quando as duas pontas somem: aqui.
     drop(motor);
     drop(controle);
 
     let drops = drops.lock().unwrap();
-    // Envios recusados por fila cheia também soltam a cadeia, na thread de controle.
     assert!(drops.len() >= 200, "{} drops", drops.len());
     assert!(
         drops.iter().all(|&id| id != id_audio),

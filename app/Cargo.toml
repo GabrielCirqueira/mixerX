@@ -15,8 +15,6 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 name = "mixerx"
 path = "src/main.rs"
 
-# Ferramenta de desenvolvimento (gera web/src/bindings). Fica fora do instalador: só é
-# compilada com `--features exportar-bindings`.
 [[bin]]
 name = "exportar_bindings"
 path = "src/bin/exportar_bindings.rs"

@@ -7,8 +7,6 @@ authors.workspace = true
 publish.workspace = true
 
 [features]
-# Expõe geradores de sinal, medidas e a suíte básica de testes de processadores.
-# Sem efeito em produção: o módulo `testes` só é compilado com esta feature ou em `cfg(test)`.
 testes = ["dep:hound"]
 
 [dependencies]
@@ -21,7 +19,6 @@ ndarray.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-# Auto-dependência que liga a feature `testes` para tests/ e benches/.
 dsp = { path = ".", features = ["testes"] }
 approx.workspace = true
 assert_no_alloc.workspace = true

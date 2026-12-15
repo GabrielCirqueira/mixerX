@@ -1,33 +1,23 @@
-//! Detector de nível com envelope balístico, comum ao gate e ao compressor.
-
 use std::f32::consts::FRAC_1_SQRT_2;
 
 use crate::filtros::biquad::{Biquad, Coeficientes};
 use crate::sinal::coeficiente_suavizacao;
 use crate::unidades::{Milissegundos, TaxaAmostragem};
 
-/// Corte do filtro *sidechain*: graves abaixo disso não disparam o detector.
 pub const CORTE_SIDECHAIN_HZ: f32 = 100.0;
 
-/// Como o nível é medido.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ModoDeteccao {
-    /// Valor absoluto de cada amostra (reage a transientes).
     Pico,
-    /// Raiz da média quadrática no tempo do envelope (próximo da sensação de volume).
     Rms,
 }
 
-/// Filtro aplicado só ao sinal que o detector mede (o áudio não passa por ele).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FiltroDetector {
-    /// Mede o sinal inteiro.
     Desligado,
-    /// Passa-alta de 100 Hz: ronco e batidas na mesa não disparam o detector.
     PassaAlta,
 }
 
-/// Seguidor de envelope de um polo com tempos de subida e descida diferentes.
 #[derive(Debug, Clone, Copy)]
 pub struct Envelope {
     coeficiente_ataque: f32,
@@ -36,7 +26,6 @@ pub struct Envelope {
 }
 
 impl Envelope {
-    /// Cria o envelope com os tempos (constante de tempo de 63 %).
     #[must_use]
     pub fn new(ataque: Milissegundos, release: Milissegundos, taxa: TaxaAmostragem) -> Self {
         Self {
@@ -46,7 +35,6 @@ impl Envelope {
         }
     }
 
-    /// Troca os tempos sem perder o valor atual.
     pub fn definir_tempos(
         &mut self,
         ataque: Milissegundos,
@@ -57,7 +45,6 @@ impl Envelope {
         self.coeficiente_release = coeficiente_suavizacao(release, taxa);
     }
 
-    /// Avança uma amostra em direção a `alvo`.
     #[inline]
     pub fn processar(&mut self, alvo: f32) -> f32 {
         let coeficiente = if alvo > self.valor {
@@ -69,19 +56,16 @@ impl Envelope {
         self.valor
     }
 
-    /// Valor atual.
     #[must_use]
     pub fn valor(&self) -> f32 {
         self.valor
     }
 
-    /// Força o valor (reset).
     pub fn definir_valor(&mut self, valor: f32) {
         self.valor = valor;
     }
 }
 
-/// Mede o nível (linear) amostra a amostra, com filtro *sidechain* opcional.
 #[derive(Debug, Clone, Copy)]
 pub struct DetectorNivel {
     modo: ModoDeteccao,
@@ -90,7 +74,6 @@ pub struct DetectorNivel {
 }
 
 impl DetectorNivel {
-    /// Cria o detector já preparado para a taxa.
     #[must_use]
     pub fn new(
         modo: ModoDeteccao,
@@ -113,7 +96,6 @@ impl DetectorNivel {
         }
     }
 
-    /// Mede uma amostra e devolve o nível linear atual.
     #[inline]
     pub fn processar(&mut self, amostra: f32) -> f32 {
         let filtrada = match self.filtro.as_mut() {
@@ -126,7 +108,6 @@ impl DetectorNivel {
         }
     }
 
-    /// Limpa denormais do filtro (uma vez por bloco).
     pub fn higienizar(&mut self) {
         if let Some(filtro) = self.filtro.as_mut() {
             filtro.higienizar();
@@ -136,7 +117,6 @@ impl DetectorNivel {
         }
     }
 
-    /// Zera envelope e filtro.
     pub fn resetar(&mut self) {
         self.envelope.definir_valor(0.0);
         if let Some(filtro) = self.filtro.as_mut() {

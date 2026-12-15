@@ -16,7 +16,6 @@ const estilos: Record<Variante, { fundo: string; texto: string; borda: string }>
   fantasma: { fundo: 'transparent', texto: cores.textoSuave, borda: 'transparent' },
 }
 
-/** Botão do MixerX (padrão CirqueiraX: verde da marca no principal, grafite nos demais). */
 export function Botao({
   variante = 'secundario',
   icone,

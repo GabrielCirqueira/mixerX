@@ -1,7 +1,6 @@
 import { cores } from '../theme/sistema'
 import { PAGINAS, useNavegacao } from './navegacao'
 
-/** Menu da esquerda: uma página por assunto. */
 export function MenuLateral({ compacto = false }: { compacto?: boolean }) {
   const { pagina, ir } = useNavegacao()
   return (

@@ -96,7 +96,6 @@ function Estrutura() {
   )
 }
 
-/** Cabeçalho, menu de páginas à esquerda, página no centro e "Agora" à direita. */
 export function LayoutPrincipal() {
   return (
     <ProvedorNavegacao>

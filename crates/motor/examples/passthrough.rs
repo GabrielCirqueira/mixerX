@@ -1,10 +1,3 @@
-//! Microfone → `Motor` (cadeia padrão, com a supressão de ruído por IA) → VB-Cable.
-//!
-//! Uso (Windows): `cargo run -p motor --example passthrough [segundos] [ganho_db]`
-//! (padrão: 60 s, 0 dB; o ganho de entrada vai de −24 a +36 dB e o limiter segura em −1 dBFS).
-//! Aponte o Discord para "CABLE Output" e fale. Ao final, imprime latência estimada,
-//! underruns, overruns e o nível médio do ring.
-
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,
@@ -99,7 +92,6 @@ fn executar() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Segundo argumento: ganho de entrada em dB (0 dB se ausente ou inválido).
 fn argumento_ganho() -> Decibeis {
     env::args()
         .nth(2)
@@ -108,7 +100,6 @@ fn argumento_ganho() -> Decibeis {
         .unwrap_or(Decibeis::ZERO)
 }
 
-/// Libera o descarte, mostra falhas do driver e imprime o estado a cada 5 s.
 fn monitorar(
     duracao: u64,
     controle: &mut ControleMotor,

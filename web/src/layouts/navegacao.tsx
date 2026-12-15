@@ -21,7 +21,6 @@ export type Pagina =
 
 export type ItemMenu = { pagina: Pagina; titulo: string; descricao: string; icone: LucideIcon }
 
-/** As páginas, na ordem do menu lateral. */
 export const PAGINAS: ItemMenu[] = [
   { pagina: 'inicio', titulo: 'Início', descricao: 'Visão geral e primeiros passos', icone: Home },
   {
@@ -73,7 +72,6 @@ function lembrada(): Pagina {
   return PAGINAS.some((item) => item.pagina === salva) ? (salva as Pagina) : 'inicio'
 }
 
-/** Página aberta (lembrada entre execuções). */
 export function ProvedorNavegacao({ children }: { children: ReactNode }) {
   const [pagina, setPagina] = useState<Pagina>(lembrada)
   const ir = (nova: Pagina) => {

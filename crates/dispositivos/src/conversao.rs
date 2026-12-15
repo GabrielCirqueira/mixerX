@@ -1,16 +1,5 @@
-//! Conversão entre o formato do driver (intercalado, qualquer tipo) e o mono `f32` do motor.
-//!
-//! Tudo aqui roda dentro dos callbacks de áudio: sem alocação, sem panic.
-
 use dasp_sample::{FromSample, Sample, ToSample};
 
-/// Converte quadros intercalados de qualquer formato em mono `f32` pela média dos canais.
-///
-/// Devolve quantos quadros foram escritos em `mono` (o menor entre os quadros completos
-/// de `intercalado` e o tamanho de `mono`). Com `canais == 0`, nada é escrito.
-///
-/// A média de um mic estéreo com um canal mudo fica 6 dB mais baixa; o ganho de
-/// entrada compensa.
 pub fn misturar_para_mono<T>(intercalado: &[T], canais: usize, mono: &mut [f32]) -> usize
 where
     T: Sample + ToSample<f32>,
@@ -31,10 +20,6 @@ where
     escritos
 }
 
-/// Copia o mono `f32` para todos os canais do buffer intercalado do driver.
-///
-/// Devolve quantos quadros foram escritos. Valores fora de `[-1, 1]` são limitados
-/// antes da conversão para inteiros, evitando estouro.
 pub fn espalhar_mono<T>(mono: &[f32], canais: usize, intercalado: &mut [T]) -> usize
 where
     T: Sample + FromSample<f32>,

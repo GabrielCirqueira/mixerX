@@ -3,7 +3,6 @@ import type { PacoteTelemetria } from '../../../bindings'
 import { cores, fontes } from '../../../theme/sistema'
 import { useCanalTelemetria } from '../../hooks/useCanalTelemetria'
 
-/** Campos de redução de ganho do pacote de telemetria. */
 export type CampoReducao =
   | 'reducaoGateDb'
   | 'reducaoCompressorDb'
@@ -12,10 +11,6 @@ export type CampoReducao =
 
 const ESCALA_DB = 24
 
-/**
- * Barra fina de redução de ganho (cresce da direita para a esquerda) + valor em dB.
- * Desenha por `requestAnimationFrame` direto no DOM: nenhum `setState` por quadro.
- */
 export function IndicadorReducao({ campo }: { campo: CampoReducao }) {
   const telemetria = useCanalTelemetria()
   const barra = useRef<HTMLDivElement>(null)

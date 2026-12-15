@@ -10,7 +10,6 @@ interface Props {
   rodape: ReactNode
 }
 
-/** Diálogo modal escuro. */
 export function Dialogo({ aberto, aoFechar, titulo, children, rodape }: Props) {
   return (
     <Dialog.Root

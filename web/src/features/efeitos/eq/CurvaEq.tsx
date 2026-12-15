@@ -27,10 +27,6 @@ interface Props {
   aoMudarBanda: (indice: number, banda: ConfigBandaEq) => void
 }
 
-/**
- * Curva do EQ sobre o espectro da saída. Arraste um ponto: frequência e ganho; roda do
- * mouse sobre o ponto: Q. A curva vem do Rust (`resposta_eq`), a mesma conta do áudio.
- */
 export function CurvaEq({ config, aoMudarBanda }: Props) {
   const area = useRef<HTMLDivElement>(null)
   const arrastando = useRef<number | null>(null)

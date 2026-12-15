@@ -1,13 +1,3 @@
-//! Parâmetros contínuos compartilhados entre a thread de controle e a de áudio, sem lock.
-//!
-//! Cada parâmetro é um `AtomicF32` tipado pela unidade: o controle só grava tipos
-//! validados (`Decibeis`, `Hertz`, `Milissegundos`, `GanhoLinear`) e o áudio lê uma vez
-//! por bloco e entrega o valor a um [`dsp::ParametroSuavizado`].
-//!
-//! Leitura e escrita usam `Ordering::Relaxed`: cada parâmetro é independente, nenhum
-//! deles publica outros dados, e o áudio só precisa ver o valor novo "logo", não numa
-//! ordem específica em relação a outros parâmetros.
-
 use std::fmt::Debug;
 use std::marker::PhantomData;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -26,11 +16,8 @@ use dsp::{
     QUANTIDADE_BANDAS,
 };
 
-/// Unidade que pode morar num `AtomicF32`.
 pub trait ValorAtomico: Copy + Debug {
-    /// Representação numérica gravada no atômico.
     fn para_f32(self) -> f32;
-    /// Reconstrói a unidade; `None` se o número não for válido para ela.
     fn de_f32(valor: f32) -> Option<Self>;
 }
 
@@ -79,11 +66,8 @@ impl ValorAtomico for Razao {
     }
 }
 
-/// Escolha discreta (enum) que pode morar num `AtomicU8`.
 pub trait ValorDiscreto: Copy + Debug {
-    /// Código gravado no atômico.
     fn para_u8(self) -> u8;
-    /// Reconstrói a escolha; `None` para um código desconhecido.
     fn de_u8(codigo: u8) -> Option<Self>;
 }
 
@@ -241,7 +225,6 @@ impl ValorDiscreto for Harmonicos {
     }
 }
 
-/// Uma escolha discreta compartilhada sem lock (`Ordering::Relaxed`, como os contínuos).
 #[derive(Debug)]
 pub struct ParametroDiscreto<T> {
     codigo: AtomicU8,
@@ -249,7 +232,6 @@ pub struct ParametroDiscreto<T> {
 }
 
 impl<T: ValorDiscreto> ParametroDiscreto<T> {
-    /// Cria a escolha com o valor padrão.
     #[must_use]
     pub fn new(padrao: T) -> Self {
         Self {
@@ -258,30 +240,25 @@ impl<T: ValorDiscreto> ParametroDiscreto<T> {
         }
     }
 
-    /// Grava uma nova escolha.
     pub fn definir(&self, valor: T) {
         self.codigo.store(valor.para_u8(), Ordering::Relaxed);
     }
 
-    /// Lê a escolha atual.
     #[must_use]
     pub fn ler(&self) -> T {
         T::de_u8(self.codigo.load(Ordering::Relaxed)).unwrap_or(self.padrao)
     }
 
-    /// Valor padrão.
     #[must_use]
     pub fn padrao(&self) -> T {
         self.padrao
     }
 
-    /// Volta ao valor padrão.
     pub fn restaurar_padrao(&self) {
         self.definir(self.padrao);
     }
 }
 
-/// Um parâmetro contínuo tipado pela unidade.
 #[derive(Debug)]
 pub struct ParametroAtomico<T> {
     valor: AtomicF32,
@@ -290,7 +267,6 @@ pub struct ParametroAtomico<T> {
 }
 
 impl<T: ValorAtomico> ParametroAtomico<T> {
-    /// Cria o parâmetro com o valor padrão.
     #[must_use]
     pub fn new(padrao: T) -> Self {
         Self {
@@ -300,30 +276,25 @@ impl<T: ValorAtomico> ParametroAtomico<T> {
         }
     }
 
-    /// Grava um novo valor (thread de controle).
     pub fn definir(&self, valor: T) {
         self.valor.store(valor.para_f32(), Ordering::Relaxed);
     }
 
-    /// Lê o valor atual (qualquer thread; não aloca).
     #[must_use]
     pub fn ler(&self) -> T {
         T::de_f32(self.valor.load(Ordering::Relaxed)).unwrap_or(self.padrao)
     }
 
-    /// Valor padrão (para o duplo clique na interface).
     #[must_use]
     pub fn padrao(&self) -> T {
         self.padrao
     }
 
-    /// Volta ao valor padrão.
     pub fn restaurar_padrao(&self) {
         self.definir(self.padrao);
     }
 }
 
-/// Teto e release do limiter.
 #[derive(Debug)]
 pub struct ParametrosLimiter {
     teto: ParametroAtomico<Decibeis>,
@@ -344,20 +315,17 @@ impl Default for ParametrosLimiter {
 }
 
 impl ParametrosLimiter {
-    /// Nível máximo de saída.
     #[must_use]
     pub fn teto(&self) -> &ParametroAtomico<Decibeis> {
         &self.teto
     }
 
-    /// Tempo de recuperação depois de um pico.
     #[must_use]
     pub fn release(&self) -> &ParametroAtomico<Milissegundos> {
         &self.release
     }
 }
 
-/// Limiar, atenuação e tempos do noise gate.
 #[derive(Debug)]
 pub struct ParametrosGate {
     limiar: ParametroAtomico<Decibeis>,
@@ -383,43 +351,36 @@ impl Default for ParametrosGate {
 }
 
 impl ParametrosGate {
-    /// Nível de abertura (dBFS).
     #[must_use]
     pub fn limiar(&self) -> &ParametroAtomico<Decibeis> {
         &self.limiar
     }
 
-    /// Ganho com o gate fechado (−90 = silêncio).
     #[must_use]
     pub fn atenuacao(&self) -> &ParametroAtomico<Decibeis> {
         &self.atenuacao
     }
 
-    /// Tempo para abrir.
     #[must_use]
     pub fn ataque(&self) -> &ParametroAtomico<Milissegundos> {
         &self.ataque
     }
 
-    /// Tempo aberto depois que a voz cai.
     #[must_use]
     pub fn hold(&self) -> &ParametroAtomico<Milissegundos> {
         &self.hold
     }
 
-    /// Tempo para fechar.
     #[must_use]
     pub fn release(&self) -> &ParametroAtomico<Milissegundos> {
         &self.release
     }
 
-    /// Antecipação (vale na próxima cadeia montada, pois muda a latência).
     #[must_use]
     pub fn lookahead(&self) -> &ParametroAtomico<Milissegundos> {
         &self.lookahead
     }
 
-    /// Retrato de todos os valores (lido pelo áudio uma vez por bloco).
     #[must_use]
     pub fn configuracao(&self) -> ConfiguracaoGate {
         ConfiguracaoGate {
@@ -433,7 +394,6 @@ impl ParametrosGate {
     }
 }
 
-/// Uma banda do equalizador.
 #[derive(Debug)]
 pub struct ParametrosBanda {
     estado: ParametroDiscreto<EstadoBanda>,
@@ -454,7 +414,6 @@ impl ParametrosBanda {
         }
     }
 
-    /// Grava a banda inteira.
     pub fn definir(&self, configuracao: ConfigBanda) {
         self.estado.definir(configuracao.estado);
         self.tipo.definir(configuracao.tipo);
@@ -463,7 +422,6 @@ impl ParametrosBanda {
         self.q.definir(configuracao.q);
     }
 
-    /// Lê a banda inteira (uma vez por bloco).
     #[must_use]
     pub fn configuracao(&self) -> ConfigBanda {
         ConfigBanda {
@@ -475,7 +433,6 @@ impl ParametrosBanda {
         }
     }
 
-    /// Volta a banda ao padrão.
     pub fn restaurar_padrao(&self) {
         self.estado.restaurar_padrao();
         self.tipo.restaurar_padrao();
@@ -485,7 +442,6 @@ impl ParametrosBanda {
     }
 }
 
-/// As 6 bandas do equalizador.
 #[derive(Debug)]
 pub struct ParametrosEq {
     bandas: [ParametrosBanda; QUANTIDADE_BANDAS],
@@ -500,13 +456,11 @@ impl Default for ParametrosEq {
 }
 
 impl ParametrosEq {
-    /// Uma banda (`None` fora de `0..6`).
     #[must_use]
     pub fn banda(&self, indice: usize) -> Option<&ParametrosBanda> {
         self.bandas.get(indice)
     }
 
-    /// Retrato das 6 bandas.
     #[must_use]
     pub fn configuracao(&self) -> [ConfigBanda; QUANTIDADE_BANDAS] {
         let mut bandas = bandas_padrao();
@@ -517,7 +471,6 @@ impl ParametrosEq {
     }
 }
 
-/// Frequência, limiar e redução máxima do de-esser.
 #[derive(Debug)]
 pub struct ParametrosDeEsser {
     frequencia: ParametroAtomico<Hertz>,
@@ -537,14 +490,12 @@ impl Default for ParametrosDeEsser {
 }
 
 impl ParametrosDeEsser {
-    /// Grava a configuração inteira.
     pub fn definir(&self, configuracao: ConfiguracaoDeEsser) {
         self.frequencia.definir(configuracao.frequencia);
         self.limiar.definir(configuracao.limiar);
         self.reducao_maxima.definir(configuracao.reducao_maxima);
     }
 
-    /// Retrato dos valores (lido pelo áudio uma vez por bloco).
     #[must_use]
     pub fn configuracao(&self) -> ConfiguracaoDeEsser {
         ConfiguracaoDeEsser {
@@ -555,7 +506,6 @@ impl ParametrosDeEsser {
     }
 }
 
-/// Curva, tempos e compensação do compressor.
 #[derive(Debug)]
 pub struct ParametrosCompressor {
     limiar: ParametroAtomico<Decibeis>,
@@ -585,55 +535,46 @@ impl Default for ParametrosCompressor {
 }
 
 impl ParametrosCompressor {
-    /// Nível a partir do qual comprime.
     #[must_use]
     pub fn limiar(&self) -> &ParametroAtomico<Decibeis> {
         &self.limiar
     }
 
-    /// Razão `R:1`.
     #[must_use]
     pub fn razao(&self) -> &ParametroAtomico<Razao> {
         &self.razao
     }
 
-    /// Largura do joelho.
     #[must_use]
     pub fn joelho(&self) -> &ParametroAtomico<Decibeis> {
         &self.joelho
     }
 
-    /// Tempo de ataque.
     #[must_use]
     pub fn ataque(&self) -> &ParametroAtomico<Milissegundos> {
         &self.ataque
     }
 
-    /// Tempo de release.
     #[must_use]
     pub fn release(&self) -> &ParametroAtomico<Milissegundos> {
         &self.release
     }
 
-    /// Ganho de compensação manual.
     #[must_use]
     pub fn ganho_compensacao(&self) -> &ParametroAtomico<Decibeis> {
         &self.ganho_compensacao
     }
 
-    /// Compensação manual ou automática.
     #[must_use]
     pub fn compensacao(&self) -> &ParametroDiscreto<Compensacao> {
         &self.compensacao
     }
 
-    /// Detecção por pico ou RMS.
     #[must_use]
     pub fn deteccao(&self) -> &ParametroDiscreto<ModoDeteccao> {
         &self.deteccao
     }
 
-    /// Retrato de todos os valores (lido pelo áudio uma vez por bloco).
     #[must_use]
     pub fn configuracao(&self) -> ConfiguracaoCompressor {
         ConfiguracaoCompressor {
@@ -649,7 +590,6 @@ impl ParametrosCompressor {
     }
 }
 
-/// Frequência de corte e inclinação do passa-alta.
 #[derive(Debug)]
 pub struct ParametrosPassaAlta {
     frequencia: ParametroAtomico<Hertz>,
@@ -668,20 +608,17 @@ impl Default for ParametrosPassaAlta {
 }
 
 impl ParametrosPassaAlta {
-    /// Frequência de corte (20 a 300 Hz).
     #[must_use]
     pub fn frequencia(&self) -> &ParametroAtomico<Hertz> {
         &self.frequencia
     }
 
-    /// 12 ou 24 dB por oitava.
     #[must_use]
     pub fn inclinacao(&self) -> &ParametroDiscreto<Inclinacao> {
         &self.inclinacao
     }
 }
 
-/// Rede elétrica e harmônicos do notch.
 #[derive(Debug)]
 pub struct ParametrosNotch {
     rede: ParametroDiscreto<RedeEletrica>,
@@ -698,20 +635,17 @@ impl Default for ParametrosNotch {
 }
 
 impl ParametrosNotch {
-    /// 50 ou 60 Hz.
     #[must_use]
     pub fn rede(&self) -> &ParametroDiscreto<RedeEletrica> {
         &self.rede
     }
 
-    /// Se 2× e 3× também são atenuados.
     #[must_use]
     pub fn harmonicos(&self) -> &ParametroDiscreto<Harmonicos> {
         &self.harmonicos
     }
 }
 
-/// Força e pós-filtro da supressão de ruído (lidos pela thread de inferência a cada quadro).
 #[derive(Debug)]
 pub struct ParametrosRuido {
     forca: ParametroAtomico<ForcaSupressao>,
@@ -728,20 +662,17 @@ impl Default for ParametrosRuido {
 }
 
 impl ParametrosRuido {
-    /// Atenuação máxima do ruído (0 a 100 dB).
     #[must_use]
     pub fn forca(&self) -> &ParametroAtomico<ForcaSupressao> {
         &self.forca
     }
 
-    /// Pós-filtro ligado ou desligado.
     #[must_use]
     pub fn pos_filtro(&self) -> &ParametroDiscreto<PosFiltro> {
         &self.pos_filtro
     }
 }
 
-/// Todos os parâmetros da cadeia. Cada efeito recebe um `Arc` da sua parte.
 #[derive(Debug, Clone)]
 pub struct ParametrosAtomicos {
     ganho_entrada: Arc<ParametroAtomico<Decibeis>>,
@@ -778,73 +709,61 @@ impl Default for ParametrosAtomicos {
 }
 
 impl ParametrosAtomicos {
-    /// Ganho aplicado antes de toda a cadeia.
     #[must_use]
     pub fn ganho_entrada(&self) -> &Arc<ParametroAtomico<Decibeis>> {
         &self.ganho_entrada
     }
 
-    /// Ganho aplicado antes do limiter.
     #[must_use]
     pub fn ganho_saida(&self) -> &Arc<ParametroAtomico<Decibeis>> {
         &self.ganho_saida
     }
 
-    /// Corte e inclinação do passa-alta.
     #[must_use]
     pub fn passa_alta(&self) -> &Arc<ParametrosPassaAlta> {
         &self.passa_alta
     }
 
-    /// Rede e harmônicos do notch.
     #[must_use]
     pub fn notch(&self) -> &Arc<ParametrosNotch> {
         &self.notch
     }
 
-    /// Força e pós-filtro da supressão de ruído.
     #[must_use]
     pub fn ruido(&self) -> &Arc<ParametrosRuido> {
         &self.ruido
     }
 
-    /// Limiar, atenuação e tempos do noise gate.
     #[must_use]
     pub fn gate(&self) -> &Arc<ParametrosGate> {
         &self.gate
     }
 
-    /// As 6 bandas do equalizador.
     #[must_use]
     pub fn eq(&self) -> &Arc<ParametrosEq> {
         &self.eq
     }
 
-    /// Frequência, limiar e redução máxima do de-esser.
     #[must_use]
     pub fn de_esser(&self) -> &Arc<ParametrosDeEsser> {
         &self.de_esser
     }
 
-    /// Curva, tempos e compensação do compressor.
     #[must_use]
     pub fn compressor(&self) -> &Arc<ParametrosCompressor> {
         &self.compressor
     }
 
-    /// Teto e release do limiter.
     #[must_use]
     pub fn limiter(&self) -> &Arc<ParametrosLimiter> {
         &self.limiter
     }
 
-    /// Volume, fonte e versão A/B do monitor.
     #[must_use]
     pub fn monitor(&self) -> &Arc<ParametrosMonitor> {
         &self.monitor
     }
 
-    /// Voz divertida escolhida.
     #[must_use]
     pub fn voz(&self) -> &Arc<ParametrosVoz> {
         &self.voz

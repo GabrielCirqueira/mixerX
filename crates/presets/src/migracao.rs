@@ -1,18 +1,8 @@
-//! Migração de presets antigos para o formato atual, um passo por versão.
-//!
-//! O JSON é lido como `serde_json::Value`, a versão é olhada e cada `migrar_vN_para_vN1`
-//! transforma o valor. Só no fim ele vira [`Preset`]. Arquivo sem `versao` é tratado como v1.
-
 use serde_json::{Map, Value};
 
 use crate::erro::ErroPreset;
 use crate::preset::{agora_ms, Preset, PresetId, VERSAO_SCHEMA_ATUAL};
 
-/// Lê um preset de qualquer versão conhecida.
-///
-/// # Errors
-///
-/// JSON inválido, versão mais nova que a suportada ou valores inválidos.
 pub fn ler_preset(texto: &str) -> Result<Preset, ErroPreset> {
     let valor: Value = serde_json::from_str(texto)?;
     let preset: Preset = serde_json::from_value(migrar(valor)?)?;
@@ -20,11 +10,6 @@ pub fn ler_preset(texto: &str) -> Result<Preset, ErroPreset> {
     Ok(preset)
 }
 
-/// Leva o valor até a versão atual.
-///
-/// # Errors
-///
-/// [`ErroPreset::VersaoFutura`] para versões mais novas que [`VERSAO_SCHEMA_ATUAL`].
 pub fn migrar(mut valor: Value) -> Result<Value, ErroPreset> {
     loop {
         let versao = valor
@@ -45,8 +30,6 @@ pub fn migrar(mut valor: Value) -> Result<Value, ErroPreset> {
     }
 }
 
-/// v1 (esqueleto do tópico 1: `versao`, `nome`, `bypass_geral`) → v2 (id, datas e efeitos).
-/// Os efeitos ausentes ficam no padrão.
 #[must_use]
 pub fn migrar_v1_para_v2(valor: Value) -> Value {
     let mut objeto = match valor {

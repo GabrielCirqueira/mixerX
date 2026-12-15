@@ -1,36 +1,17 @@
-//! Supressão de ruído no lado do áudio: entrega quadros à thread de IA e recolhe o resultado.
-//!
-//! Sem a IA iniciada, o efeito deixa o áudio passar (latência zero).
-
 use std::sync::atomic::Ordering;
 
 use dsp::{Amostras, TaxaAmostragem, QUADRO_MODELO_AMOSTRAS};
 
 use crate::inferencia::{ConexaoIa, Quadro};
 
-/// Quadros de entrada guardados para o caso de o resultado da IA atrasar.
 const QUADROS_HISTORICO: usize = 8;
-/// Quadros de folga dados à thread de IA antes de usar o resultado.
-///
-/// O driver às vezes completa dois quadros no mesmo callback (pedaços que não são
-/// múltiplos de 480, mic a 44,1 kHz); com um quadro só de folga, o segundo saía cru e a
-/// alternância entre quadros tratados e crus soava robótica, com zumbido de 100 Hz.
 const QUADROS_FOLGA_IA: u64 = 2;
-/// Retenção depois de um quadro com voz: buracos mais curtos que isto (80 ms) são preenchidos.
-///
-/// Medido em gravações reais com ruído forte: 80 ms e −2 dB por quadro tiraram 3/4 dos
-/// saltos bruscos de volume dentro da fala sem aumentar o ruído nas pausas.
 const QUADROS_RETENCAO: u32 = 8;
-/// Quanto a retenção solta por quadro de 10 ms depois do tempo de retenção (−2 dB).
 const SOLTURA_POR_QUADRO: f32 = 0.794;
-/// Ganho da IA (saída/entrada) a partir do qual o quadro conta como voz (−12 dB).
 const GANHO_MINIMO_VOZ: f32 = 0.25;
-/// Quadros seguidos com voz para armar a retenção: um estalo de tecla dura menos que isto.
 const QUADROS_VOZ_CONFIRMADA: u32 = 2;
-/// Abaixo desta energia o quadro de entrada é tido como silêncio.
 const ENERGIA_MINIMA: f32 = 1e-6;
 
-/// A supressão de ruído na cadeia.
 #[derive(Debug)]
 pub struct EfeitoSupressaoRuido {
     conexao: Option<EstadoConexao>,
@@ -50,14 +31,6 @@ struct EstadoConexao {
     retencao: Retencao,
 }
 
-/// Preenche buracos curtos que a IA abre no meio da fala.
-///
-/// Com ruído de fundo forte, a IA afunda finais e começos de palavra em 20–40 dB por
-/// 10–50 ms e volta em seguida: a voz soa picotada. Aqui o maior ganho recente da IA
-/// (saída/entrada) fica retido por [`QUADROS_RETENCAO`] e depois solta aos poucos; enquanto
-/// a IA estiver abaixo dele, a diferença é completada com a entrada alinhada. A retenção só
-/// é armada por voz confirmada ([`QUADROS_VOZ_CONFIRMADA`] quadros seguidos com ganho alto),
-/// para um estalo de tecla não segurar ruído; nas pausas ela solta e o ruído segue removido.
 #[derive(Debug, Default, Clone, Copy)]
 struct Retencao {
     ganho_retido: f32,
@@ -67,7 +40,6 @@ struct Retencao {
 }
 
 impl Retencao {
-    /// Completa `saida` (resultado da IA) com `entrada` (o mesmo trecho, cru) onde a IA afundou.
     fn aplicar(
         &mut self,
         entrada: &[f32; QUADRO_MODELO_AMOSTRAS],
@@ -130,7 +102,6 @@ impl EfeitoSupressaoRuido {
         }
     }
 
-    /// Indica se a IA está conectada (se não, o efeito deixa o áudio passar).
     #[must_use]
     pub fn conectado(&self) -> bool {
         self.conexao.is_some()
@@ -155,7 +126,6 @@ impl EfeitoSupressaoRuido {
         }
     }
 
-    /// Atraso do modelo + a folga da troca com a thread (2 400 amostras = 50 ms).
     pub(crate) fn latencia(&self) -> Amostras {
         self.conexao.as_ref().map_or(Amostras::ZERO, |estado| {
             Amostras::new(
@@ -202,7 +172,6 @@ impl EstadoConexao {
         }
     }
 
-    /// Põe na saída o resultado da IA para `sequencia`, ou a entrada crua alinhada se atrasou.
     fn emitir(&mut self, sequencia: u64) {
         while self
             .ia
@@ -294,7 +263,6 @@ mod testes {
             let mut fala = quadro(0.08);
             retencao.aplicar(&entrada, &mut fala);
         }
-        // A IA afunda um quadro (−26 dB) com a mesma entrada: a saída volta perto da fala.
         let mut buraco = quadro(0.005);
         retencao.aplicar(&entrada, &mut buraco);
         let mut seguinte = quadro(0.005);
@@ -307,7 +275,6 @@ mod testes {
     fn estalo_curto_nao_arma_a_retencao() {
         let mut retencao = Retencao::default();
         let entrada = quadro(0.1);
-        // Um quadro só com ganho alto (tecla) e depois a IA corta: nada é completado.
         let mut estalo = quadro(0.08);
         retencao.aplicar(&entrada, &mut estalo);
         let mut depois = quadro(0.001);

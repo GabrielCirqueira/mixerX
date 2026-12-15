@@ -1,21 +1,10 @@
-//! Linux: cria o "cabo virtual" do MixerX no servidor de som (PulseAudio ou PipeWire).
-//!
-//! No Windows o VB-Cable faz esse papel. No Linux o MixerX cria, com o `pactl`:
-//! - uma saída nula `mixerx_saida` ("MixerX (saída para o Discord)"), onde escreve a voz;
-//! - um microfone `mixerx_microfone` ("MixerX Microfone") que repete o que toca nessa saída,
-//!   para o Discord escolher como microfone.
-//!
-//! Os módulos somem quando o servidor de som reinicia; o MixerX os cria de novo ao abrir.
-
 use std::process::{Command, Output};
 
 use tracing::{info, warn};
 
 use crate::erro::ErroDispositivo;
 
-/// Nome interno da saída virtual.
 const NOME_SAIDA: &str = "mixerx_saida";
-/// Nome interno do microfone virtual.
 const NOME_MICROFONE: &str = "mixerx_microfone";
 
 fn pactl(argumentos: &[&str]) -> Result<Output, ErroDispositivo> {
@@ -28,7 +17,6 @@ fn pactl(argumentos: &[&str]) -> Result<Output, ErroDispositivo> {
         })
 }
 
-/// Os nomes curtos (`pactl list short sinks|sources`) contêm `nome`?
 fn existe(tipo: &str, nome: &str) -> Result<bool, ErroDispositivo> {
     let saida = pactl(&["list", "short", tipo])?;
     Ok(String::from_utf8_lossy(&saida.stdout)
@@ -49,11 +37,6 @@ fn carregar(argumentos: &[&str]) -> Result<(), ErroDispositivo> {
     }
 }
 
-/// Garante que a saída e o microfone virtuais do MixerX existem.
-///
-/// # Erros
-///
-/// [`ErroDispositivo::CaboVirtualAusente`] se o `pactl` não existir ou o servidor recusar.
 pub(crate) fn garantir_cabo_virtual() -> Result<(), ErroDispositivo> {
     if !existe("sinks", NOME_SAIDA)? {
         let nome = format!("sink_name={NOME_SAIDA}");

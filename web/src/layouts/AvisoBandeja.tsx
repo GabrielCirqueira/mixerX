@@ -6,7 +6,6 @@ import { avisar } from '../shared/components/Notificacoes'
 import { useEventoTauri } from '../shared/hooks/useEventoTauri'
 import { cores } from '../theme/sistema'
 
-/** Na primeira vez que a janela é fechada: explica que o MixerX continua na bandeja. */
 export function AvisoBandeja() {
   const [aberto, setAberto] = useState(false)
   useEventoTauri(eventosMotor.paraBandeja, () => setAberto(true))

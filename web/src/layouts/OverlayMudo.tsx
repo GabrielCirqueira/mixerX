@@ -1,6 +1,5 @@
 import { MicOff } from 'lucide-react'
 
-/** Conteúdo da janela de sobreposição (rota `#overlay`): só aparece com o mic mutado. */
 export function OverlayMudo() {
   document.documentElement.style.background = 'transparent'
   document.body.style.background = 'transparent'

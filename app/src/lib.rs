@@ -1,5 +1,3 @@
-//! Aplicação Tauri do MixerX: estado, ciclo de vida do áudio, comandos, eventos e telemetria.
-
 pub mod atalhos;
 pub mod bandeja;
 pub mod ciclo_vida;
@@ -39,10 +37,8 @@ use telemetria::emitir;
 use tracing::{error, warn};
 use tracing_subscriber::{fmt, EnvFilter};
 
-/// Argumento passado pelo auto-start: abre direto na bandeja.
 pub const ARGUMENTO_MINIMIZADO: &str = "--minimizado";
 
-/// Comandos, eventos e tipos expostos à interface (fonte dos bindings TypeScript).
 #[must_use]
 pub fn especificacao() -> Especificacao<Wry> {
     Especificacao::<Wry>::new()
@@ -102,7 +98,6 @@ pub fn especificacao() -> Especificacao<Wry> {
         .dangerously_cast_bigints_to_number()
 }
 
-/// Inicializa os logs e sobe o Tauri.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn executar() {
     let filtro =
@@ -118,10 +113,11 @@ fn iniciar_tauri() -> Result<()> {
     let especificacao = especificacao();
     let manipulador = especificacao.invoke_handler();
     Builder::default()
-        // Primeiro plugin: abrir o MixerX de novo só foca a janela existente.
-        .plugin(tauri_plugin_single_instance::init(|app, _argumentos, _pasta| {
-            focar_janela(app);
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            |app, _argumentos, _pasta| {
+                focar_janela(app);
+            },
+        ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(AtalhoGlobalBuilder::new().build())
         .plugin(iniciar_autostart(
@@ -151,9 +147,7 @@ fn iniciar_tauri() -> Result<()> {
     Ok(())
 }
 
-/// Abre o estado, sobe a telemetria e liga o áudio em segundo plano (a janela abre já).
 fn preparar(app: &mut App) -> Result<()> {
-    // `%APPDATA%\com.cirqueirax.mixerx`: a mesma pasta que o desinstalador oferece apagar.
     let raiz = app
         .path()
         .app_data_dir()
@@ -190,7 +184,6 @@ fn ligar_audio(app: &AppHandle) {
     let estado = app.state::<EstadoApp>();
     if let Err(erro) = estado.subir_audio() {
         warn!(mensagem = %erro.mensagem, "audio.inicio.falhou");
-        // Microfone ou VB-Cable ausentes ao abrir: o vigia fica tentando até aparecerem.
         if matches!(
             erro.codigo,
             erro::CodigoErro::Dispositivo | erro::CodigoErro::CaboVirtualAusente
@@ -201,7 +194,6 @@ fn ligar_audio(app: &AppHandle) {
     emitir(app, &MotorEstado(estado.status_motor()));
 }
 
-/// "X" da janela: esconde na bandeja (avisando na primeira vez) ou sai de verdade.
 fn fechar_janela(app: &AppHandle, api: &CloseRequestApi) {
     let Some(estado) = app.try_state::<EstadoApp>() else {
         return;
@@ -221,7 +213,6 @@ fn fechar_janela(app: &AppHandle, api: &CloseRequestApi) {
     }
 }
 
-/// Mostra e foca a janela principal.
 pub fn focar_janela(app: &AppHandle) {
     if let Some(janela) = app.get_webview_window("main") {
         let _mostrada = janela

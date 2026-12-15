@@ -1,5 +1,3 @@
-//! Ações do app usadas pela bandeja, pelos atalhos globais e pelos comandos.
-
 use presets::{ConfiguracaoApp, PresetId};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::ManagerExt;
@@ -12,7 +10,6 @@ use crate::eventos::{MotorEstado, PresetAlterado};
 use crate::telemetria::emitir;
 use crate::{atalhos, bandeja, overlay};
 
-/// Muta ou desmuta e avisa interface, bandeja e overlay.
 pub fn definir_mudo(app: &AppHandle, mudo: bool) -> StatusMotor {
     let estado = app.state::<EstadoApp>();
     let status = {
@@ -26,13 +23,11 @@ pub fn definir_mudo(app: &AppHandle, mudo: bool) -> StatusMotor {
     status
 }
 
-/// Inverte o mudo.
 pub fn alternar_mudo(app: &AppHandle) {
     let mudo = travar(&app.state::<EstadoApp>().audio).mudo();
     definir_mudo(app, !mudo);
 }
 
-/// Inverte o bypass geral.
 pub fn alternar_bypass(app: &AppHandle) {
     let estado = app.state::<EstadoApp>();
     let ligado = travar(&estado.presets).preset().bypass_geral;
@@ -46,7 +41,6 @@ pub fn alternar_bypass(app: &AppHandle) {
     }
 }
 
-/// Troca para o preset com este id.
 pub fn aplicar_preset(app: &AppHandle, id: &str) {
     let Ok(id) = PresetId::try_from(id.to_owned()) else {
         return;
@@ -61,7 +55,6 @@ pub fn aplicar_preset(app: &AppHandle, id: &str) {
     }
 }
 
-/// Próximo (`passo = 1`) ou anterior (`-1`) preset da lista, dando a volta.
 pub fn trocar_preset_relativo(app: &AppHandle, passo: isize) {
     let estado = app.state::<EstadoApp>();
     let (lista, atual) = {
@@ -83,11 +76,6 @@ pub fn trocar_preset_relativo(app: &AppHandle, passo: isize) {
     }
 }
 
-/// Aplica no sistema o que a configuração pede: atalhos, auto-start e overlay.
-///
-/// # Errors
-///
-/// Atalho inválido, repetido ou já usado por outro programa.
 pub fn aplicar_configuracao(
     app: &AppHandle,
     configuracao: &ConfiguracaoApp,

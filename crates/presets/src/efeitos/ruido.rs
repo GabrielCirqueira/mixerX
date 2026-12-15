@@ -1,17 +1,11 @@
-//! Configuração da supressão de ruído por IA.
-
 use serde::{Deserialize, Serialize};
 
-/// Força (0 a 100 dB) e pós-filtro da supressão de ruído.
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfigSupressaoRuido {
-    /// Se a supressão está ligada.
     pub ativo: bool,
-    /// Atenuação máxima do ruído, em dB (100 = sem limite).
     pub forca_db: f32,
-    /// Pós-filtro do DeepFilterNet (fundo mais limpo, voz um pouco mais seca).
     pub pos_filtro: bool,
 }
 

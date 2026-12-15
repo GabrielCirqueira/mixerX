@@ -17,7 +17,6 @@ import { useEstadoTeste, useIniciarTeste } from '../../teste-mic/hooks/useTesteM
 
 const PASSOS = ['VB-Cable', 'Microfone', 'Preset', 'Teste', 'Discord'] as const
 
-/** Barra de nível do microfone ao vivo (para confirmar que é o certo). */
 function NivelAoVivo() {
   const telemetria = useCanalTelemetria()
   const canvas = useCanvasAnimado((ctx, largura, altura) => {
@@ -49,7 +48,6 @@ function Passo({ titulo, children }: { titulo: string; children: ReactNode }) {
 
 const texto = { margin: 0, fontSize: 14, lineHeight: 1.6, color: cores.textoSuave } as const
 
-/** Primeiro uso: VB-Cable, microfone, preset, teste A/B e Discord. Aparece uma vez. */
 export function BoasVindas() {
   const configuracao = useConfiguracao()
   const salvar = useSalvarConfiguracao()

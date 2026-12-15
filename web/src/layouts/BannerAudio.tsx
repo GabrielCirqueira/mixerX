@@ -3,7 +3,6 @@ import { useIniciarMotor, useStatusMotor } from '../features/motor/hooks/useMoto
 import { Botao } from '../shared/components/Botao'
 import { cores } from '../theme/sistema'
 
-/** Faixa persistente enquanto o áudio está caído (reconectando sozinho ou falhou). */
 export function BannerAudio() {
   const status = useStatusMotor()
   const iniciar = useIniciarMotor()

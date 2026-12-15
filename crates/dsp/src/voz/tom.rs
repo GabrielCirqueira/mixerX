@@ -1,18 +1,8 @@
-//! Mudança de tom por linha de atraso com duas leituras em contrafase.
-//!
-//! Duas cabeças de leitura percorrem uma janela de atraso em velocidade diferente da
-//! escrita (`1 − razão`); quando uma chega na borda ela pula, mas nesse instante o seu
-//! ganho (sen²) é zero e a outra, defasada meia janela, está no máximo. Soma constante,
-//! sem estalo, com latência média de meia janela.
-
 use std::f32::consts::PI;
 
-/// Tamanho do buffer circular (potência de 2, maior que a janela).
 const TAMANHO_BUFFER: usize = 4_096;
-/// Atraso mínimo das cabeças, em amostras (para a interpolação nunca ler o futuro).
 const ATRASO_MINIMO: f32 = 2.0;
 
-/// Mudança de tom em tempo real (razão 0,5 = uma oitava abaixo; 2,0 = uma acima).
 #[derive(Debug, Clone)]
 pub struct MudancaTom {
     buffer: Vec<f32>,
@@ -23,7 +13,6 @@ pub struct MudancaTom {
 }
 
 impl MudancaTom {
-    /// Cria com janela de `janela_amostras` (≈ 30–40 ms para voz).
     #[must_use]
     pub fn new(janela_amostras: f32) -> Self {
         Self {
@@ -35,12 +24,10 @@ impl MudancaTom {
         }
     }
 
-    /// Define o deslocamento em semitons (−24 a +24).
     pub fn definir_semitons(&mut self, semitons: f32) {
         self.razao = 2.0_f32.powf(semitons.clamp(-24.0, 24.0) / 12.0);
     }
 
-    /// Processa uma amostra.
     #[inline]
     pub fn processar_amostra(&mut self, entrada: f32) -> f32 {
         let mascara = TAMANHO_BUFFER - 1;
@@ -56,7 +43,6 @@ impl MudancaTom {
         saida
     }
 
-    /// Lê a cabeça na fase dada (atraso = fase × janela), com interpolação linear.
     fn ler(&self, fase: f32) -> f32 {
         let mascara = TAMANHO_BUFFER - 1;
         let atraso = ATRASO_MINIMO + fase * self.janela;
@@ -74,7 +60,6 @@ impl MudancaTom {
         atual + (mais_antigo - atual) * fracao
     }
 
-    /// Zera o histórico.
     pub fn resetar(&mut self) {
         self.buffer.fill(0.0);
         self.fase = 0.0;
@@ -85,7 +70,6 @@ impl MudancaTom {
 mod tests {
     use super::*;
 
-    /// Frequência estimada por cruzamentos de zero.
     fn frequencia(sinal: &[f32], taxa: f32) -> f32 {
         let cruzamentos = sinal
             .windows(2)

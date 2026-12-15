@@ -49,7 +49,6 @@ function ItemMenu({
   )
 }
 
-/** Preset ativo no cabeçalho: troca, salva e gerencia presets. */
 export function SeletorPreset() {
   const atual = usePresetAtual()
   const lista = useListaPresets()
@@ -297,7 +296,6 @@ export function SeletorPreset() {
             Nome (até {NOME_MAXIMO} caracteres)
           </span>
           <input
-            // biome-ignore lint/a11y/noAutofocus: diálogo aberto pelo usuário para digitar o nome
             autoFocus
             maxLength={NOME_MAXIMO}
             value={nome}

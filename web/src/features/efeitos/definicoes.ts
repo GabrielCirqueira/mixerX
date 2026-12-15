@@ -4,7 +4,6 @@ import type { EfeitosPreset } from './api'
 
 export type CampoEfeito = keyof EfeitosPreset
 
-/** Parâmetro contínuo (knob ou fader). */
 export interface DefParametro {
   chave: string
   rotulo: string
@@ -14,15 +13,11 @@ export interface DefParametro {
   unidade: Unidade
   casas?: number
   logaritmica?: boolean
-  /** Aparece no modo simples. */
   simples?: boolean
-  /** Desenha como fader horizontal em vez de knob. */
   fader?: boolean
-  /** Desabilita conforme o resto da configuração (ex.: ganho manual com compensação automática). */
   desabilitadoSe?: (config: Record<string, unknown>) => boolean
 }
 
-/** Parâmetro discreto (botões segmentados). */
 export interface DefDiscreto {
   chave: string
   rotulo: string
@@ -34,16 +29,13 @@ export interface DefEfeito {
   campo: CampoEfeito
   titulo: string
   descricao: string
-  /** Explicação em linguagem simples (botão ?). */
   ajuda: string
-  /** Tem interruptor (ganhos e limiter estão sempre ligados). */
   alternavel: boolean
   reducao?: CampoReducao
   parametros: ReadonlyArray<DefParametro>
   discretos?: ReadonlyArray<DefDiscreto>
 }
 
-/** A cadeia, na ordem do áudio. */
 export const CADEIA: ReadonlyArray<DefEfeito> = [
   {
     campo: 'ganho_entrada',

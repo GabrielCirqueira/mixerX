@@ -1,12 +1,9 @@
-//! Limiter de segurança ligado aos parâmetros atômicos de teto e release.
-
 use std::sync::Arc;
 
 use dsp::{Amostras, Limiter, Processador, TaxaAmostragem};
 
 use crate::parametros::ParametrosLimiter;
 
-/// Limiter fixo no fim da cadeia; continua ativo mesmo com o bypass geral.
 #[derive(Debug)]
 pub struct EfeitoLimiter {
     limiter: Limiter,
@@ -15,7 +12,6 @@ pub struct EfeitoLimiter {
 }
 
 impl EfeitoLimiter {
-    /// Cria o limiter com os valores atuais dos parâmetros.
     #[must_use]
     pub fn new(parametros: Arc<ParametrosLimiter>) -> Self {
         Self {

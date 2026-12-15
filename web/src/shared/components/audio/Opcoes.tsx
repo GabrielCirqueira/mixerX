@@ -7,11 +7,9 @@ interface Props<T extends string | number> {
   opcoes: ReadonlyArray<{ valor: T; texto: string }>
   aoMudar: (valor: T) => void
   desabilitado?: boolean
-  /** Explicação mostrada ao passar o mouse. */
   dica?: string
 }
 
-/** Seletor segmentado (ex.: 50/60 Hz, 12/24 dB/oit, RMS/Pico). */
 export function Opcoes<T extends string | number>({
   rotulo,
   valor,

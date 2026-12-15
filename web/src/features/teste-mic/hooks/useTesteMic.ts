@@ -28,7 +28,6 @@ export function useDefinirMonitor() {
   })
 }
 
-/** Estado do teste; o evento `teste:pronto` traz o resultado assim que os 10 s acabam. */
 export function useEstadoTeste() {
   const cliente = useQueryClient()
   useEventoTauri(eventosTesteMic.pronto, (estado) => {

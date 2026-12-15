@@ -1,5 +1,3 @@
-//! Passa-alta de 12 ou 24 dB/oitava (Butterworth) para tirar ronco grave antes de tudo.
-
 use std::f32::consts::FRAC_1_SQRT_2;
 
 use crate::filtros::biquad::{Biquad, Coeficientes};
@@ -8,26 +6,18 @@ use crate::processador::Processador;
 use crate::suavizacao::{ParametroSuavizado, Rampa, TEMPO_SUAVIZACAO_PADRAO_MS};
 use crate::unidades::{Amostras, Hertz, Milissegundos, TaxaAmostragem};
 
-/// Menor frequência de corte, em Hz.
 pub const FREQUENCIA_MINIMA_HZ: f32 = 20.0;
-/// Maior frequência de corte, em Hz.
 pub const FREQUENCIA_MAXIMA_HZ: f32 = 300.0;
-/// Frequência de corte padrão, em Hz.
 pub const FREQUENCIA_PADRAO_HZ: f32 = 80.0;
 
-/// Q dos dois estágios de um Butterworth de 4ª ordem.
 const Q_BUTTERWORTH_4: [f32; 2] = [0.541_196_1, 1.306_563];
 
-/// Inclinação do filtro abaixo do corte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Inclinacao {
-    /// 12 dB por oitava (um biquad, Butterworth de 2ª ordem).
     Db12,
-    /// 24 dB por oitava (dois biquads, Butterworth de 4ª ordem).
     Db24,
 }
 
-/// Filtro passa-alta com corte de 20 a 300 Hz, suavizado.
 #[derive(Debug, Clone)]
 pub struct PassaAlta {
     frequencia: ParametroSuavizado,
@@ -37,7 +27,6 @@ pub struct PassaAlta {
 }
 
 impl PassaAlta {
-    /// Cria o filtro (frequência limitada à faixa 20–300 Hz).
     #[must_use]
     pub fn new(frequencia: Hertz, inclinacao: Inclinacao) -> Self {
         let mut filtro = Self {
@@ -54,12 +43,10 @@ impl PassaAlta {
         filtro
     }
 
-    /// Define a frequência de corte (com rampa de 20 ms).
     pub fn definir_frequencia(&mut self, frequencia: Hertz) {
         self.frequencia.definir_alvo(limitar(frequencia));
     }
 
-    /// Troca a inclinação. Ao ligar o 2º estágio, ele começa com estado zerado.
     pub fn definir_inclinacao(&mut self, inclinacao: Inclinacao) {
         if inclinacao == self.inclinacao {
             return;
@@ -69,7 +56,6 @@ impl PassaAlta {
         self.atualizar_coeficientes(self.frequencia.atual());
     }
 
-    /// Coeficientes dos estágios ativos (para desenhar a curva na interface).
     #[must_use]
     pub fn resposta_db(&self, frequencia_hz: f32) -> f32 {
         self.estagios_ativos()
@@ -210,7 +196,6 @@ mod tests {
             .fold(0.0_f32, f32::max);
         let mut saida = entrada.clone();
         for (indice, bloco) in saida.chunks_mut(BLOCO_PADRAO_AMOSTRAS).enumerate() {
-            // Sobe e desce entre 20 e 300 Hz a cada 10 blocos (100 ms).
             let alvo = if (indice / 10) % 2 == 0 { 300.0 } else { 20.0 };
             filtro.definir_frequencia(Hertz::try_from(alvo).unwrap());
             filtro.processar(bloco);

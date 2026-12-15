@@ -2,13 +2,6 @@ import { AlertTriangle } from 'lucide-react'
 import { useSaidas } from '../features/entrada/hooks/useDispositivos'
 import { cores } from '../theme/sistema'
 
-/**
- * Avisa quando o VB-Cable virou a saída padrão do Windows.
- *
- * O instalador do VB-Cable costuma fazer isso: todo o som do PC (Discord, jogos, vídeos)
- * passa a ir para o cabo, você para de escutar tudo e o Discord ainda recebe esse som
- * misturado à sua voz.
- */
 export function AvisoSaidaPadrao() {
   const saidas = useSaidas()
   const padrao = saidas.data?.find((saida) => saida.padrao)

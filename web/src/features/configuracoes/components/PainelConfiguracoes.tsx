@@ -69,8 +69,6 @@ const ACOES: ReadonlyArray<{ chave: Acao; texto: string }> = [
   { chave: 'preset_anterior', texto: 'Preset anterior' },
 ]
 
-/** Gaveta de configurações: dispositivos, inicialização, aparência e sobre. */
-/** Preferências do app: inicialização, atalhos, microfone que some e aparência. */
 export function ConteudoConfiguracoes() {
   const configuracao = useConfiguracao()
   const salvar = useSalvarConfiguracao()

@@ -1,5 +1,3 @@
-//! Ícone na bandeja: estado (normal, mutado, bypass, alerta) e menu rápido.
-
 use std::sync::Mutex;
 
 use tauri::image::Image;
@@ -15,7 +13,6 @@ use crate::{focar_janela, sistema};
 const ID_BANDEJA: &str = "mixerx";
 const LADO: u32 = 32;
 
-/// Aparência do ícone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Aparencia {
     #[default]
@@ -45,7 +42,6 @@ impl Aparencia {
     }
 }
 
-/// O que o ícone e o menu mostram; só redesenha quando muda.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 struct Assinatura {
     aparencia: Aparencia,
@@ -57,7 +53,6 @@ struct Assinatura {
 
 static ULTIMA: Mutex<Option<Assinatura>> = Mutex::new(None);
 
-/// Ícone 32×32 desenhado em código: fundo escuro arredondado e 5 barras na cor do estado.
 fn icone(aparencia: Aparencia) -> Image<'static> {
     let [r, g, b] = aparencia.cor();
     let alturas = [6_i32, 12, 18, 12, 6];
@@ -172,11 +167,6 @@ fn ao_escolher(app: &AppHandle, id: &str) {
     }
 }
 
-/// Cria o ícone. Clique esquerdo abre a janela; direito, o menu.
-///
-/// # Errors
-///
-/// Se o sistema recusar o ícone de bandeja.
 pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     let dados = assinatura(app);
     TrayIconBuilder::with_id(ID_BANDEJA)
@@ -200,7 +190,6 @@ pub fn criar(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Redesenha ícone, dica e menu se algo mudou (barato quando nada mudou).
 pub fn atualizar(app: &AppHandle) {
     let dados = assinatura(app);
     let mut ultima = travar(&ULTIMA);

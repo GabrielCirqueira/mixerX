@@ -1,8 +1,3 @@
-//! Supressão de ruído com o DeepFilterNet3 numa thread dedicada, pela cadeia padrão do motor.
-//!
-//! Os testes simulam o tempo real: depois de cada bloco esperam a IA terminar o quadro,
-//! como acontece com 10 ms entre callbacks.
-
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -13,12 +8,10 @@ use motor::{criar_motor, ControleMotor, Estado, Motor};
 const BLOCO: usize = 480;
 const TAXA: TaxaAmostragem = TaxaAmostragem::HZ_48000;
 const INDICE_PASSA_ALTA: usize = 1;
-/// 30 ms do modelo + 20 ms de folga da troca com a thread.
 const LATENCIA_IA: usize = 2_400;
 const INDICE_GATE: usize = 4;
 const INDICE_DE_ESSER: usize = 6;
 const INDICE_COMPRESSOR: usize = 7;
-/// Latência da cadeia: IA + gate (2 ms, mesmo ignorado) + limiter (1,5 ms).
 const LATENCIA_CADEIA: usize = LATENCIA_IA + 96 + 72;
 
 #[allow(
@@ -31,8 +24,6 @@ fn motor_com_ia() -> (Motor, ControleMotor) {
     controle
         .substituir_cadeia(controle.cadeia_padrao())
         .unwrap();
-    // Só a IA e o limiter: o passa-alta mudaria a voz de referência, o gate fecharia nas
-    // pausas, e de-esser e compressor mudariam o nível da voz (o EQ padrão é neutro).
     for indice in [
         INDICE_PASSA_ALTA,
         INDICE_GATE,
@@ -46,7 +37,6 @@ fn motor_com_ia() -> (Motor, ControleMotor) {
     (motor, controle)
 }
 
-/// Processa em tempo real simulado: espera a IA processar cada quadro enviado.
 fn processar_em_tempo_real(motor: &mut Motor, controle: &mut ControleMotor, sinal: &mut [f32]) {
     let inicial = controle.ler_telemetria().quadros_ia_processados;
     for (enviados, bloco) in (1_u64..).zip(sinal.chunks_mut(BLOCO)) {
@@ -64,7 +54,6 @@ fn db(sinal: &[f32]) -> f32 {
     GanhoLinear::try_from(rms(sinal)).map_or(-120.0, |ganho| Decibeis::from_linear(ganho).valor())
 }
 
-/// 1 s só de ruído de ventilador (−40 dBFS) e 3 s de voz (−20 dBFS) com o mesmo ruído.
 fn voz_com_ventilador() -> (Vec<f32>, Vec<f32>) {
     let total = 48_000 * 4;
     let mut voz = voz_sintetica(7, TAXA, total);
@@ -85,7 +74,6 @@ fn voz_com_ventilador() -> (Vec<f32>, Vec<f32>) {
     (voz, mistura)
 }
 
-/// RMS (dB) da voz limpa e da saída (alinhada) só nos quadros com voz acima de −35 dBFS.
 fn niveis_com_voz(voz: &[f32], saida: &[f32]) -> (f32, f32) {
     let (mut limpa, mut processada) = (Vec::new(), Vec::new());
     for inicio in (60_000..180_000).step_by(BLOCO) {
@@ -114,7 +102,6 @@ fn ruido_cai_mais_de_20_db_e_a_voz_perde_menos_de_3_db() {
         "ruído: {ruido_antes:.1} → {ruido_depois:.1} dB"
     );
 
-    // Compara só os quadros de 10 ms em que há voz (as pausas entre sílabas são só ruído).
     let (voz_limpa, voz_depois) = niveis_com_voz(&voz, &sinal);
     assert!(
         voz_limpa - voz_depois < 3.0,
@@ -154,7 +141,6 @@ fn com_forca_zero_a_saida_e_a_entrada_atrasada_de_40_ms() {
 #[test]
 fn ia_atrasada_entrega_audio_cru_alinhado_e_conta() {
     let (mut motor, mut controle) = motor_com_ia();
-    // Sem esperar a IA: quase todos os quadros chegam tarde.
     let (_, mut sinal) = voz_com_ventilador();
     let entrada = sinal.clone();
     for bloco in sinal.chunks_mut(BLOCO) {
@@ -167,7 +153,6 @@ fn ia_atrasada_entrega_audio_cru_alinhado_e_conta() {
         telemetria.quadros_ia_atrasados
     );
     assert!(sinal.iter().all(|amostra| amostra.is_finite()));
-    // Onde a IA atrasou, sai a entrada crua com o mesmo atraso total: a voz continua lá.
     let atraso = LATENCIA_CADEIA;
     assert!(
         (db(&sinal[60_000 + atraso..180_000 + atraso]) - db(&entrada[60_000..180_000])).abs() < 3.0
@@ -183,7 +168,6 @@ fn sem_iniciar_a_ia_o_efeito_deixa_passar_sem_latencia() {
     assert!(!controle.supressao_ruido_disponivel());
     let mut bloco = vec![0.1_f32; BLOCO];
     motor.processar_bloco(&mut bloco);
-    // Só o lookahead do gate (2 ms) e o do limiter (1,5 ms): a IA não soma nada.
     assert!((controle.ler_telemetria().latencia_cadeia_ms - 3.5).abs() < 0.01);
 }
 
@@ -194,13 +178,11 @@ fn gravacao_real_se_existir() {
         "/../../assets/testes/voz_com_ruido.wav"
     );
     let Ok(mut sinal) = ler_wav(caminho) else {
-        // Sem gravação no repositório: o teste sintético acima cobre o critério.
         return;
     };
     let (mut motor, mut controle) = motor_com_ia();
     let entrada = sinal.clone();
     processar_em_tempo_real(&mut motor, &mut controle, &mut sinal);
-    // Os 2 s iniciais são só ruído de fundo.
     let fim_silencio = 48_000 * 2 - LATENCIA_CADEIA;
     let antes = db(&entrada[4_800..fim_silencio]);
     let depois = db(&sinal[4_800 + LATENCIA_CADEIA..fim_silencio + LATENCIA_CADEIA]);

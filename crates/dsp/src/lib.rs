@@ -1,7 +1,3 @@
-//! Núcleo matemático de processamento digital de sinais (DSP).
-//!
-//! Este crate não realiza I/O, alocação na thread de áudio nem depende de Tauri ou `cpal`.
-
 pub mod dinamica;
 pub mod eq;
 pub mod erro;
@@ -37,7 +33,6 @@ pub use suavizacao::{ParametroSuavizado, Rampa, TEMPO_SUAVIZACAO_PADRAO_MS};
 pub use unidades::{Amostras, Decibeis, GanhoLinear, Hertz, Milissegundos, TaxaAmostragem};
 pub use voz::{ProcessadorVoz, TipoVoz};
 
-/// Reexportações controladas das bibliotecas matemáticas base para os submódulos de DSP.
 pub mod libs {
     pub use biquad;
     pub use dasp;

@@ -4,7 +4,6 @@ import { mensagemDeErro } from '../tauri'
 
 export const toaster = createToaster({ placement: 'bottom-end', pauseOnPageIdle: true, max: 4 })
 
-/** Atalhos para os avisos do app. */
 export const avisar = {
   erro: (erro: unknown, titulo = 'Algo deu errado') =>
     toaster.create({ type: 'error', title: titulo, description: mensagemDeErro(erro) }),
@@ -21,7 +20,6 @@ const corDoTipo: Record<string, string> = {
   info: cores.info,
 }
 
-/** Pilha de avisos no canto inferior direito. */
 export function Notificacoes() {
   return (
     <Portal>

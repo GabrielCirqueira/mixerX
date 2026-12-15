@@ -12,11 +12,6 @@ interface Posicao {
   acima: boolean
 }
 
-/**
- * Balão de explicação ao passar o mouse (ou focar com Tab) em qualquer elemento.
- *
- * Desenhado num portal com posição fixa, então nunca fica cortado por cartões ou rolagem.
- */
 export function Dica({
   texto,
   children,
@@ -24,7 +19,6 @@ export function Dica({
 }: {
   texto?: string
   children: ReactNode
-  /** Ocupa a largura toda (para controles); senão fica em linha. */
   bloco?: boolean
 }) {
   const alvo = useRef<HTMLSpanElement>(null)

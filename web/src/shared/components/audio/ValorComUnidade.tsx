@@ -12,7 +12,6 @@ interface Props {
   rotulo: string
 }
 
-/** Valor com unidade sempre visível; clique para digitar (Enter confirma, Esc cancela). */
 export function ValorComUnidade({
   valor,
   unidade,
@@ -55,7 +54,6 @@ export function ValorComUnidade({
     return (
       <input
         aria-label={`Digitar ${rotulo}`}
-        // biome-ignore lint/a11y/noAutofocus: o campo só aparece depois do clique do usuário
         autoFocus
         value={editando}
         onChange={(evento) => setEditando(evento.target.value)}

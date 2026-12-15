@@ -1,5 +1,3 @@
-//! Iniciar, parar, bypass e status do motor.
-
 use tauri::{AppHandle, State};
 
 use crate::ciclo_vida::StatusMotor;
@@ -8,13 +6,11 @@ use crate::estado::EstadoApp;
 use crate::eventos::{MotorEstado, PresetAlterado};
 use crate::telemetria::emitir;
 
-/// Estado do motor.
 #[tauri::command]
 pub async fn status_motor(estado: State<'_, EstadoApp>) -> Result<StatusMotor, ErroComando> {
     Ok(estado.status_motor())
 }
 
-/// Abre os dispositivos salvos e liga o áudio.
 #[tauri::command]
 pub async fn iniciar_motor(
     estado: State<'_, EstadoApp>,
@@ -25,7 +21,6 @@ pub async fn iniciar_motor(
     resultado
 }
 
-/// Para o áudio.
 #[tauri::command]
 pub async fn parar_motor(
     estado: State<'_, EstadoApp>,
@@ -37,7 +32,6 @@ pub async fn parar_motor(
     Ok(status)
 }
 
-/// Liga ou desliga o bypass geral (o áudio passa sem efeitos, com *crossfade*).
 #[tauri::command]
 pub async fn definir_bypass_geral(
     bypass: bool,

@@ -1,5 +1,3 @@
-//! Propriedade: qualquer preset válido vai a JSON e volta idêntico.
-
 use presets::{
     ler_preset, ConfigBandaEq, ConfigCompressor, ConfigDeEsser, ConfigGate, ConfigSupressaoRuido,
     DeteccaoConfig, EfeitosPreset, Preset, PresetId, TipoBandaConfig,

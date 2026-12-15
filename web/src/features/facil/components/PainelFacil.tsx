@@ -77,7 +77,6 @@ function Cartao(props: {
   )
 }
 
-/** Barra do microfone com a faixa ideal da fala marcada (−24 a −12 dB). */
 function MedidorVolume() {
   const telemetria = useCanalTelemetria()
   const { estourando, protecao } = useEntradaEstourando()
@@ -88,8 +87,6 @@ function MedidorVolume() {
     ctx.fillStyle = 'rgba(45,186,132,0.18)'
     ctx.fillRect(x(-24), 0, x(-12) - x(-24), altura)
     const nivel = telemetria.current?.entrada.nivelDb ?? -60
-    // O pico medido é o bruto do microfone; o que segue para os efeitos já passou pela
-    // proteção de entrada.
     const pico =
       (telemetria.current?.entrada.picoDb ?? -60) + (telemetria.current?.protecaoEntradaDb ?? 0)
     const bom = (nivel ?? -60) >= -24 && (nivel ?? -60) <= -12
@@ -148,10 +145,6 @@ function MedidorVolume() {
   )
 }
 
-/**
- * `estourando`: verdadeiro por 3 s depois de um pico acima de −1 dBFS na entrada.
- * `protecao`: a maior redução da proteção de entrada nos últimos 3 s, em dB.
- */
 function useEntradaEstourando(): { estourando: boolean; protecao: number } {
   const telemetria = useCanalTelemetria()
   const [estado, definirEstado] = useState({ estourando: false, protecao: 0 })
@@ -192,7 +185,6 @@ const NIVEIS_COMPRESSAO = {
   forte: { limiar_db: -30, razao: 5 },
 } as const
 
-/** Modo fácil: só o essencial, em linguagem simples. */
 export function PainelFacil() {
   const atual = usePresetAtual()
   const ajustar = useAjustarEfeito()
@@ -204,7 +196,6 @@ export function PainelFacil() {
   const razao = e.compressor.razao ?? 3
   const nivelCompressao = razao <= 2.5 ? 'leve' : razao <= 4 ? 'media' : 'forte'
   const limiarGate = e.gate.limiar_db ?? -45
-  // Slider "quanto corta": 0 = só corta silêncio total (−75 dB), 100 = corta bastante (−25 dB).
   const corte = Math.round(((limiarGate + 75) / 50) * 100)
 
   return (

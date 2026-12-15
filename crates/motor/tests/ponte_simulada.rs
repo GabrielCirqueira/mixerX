@@ -1,11 +1,8 @@
-//! Passthrough com dispositivos simulados: relógios independentes, deriva e taxas diferentes.
-
 use std::f64::consts::TAU;
 
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{criar_ponte, ConfigPonte, LadoEntrada, LadoSaida, RetratoPonte};
 
-/// Um dispositivo simulado que dispara um callback de `quadros` a cada período do seu relógio.
 struct Relogio {
     quadros: usize,
     periodo_s: f64,
@@ -31,7 +28,6 @@ struct Resultado {
     retrato_final: RetratoPonte,
 }
 
-/// Roda a ponte com um seno de 1 kHz no microfone por `segundos` de tempo simulado.
 fn simular(
     (taxa_mic, deriva_mic_ppm): (TaxaAmostragem, f64),
     (taxa_saida, deriva_saida_ppm): (TaxaAmostragem, f64),
@@ -169,7 +165,6 @@ fn seno_atravessa_a_ponte_sem_estalo_e_na_frequencia_certa() {
         .windows(2)
         .map(|par| (par[1] - par[0]).abs())
         .fold(0.0_f32, f32::max);
-    // Derivada máxima de 0,5·sen(2π·1000·t) a 48 kHz ≈ 0,0654 por amostra.
     assert!(maior_salto < 0.075, "salto de {maior_salto} indica estalo");
 
     let pico = saida
@@ -237,8 +232,6 @@ fn processar_recebe_blocos_de_480_a_48khz_mesmo_com_mic_a_44_1khz() {
     assert!(tamanhos.len().abs_diff(total_esperado) <= 1, "{tamanhos:?}");
 }
 
-/// Microfone Realtek de fábrica: 96 kHz. Antes a taxa virava 48 kHz no caminho, a ponte
-/// recebia o dobro de amostras e descartava metade (voz robótica e picotada).
 #[test]
 fn mic_a_96khz_fica_estavel_e_mantem_o_seno() {
     let taxa_96 = TaxaAmostragem::try_from(96_000).unwrap();

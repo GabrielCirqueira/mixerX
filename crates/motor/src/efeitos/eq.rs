@@ -1,15 +1,9 @@
-//! Equalizador e de-esser ligados aos parâmetros atômicos.
-
 use std::sync::Arc;
 
 use dsp::{Amostras, DeEsser, Equalizador, Processador, TaxaAmostragem};
 
 use crate::parametros::{ParametrosDeEsser, ParametrosEq};
 
-/// Equalizador de 6 bandas da cadeia: lê as bandas uma vez por bloco.
-///
-/// O estado das 6 bandas (~1 KB) fica numa `Box`, alocada na thread de controle ao montar a
-/// cadeia, para não inchar todas as variantes de `Efeito`.
 #[derive(Debug)]
 pub struct EfeitoEqualizador {
     equalizador: Box<Equalizador>,
@@ -17,7 +11,6 @@ pub struct EfeitoEqualizador {
 }
 
 impl EfeitoEqualizador {
-    /// Cria o equalizador com as bandas atuais dos parâmetros.
     #[must_use]
     pub fn new(parametros: Arc<ParametrosEq>) -> Self {
         Self {
@@ -46,7 +39,6 @@ impl EfeitoEqualizador {
     }
 }
 
-/// De-esser da cadeia.
 #[derive(Debug)]
 pub struct EfeitoDeEsser {
     de_esser: DeEsser,
@@ -54,7 +46,6 @@ pub struct EfeitoDeEsser {
 }
 
 impl EfeitoDeEsser {
-    /// Cria o de-esser com os valores atuais dos parâmetros.
     #[must_use]
     pub fn new(parametros: Arc<ParametrosDeEsser>) -> Self {
         Self {

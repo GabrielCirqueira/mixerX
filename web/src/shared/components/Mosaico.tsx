@@ -1,9 +1,5 @@
 import { Children, type ReactNode, isValidElement } from 'react'
 
-/**
- * Cartões de alturas diferentes em colunas, sem buracos (como um mural).
- * As colunas têm no mínimo `larguraMinima` px; cabem até `colunasMaximas`.
- */
 export function Mosaico({
   larguraMinima,
   colunasMaximas,

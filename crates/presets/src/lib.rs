@@ -1,7 +1,3 @@
-//! Presets do `MixerX`: modelo, presets de fábrica, migração, disco e salvamento automático.
-//!
-//! O crate não conhece o Tauri: o app resolve a pasta de dados e a passa a [`Armazenamento`].
-
 pub mod armazenamento;
 pub mod automatico;
 pub mod configuracao;

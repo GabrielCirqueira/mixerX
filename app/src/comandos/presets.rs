@@ -1,5 +1,3 @@
-//! Presets: lista, troca e gerência (importar/exportar com diálogo nativo do Rust).
-
 use presets::{presets_de_fabrica, Preset, PresetId, ResumoPreset, EXTENSAO_EXPORTACAO};
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -10,7 +8,6 @@ use crate::eventos::PresetAlterado;
 use crate::sessao::PresetAtual;
 use crate::telemetria::emitir;
 
-/// Fábrica e usuário.
 #[tauri::command]
 pub async fn listar_presets(
     estado: State<'_, EstadoApp>,
@@ -18,19 +15,16 @@ pub async fn listar_presets(
     Ok(travar(&estado.presets).listar()?)
 }
 
-/// Os perfis prontos completos (para a interface mostrar o que foi mudado em relação a eles).
 #[tauri::command]
 pub async fn perfis_prontos() -> Result<Vec<Preset>, ErroComando> {
     Ok(presets_de_fabrica())
 }
 
-/// O preset tocando agora.
 #[tauri::command]
 pub async fn preset_atual(estado: State<'_, EstadoApp>) -> Result<PresetAtual, ErroComando> {
     Ok(travar(&estado.presets).atual())
 }
 
-/// Troca de preset durante o áudio, sem estalo.
 #[tauri::command]
 pub async fn aplicar_preset(
     id: PresetId,
@@ -42,7 +36,6 @@ pub async fn aplicar_preset(
     Ok(atual)
 }
 
-/// Grava agora os ajustes pendentes.
 #[tauri::command]
 pub async fn salvar_preset(
     estado: State<'_, EstadoApp>,
@@ -53,7 +46,6 @@ pub async fn salvar_preset(
     Ok(atual)
 }
 
-/// Salva o preset atual com outro nome e passa a usá-lo.
 #[tauri::command]
 pub async fn salvar_preset_como(
     nome: String,
@@ -65,7 +57,6 @@ pub async fn salvar_preset_como(
     Ok(atual)
 }
 
-/// Renomeia um preset do usuário.
 #[tauri::command]
 pub async fn renomear_preset(
     id: PresetId,
@@ -78,7 +69,6 @@ pub async fn renomear_preset(
     Ok(atual)
 }
 
-/// Cria uma cópia editável.
 #[tauri::command]
 pub async fn duplicar_preset(
     id: PresetId,
@@ -87,7 +77,6 @@ pub async fn duplicar_preset(
     estado.duplicar_preset(&id)
 }
 
-/// Apaga um preset do usuário (se for o ativo, volta ao "Padrão").
 #[tauri::command]
 pub async fn apagar_preset(
     id: PresetId,
@@ -99,7 +88,6 @@ pub async fn apagar_preset(
     Ok(atual)
 }
 
-/// Escolhe um arquivo `.mixerx.json` e importa como preset novo.
 #[tauri::command]
 pub async fn importar_preset(
     estado: State<'_, EstadoApp>,
@@ -116,7 +104,6 @@ pub async fn importar_preset(
     estado.importar_preset(&caminho)
 }
 
-/// Escolhe onde salvar e exporta o preset.
 #[tauri::command]
 pub async fn exportar_preset(
     id: PresetId,

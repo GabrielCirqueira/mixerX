@@ -1,26 +1,19 @@
-//! Notch anti-zumbido da rede elétrica (50 ou 60 Hz) e, opcionalmente, dos harmônicos.
-
 use crate::filtros::biquad::{Biquad, Coeficientes};
 use crate::filtros::SUBBLOCO_COEFICIENTES;
 use crate::processador::Processador;
 use crate::suavizacao::{ParametroSuavizado, Rampa, TEMPO_SUAVIZACAO_PADRAO_MS};
 use crate::unidades::{Amostras, Milissegundos, TaxaAmostragem};
 
-/// Largura de cada notch em Hz (−3 dB). A mesma para a fundamental e os harmônicos.
 pub const LARGURA_NOTCH_HZ: f32 = 4.0;
 const QUANTIDADE_FILTROS: usize = 3;
 
-/// Frequência da rede elétrica.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RedeEletrica {
-    /// 50 Hz (Europa, boa parte da Ásia e da África).
     Hz50,
-    /// 60 Hz (Brasil, Américas). Padrão.
     Hz60,
 }
 
 impl RedeEletrica {
-    /// Frequência fundamental, em Hz.
     #[must_use]
     pub const fn hertz(self) -> f32 {
         match self {
@@ -30,16 +23,12 @@ impl RedeEletrica {
     }
 }
 
-/// Se os 2 primeiros harmônicos (2× e 3× a fundamental) também são atenuados.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Harmonicos {
-    /// Só a fundamental.
     Desligados,
-    /// Fundamental, 2º e 3º harmônicos (ex.: 60, 120 e 180 Hz).
     Atenuados,
 }
 
-/// Até três notches estreitos (Q alto) na frequência da rede e nos harmônicos.
 #[derive(Debug, Clone)]
 pub struct Notch {
     fundamental: ParametroSuavizado,
@@ -49,7 +38,6 @@ pub struct Notch {
 }
 
 impl Notch {
-    /// Cria o notch na frequência da rede.
     #[must_use]
     pub fn new(rede: RedeEletrica, harmonicos: Harmonicos) -> Self {
         let mut notch = Self {
@@ -66,12 +54,10 @@ impl Notch {
         notch
     }
 
-    /// Troca a frequência da rede (com rampa).
     pub fn definir_rede(&mut self, rede: RedeEletrica) {
         self.fundamental.definir_alvo(rede.hertz());
     }
 
-    /// Liga ou desliga os harmônicos. Ao ligar, os filtros extras começam com estado zerado.
     pub fn definir_harmonicos(&mut self, harmonicos: Harmonicos) {
         if harmonicos == self.harmonicos {
             return;
@@ -82,7 +68,6 @@ impl Notch {
         }
     }
 
-    /// Ganho do conjunto numa frequência, em dB.
     #[must_use]
     pub fn resposta_db(&self, frequencia_hz: f32) -> f32 {
         self.filtros[..self.ativos()]
@@ -166,7 +151,6 @@ mod tests {
         notch
     }
 
-    /// Ganho em regime (2 s de seno, mede o último meio segundo).
     fn ganho_em_regime(notch: &mut Notch, frequencia: f32) -> f32 {
         notch.resetar();
         let entrada = seno(frequencia, 0.5, TAXA, 96_000);

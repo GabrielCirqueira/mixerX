@@ -1,8 +1,3 @@
-//! Preset → motor: posições fixas da cadeia padrão, parâmetros e estados de cada efeito.
-//!
-//! Os valores do preset chegam como números do JSON e são **saturados** nas faixas de cada
-//! unidade (nunca recusados): um preset editado à mão com um valor fora da faixa ainda abre.
-
 use dsp::{
     Compensacao, ConfigBanda, ConfiguracaoDeEsser, Decibeis, EstadoBanda, FatorQ, ForcaSupressao,
     Harmonicos, Hertz, Inclinacao, Milissegundos, ModoDeteccao, PosFiltro, Razao, RedeEletrica,
@@ -13,33 +8,20 @@ use presets::{ConfigBandaEq, DeteccaoConfig, EfeitosPreset, TipoBandaConfig};
 use crate::efeito::Estado;
 use crate::parametros::ParametrosAtomicos;
 
-/// Posição de cada efeito na cadeia padrão (para `definir_estado_efeito` e a interface).
 pub mod posicao {
-    /// Ganho de entrada.
     pub const GANHO_ENTRADA: usize = 0;
-    /// Passa-alta.
     pub const PASSA_ALTA: usize = 1;
-    /// Notch.
     pub const NOTCH: usize = 2;
-    /// Supressão de ruído por IA.
     pub const SUPRESSAO_RUIDO: usize = 3;
-    /// Noise gate.
     pub const GATE: usize = 4;
-    /// Equalizador.
     pub const EQUALIZADOR: usize = 5;
-    /// De-esser.
     pub const DE_ESSER: usize = 6;
-    /// Compressor.
     pub const COMPRESSOR: usize = 7;
-    /// Ganho de saída.
     pub const GANHO_SAIDA: usize = 8;
-    /// Limiter (obrigatório).
     pub const LIMITER: usize = 9;
-    /// Quantidade de efeitos na cadeia padrão.
     pub const QUANTIDADE: usize = 10;
 }
 
-/// Estados da cadeia padrão quando não há preset (o notch começa ignorado).
 pub const ESTADOS_PADRAO: [Estado; posicao::QUANTIDADE] = [
     Estado::Ativo,
     Estado::Ativo,
@@ -53,7 +35,6 @@ pub const ESTADOS_PADRAO: [Estado; posicao::QUANTIDADE] = [
     Estado::Ativo,
 ];
 
-/// Estado de cada posição segundo o preset (ganhos e limiter sempre ativos).
 #[must_use]
 pub fn estados(efeitos: &EfeitosPreset) -> [Estado; posicao::QUANTIDADE] {
     [
@@ -70,13 +51,11 @@ pub fn estados(efeitos: &EfeitosPreset) -> [Estado; posicao::QUANTIDADE] {
     ]
 }
 
-/// Lookahead do gate pedido pelo preset (muda a estrutura da cadeia).
 #[must_use]
 pub fn lookahead_gate(efeitos: &EfeitosPreset) -> Milissegundos {
     ms(efeitos.gate.lookahead_ms)
 }
 
-/// Grava todos os parâmetros do preset nos atômicos (o áudio aplica com rampa).
 pub fn escrever_parametros(parametros: &ParametrosAtomicos, efeitos: &EfeitosPreset) {
     parametros
         .ganho_entrada()
@@ -169,7 +148,6 @@ fn escrever_dinamica(parametros: &ParametrosAtomicos, efeitos: &EfeitosPreset) {
     });
 }
 
-/// Banda do preset → banda do DSP.
 #[must_use]
 pub fn banda_dsp(banda: &ConfigBandaEq) -> ConfigBanda {
     ConfigBanda {

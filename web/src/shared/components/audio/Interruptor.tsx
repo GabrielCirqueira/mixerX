@@ -8,7 +8,6 @@ interface Props {
   tamanho?: 'p' | 'm'
 }
 
-/** Interruptor liga/desliga acessível (`role="switch"`, Espaço/Enter). */
 export function Interruptor({ ligado, rotulo, aoAlternar, desabilitado, tamanho = 'm' }: Props) {
   const largura = tamanho === 'p' ? 30 : 38
   const altura = tamanho === 'p' ? 18 : 22

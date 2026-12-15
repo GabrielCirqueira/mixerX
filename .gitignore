@@ -1,24 +1,19 @@
-# Rust / Cargo
 /target/
 **/*.rs.bk
 
-# Node / Frontend
 node_modules/
 web/node_modules/
 web/dist/
 dist/
 *.tsbuildinfo
 
-# Tauri
 app/gen/
 app/target/
 
-# Ambiente e segredos
 .env
 .env.*
 !.env.example
 
-# Sistema e IDEs
 .DS_Store
 Thumbs.db
 .idea/

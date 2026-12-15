@@ -1,12 +1,9 @@
-//! Compressor ligado aos parâmetros atômicos.
-
 use std::sync::Arc;
 
 use dsp::{Amostras, Compressor, Processador, TaxaAmostragem};
 
 use crate::parametros::ParametrosCompressor;
 
-/// Compressor da cadeia: lê os parâmetros uma vez por bloco e só recalcula quando mudam.
 #[derive(Debug)]
 pub struct EfeitoCompressor {
     compressor: Compressor,
@@ -14,7 +11,6 @@ pub struct EfeitoCompressor {
 }
 
 impl EfeitoCompressor {
-    /// Cria o compressor com os valores atuais dos parâmetros.
     #[must_use]
     pub fn new(parametros: Arc<ParametrosCompressor>) -> Self {
         Self {

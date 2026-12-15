@@ -1,46 +1,27 @@
-//! Noise gate: silencia o microfone entre as falas, sem clique e sem cortar o começo das palavras.
-
 use crate::dinamica::detector::{DetectorNivel, FiltroDetector, ModoDeteccao};
 use crate::processador::Processador;
 use crate::sinal::coeficiente_suavizacao;
 use crate::unidades::{Amostras, Decibeis, GanhoLinear, Milissegundos, TaxaAmostragem};
 
-/// Faixa do limiar de abertura, em dBFS.
 pub const LIMIAR_MINIMO_DB: f32 = -80.0;
-/// Limite superior do limiar, em dBFS.
 pub const LIMIAR_MAXIMO_DB: f32 = 0.0;
-/// O gate fecha este tanto abaixo de onde abre (histerese).
 pub const HISTERESE_DB: f32 = 6.0;
-/// Atenuação mais forte; neste valor (ou abaixo) o gate fechado é silêncio total.
 pub const ATENUACAO_SILENCIO_DB: f32 = -90.0;
-/// Atenuação mais fraca (o gate só abaixa o volume).
 pub const ATENUACAO_MINIMA_DB: f32 = -6.0;
-/// Faixas de tempo, em ms.
 pub const ATAQUE_FAIXA_MS: (f32, f32) = (0.1, 50.0);
-/// Faixa do hold, em ms.
 pub const HOLD_FAIXA_MS: (f32, f32) = (0.0, 500.0);
-/// Faixa do release, em ms.
 pub const RELEASE_FAIXA_MS: (f32, f32) = (5.0, 1_000.0);
-/// Faixa do *lookahead*, em ms.
 pub const LOOKAHEAD_FAIXA_MS: (f32, f32) = (0.0, 3.0);
-/// Tempos do detector de nível (pico rápido, queda de 20 ms).
 const DETECTOR_ATAQUE_MS: f32 = 0.1;
 const DETECTOR_RELEASE_MS: f32 = 20.0;
 
-/// Configuração do gate (valores fora da faixa saturam).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ConfiguracaoGate {
-    /// Nível acima do qual o gate abre (dBFS).
     pub limiar: Decibeis,
-    /// Ganho com o gate fechado (−90 = silêncio, −6 = só abaixa).
     pub atenuacao: Decibeis,
-    /// Tempo para abrir.
     pub ataque: Milissegundos,
-    /// Tempo que continua aberto depois que a voz cai.
     pub hold: Milissegundos,
-    /// Tempo para fechar.
     pub release: Milissegundos,
-    /// Antecipação: o áudio é atrasado para o gate abrir antes da palavra (latência declarada).
     pub lookahead: Milissegundos,
 }
 
@@ -57,7 +38,6 @@ impl Default for ConfiguracaoGate {
     }
 }
 
-/// Noise gate com detector de pico (sidechain passa-alta), histerese, hold e lookahead.
 #[derive(Debug, Clone)]
 pub struct Gate {
     configuracao: ConfiguracaoGate,
@@ -78,7 +58,6 @@ pub struct Gate {
 }
 
 impl Gate {
-    /// Cria o gate (chame `preparar` antes de processar).
     #[must_use]
     pub fn new(configuracao: ConfiguracaoGate) -> Self {
         let taxa = TaxaAmostragem::HZ_48000;
@@ -103,7 +82,6 @@ impl Gate {
         gate
     }
 
-    /// Aplica uma configuração nova (o *lookahead* só muda no próximo `preparar`).
     pub fn definir(&mut self, configuracao: ConfiguracaoGate) {
         let lookahead = self.configuracao.lookahead;
         self.configuracao = configuracao;
@@ -130,19 +108,16 @@ impl Gate {
             .valor();
     }
 
-    /// Configuração atual.
     #[must_use]
     pub fn configuracao(&self) -> ConfiguracaoGate {
         self.configuracao
     }
 
-    /// Se o gate está aberto (há voz).
     #[must_use]
     pub fn aberto(&self) -> bool {
         self.aberto
     }
 
-    /// Maior redução do último bloco, em dB (0 = aberto; negativo = atenuando).
     #[must_use]
     pub fn reducao_db(&self) -> f32 {
         GanhoLinear::try_from(self.menor_ganho_bloco)
@@ -324,7 +299,6 @@ mod tests {
             });
             let saida = processar_em_blocos(&mut gate, &entrada);
             let atraso = gate.latencia().valor();
-            // Os primeiros 2 ms da palavra, já descontado o atraso.
             nivel_db(&saida[4_800 + atraso..4_896 + atraso])
         };
         let referencia = nivel_db(&entrada[4_800..4_896]);
@@ -343,7 +317,6 @@ mod tests {
             hold: ms(0.0),
             ..ConfiguracaoGate::default()
         });
-        // Nível oscilando ±2 dB em torno do limiar (−45 dB), 8 vezes por segundo.
         let portadora = seno(1_000.0, 1.0, TAXA, 96_000);
         let entrada: Vec<f32> = portadora
             .iter()
@@ -372,7 +345,6 @@ mod tests {
             hold: ms(0.0),
             ..ConfiguracaoGate::default()
         });
-        // 1 kHz alternando entre −20 dB (abre) e −70 dB (fecha) a cada 200 ms.
         let portadora = seno(1_000.0, 1.0, TAXA, 96_000);
         let entrada: Vec<f32> = portadora
             .iter()
@@ -393,7 +365,6 @@ mod tests {
                 .map(|par| (par[1] - par[0]).abs())
                 .fold(0.0_f32, f32::max)
         };
-        // A maior derivada da saída não passa da do seno mais alto da entrada (sem degraus).
         assert!(
             derivada(&saida) <= derivada(&entrada) * 1.05,
             "{} × {}",
@@ -407,7 +378,6 @@ mod tests {
         let mut gate = preparado(ConfiguracaoGate::default());
         let mut entrada = seno(300.0, linear(-20.0), TAXA, 9_600);
         entrada.extend(vec![0.0; 14_400]);
-        // O detector leva ~70 ms para cair abaixo do limiar de fechamento; o hold soma 80 ms.
         let _ = processar_em_blocos(&mut gate, &entrada[..9_600 + 4_800]);
         assert!(gate.aberto(), "100 ms depois do fim ainda está no hold");
         let _ = processar_em_blocos(&mut gate, &entrada[9_600 + 4_800..]);

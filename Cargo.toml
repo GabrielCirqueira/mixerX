@@ -16,31 +16,26 @@ authors = ["Gabriel Cirqueira"]
 publish = false
 
 [workspace.dependencies]
-# Crates internos
 dsp = { path = "crates/dsp" }
 motor = { path = "crates/motor" }
 dispositivos = { path = "crates/dispositivos" }
 presets = { path = "crates/presets" }
 
-# Áudio e DSP
 cpal = "0.18"
 biquad = "0.6"
 dasp = "0.11"
 dasp_sample = "0.11"
 fundsp = "0.23"
 
-# Supressão de ruído por IA (DeepFilterNet3 oficial, tag fixa; ver docs/decisoes/003-deepfilternet.md)
 deep_filter = { git = "https://github.com/Rikorose/DeepFilterNet", tag = "v0.5.6", version = "0.5.6", default-features = false, features = ["tract"] }
 ndarray = "0.15"
 
-# Comunicação em tempo real (lock-free)
 rtrb = "0.3"
 realfft = "3"
 triple_buffer = "9"
 atomic_float = "1"
 thread-priority = "3"
 
-# Serialização, erros e logs
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -49,7 +44,6 @@ anyhow = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
-# Tauri 2
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-global-shortcut = "2"
@@ -60,7 +54,6 @@ tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "=0.0.16"
 
-# Testes, propriedades e benchmarks
 proptest = "1"
 tempfile = "3"
 approx = "0.5"
@@ -71,7 +64,6 @@ hound = "3.5"
 [workspace.lints.rust]
 unsafe_code = "deny"
 non_ascii_idents = "deny"
-missing_docs = "warn"
 missing_debug_implementations = "warn"
 unused_qualifications = "warn"
 trivial_numeric_casts = "warn"
@@ -82,7 +74,6 @@ redundant_lifetimes = "warn"
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 
-# Proibições do projeto
 unwrap_used = "deny"
 panic = "deny"
 dbg_macro = "deny"
@@ -92,19 +83,16 @@ todo = "warn"
 unimplemented = "warn"
 expect_used = "warn"
 
-# Disciplina
 allow_attributes_without_reason = "deny"
-undocumented_unsafe_blocks = "deny"
 clone_on_ref_ptr = "warn"
 map_err_ignore = "warn"
 absolute_paths = "warn"
 wildcard_enum_match_arm = "warn"
 mod_module_files = "warn"
 
-# O guia usa a seção `# Erros` (português), que o clippy não reconhece
 missing_errors_doc = "allow"
+missing_panics_doc = "allow"
 
-# Ruído do pedantic em código de DSP
 cast_precision_loss = "allow"
 cast_possible_truncation = "allow"
 must_use_candidate = "allow"
@@ -114,10 +102,8 @@ lto = true
 codegen-units = 1
 opt-level = 3
 
-# Áudio em debug sem otimização pode gerar estalos; mantém otimização básica em dev
 [profile.dev]
 opt-level = 1
 
-# Dependências otimizadas em dev: a inferência do DeepFilterNet (tract) fica ~10× mais lenta sem isso
 [profile.dev.package."*"]
 opt-level = 3

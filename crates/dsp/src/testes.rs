@@ -1,8 +1,3 @@
-//! Infraestrutura de testes de processadores: geradores de sinal, medidas e suíte básica.
-//!
-//! Compilado apenas em testes ou com a feature `testes`; nada disto vai para produção.
-//! Aqui é permitido alocar (`Vec`), porque o código roda fora da thread de áudio.
-
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::path::Path;
 
@@ -10,10 +5,8 @@ use crate::processador::Processador;
 use crate::sinal::{rms, sanear};
 use crate::unidades::{Amostras, TaxaAmostragem};
 
-/// Tamanho de bloco padrão dos testes: 10 ms a 48 kHz.
 pub const BLOCO_PADRAO_AMOSTRAS: usize = 480;
 
-/// Formantes (F1, F2, F3 em Hz) das vogais /a/, /i/, /e/, /u/, /o/.
 const FORMANTES_VOGAIS: [[f64; 3]; 5] = [
     [730.0, 1_090.0, 2_440.0],
     [270.0, 2_290.0, 3_010.0],
@@ -22,13 +15,10 @@ const FORMANTES_VOGAIS: [[f64; 3]; 5] = [
     [570.0, 840.0, 2_410.0],
 ];
 const LARGURAS_FORMANTES_HZ: [f64; 3] = [80.0, 90.0, 120.0];
-/// F4 e F5 fixos (frequência, largura): sem eles o espectro soa artificial e a IA o atenua.
 const FORMANTES_ALTOS: [(f64, f64); 2] = [(3_500.0, 200.0), (4_500.0, 250.0)];
 const PESO_FORMANTES_ALTOS: f64 = 0.5;
-/// Duração de uma sílaba: 330 ms (em milésimos de segundo, para dividir a taxa sem cast).
 const DURACAO_SILABA_MS: usize = 330;
 
-/// Ressonador de 2 polos usado na síntese de formantes.
 #[derive(Clone, Copy)]
 struct Ressonador {
     a1: f64,
@@ -54,12 +44,6 @@ impl Ressonador {
     }
 }
 
-/// Voz sintética (síntese de formantes) para testes de supressão de ruído sem gravação.
-///
-/// Sílabas de 330 ms (vogais /a i e u o/ com ataque e corte suaves e ~80 ms de pausa),
-/// pulso glótico entre ~80 e ~170 Hz (entonação), vibrato e 1 % de *jitter*, três
-/// formantes por vogal e F4/F5 fixos. Determinística para a mesma semente. Amplitude
-/// normalizada para RMS de 0,1 (−20 dBFS).
 #[must_use]
 pub fn voz_sintetica(semente: u32, taxa: TaxaAmostragem, n: usize) -> Vec<f32> {
     let jitter = ruido_branco(semente, 1.0, n);
@@ -77,7 +61,6 @@ pub fn voz_sintetica(semente: u32, taxa: TaxaAmostragem, n: usize) -> Vec<f32> {
     voz
 }
 
-/// Estado da síntese de formantes (fonte glótica + ressonadores).
 struct Sintetizador {
     taxa_hz: f64,
     amostras_silaba: usize,
@@ -155,7 +138,6 @@ impl Sintetizador {
     }
 }
 
-/// Gera um seno de `n` amostras com a frequência e a amplitude indicadas.
 #[must_use]
 pub fn seno(freq: f32, amplitude: f32, taxa: TaxaAmostragem, n: usize) -> Vec<f32> {
     let passo = TAU * f64::from(freq) / f64::from(taxa.as_f32());
@@ -164,7 +146,6 @@ pub fn seno(freq: f32, amplitude: f32, taxa: TaxaAmostragem, n: usize) -> Vec<f3
         .collect()
 }
 
-/// Gera ruído branco determinístico: a mesma semente produz sempre a mesma sequência.
 #[must_use]
 pub fn ruido_branco(semente: u32, amplitude: f32, n: usize) -> Vec<f32> {
     let mut estado = if semente == 0 { 0x9E37_79B9 } else { semente };
@@ -179,13 +160,11 @@ pub fn ruido_branco(semente: u32, amplitude: f32, n: usize) -> Vec<f32> {
         .collect()
 }
 
-/// Gera `n` amostras de silêncio absoluto.
 #[must_use]
 pub fn silencio(n: usize) -> Vec<f32> {
     vec![0.0; n]
 }
 
-/// Gera um impulso unitário na primeira amostra, seguido de silêncio.
 #[must_use]
 pub fn impulso(n: usize) -> Vec<f32> {
     let mut sinal = vec![0.0; n];
@@ -195,13 +174,11 @@ pub fn impulso(n: usize) -> Vec<f32> {
     sinal
 }
 
-/// Gera um degrau: a primeira amostra é `0.0` e todas as demais valem `1.0`.
 #[must_use]
 pub fn degrau(n: usize) -> Vec<f32> {
     (0..n).map(|i| if i == 0 { 0.0 } else { 1.0 }).collect()
 }
 
-/// Gera uma varredura senoidal com frequência crescendo de forma logarítmica.
 #[must_use]
 pub fn varredura(f_inicial: f32, f_final: f32, taxa: TaxaAmostragem, n: usize) -> Vec<f32> {
     if n == 0 {
@@ -219,7 +196,6 @@ pub fn varredura(f_inicial: f32, f_final: f32, taxa: TaxaAmostragem, n: usize) -
         .collect()
 }
 
-/// Bloco com valores perigosos para qualquer efeito: `NaN`, infinitos, extremos e subnormais.
 #[must_use]
 pub fn bloco_hostil() -> Vec<f32> {
     let especiais = [
@@ -239,7 +215,6 @@ pub fn bloco_hostil() -> Vec<f32> {
         .collect()
 }
 
-/// Processa o sinal inteiro em blocos de [`BLOCO_PADRAO_AMOSTRAS`], devolvendo a saída.
 pub fn processar_em_blocos<P: Processador>(processador: &mut P, entrada: &[f32]) -> Vec<f32> {
     let mut saida = entrada.to_vec();
     for bloco in saida.chunks_mut(BLOCO_PADRAO_AMOSTRAS) {
@@ -248,15 +223,10 @@ pub fn processar_em_blocos<P: Processador>(processador: &mut P, entrada: &[f32])
     saida
 }
 
-/// Converte um fator linear de potência de amplitude em decibéis.
 fn razao_em_decibeis(saida: f32, entrada: f32) -> f32 {
     20.0 * (saida / entrada).log10()
 }
 
-/// Mede o ganho em dB de um processador já preparado para uma frequência específica.
-///
-/// Passa 0,5 s de um seno de amplitude 0,5 e compara o RMS de saída com o de entrada,
-/// descartando o primeiro quarto do sinal para ignorar o transiente do efeito.
 pub fn ganho_em_frequencia<P: Processador>(
     processador: &mut P,
     freq: f32,
@@ -269,14 +239,8 @@ pub fn ganho_em_frequencia<P: Processador>(
     razao_em_decibeis(rms(&saida[inicio..]), rms(&entrada[inicio..]))
 }
 
-/// Erro de leitura ou escrita de arquivos `.wav` nos testes.
 pub type ErroWav = hound::Error;
 
-/// Lê um `.wav` mono (16 ou 32 bits) normalizando as amostras para `[-1.0, 1.0]`.
-///
-/// # Erros
-///
-/// Retorna [`ErroWav`] se o arquivo não existir ou não for um WAV válido.
 pub fn ler_wav(caminho: impl AsRef<Path>) -> Result<Vec<f32>, ErroWav> {
     let mut leitor = hound::WavReader::open(caminho)?;
     let especificacao = leitor.spec();
@@ -292,11 +256,6 @@ pub fn ler_wav(caminho: impl AsRef<Path>) -> Result<Vec<f32>, ErroWav> {
     }
 }
 
-/// Escreve um `.wav` mono de 32 bits em ponto flutuante.
-///
-/// # Erros
-///
-/// Retorna [`ErroWav`] se não for possível criar ou gravar o arquivo.
 pub fn escrever_wav(
     caminho: impl AsRef<Path>,
     amostras: &[f32],
@@ -315,9 +274,6 @@ pub fn escrever_wav(
     escritor.finalize()
 }
 
-/// Processador de ganho unitário usado só para validar a infraestrutura de testes.
-///
-/// Devolve o sinal inalterado, mas sanea valores não finitos, como todo efeito real deve.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct GanhoUnitario;
 
@@ -331,14 +287,6 @@ impl Processador for GanhoUnitario {
     fn resetar(&mut self) {}
 }
 
-/// Gera a suíte básica de testes para qualquer [`Processador`].
-///
-/// Verifica saída finita com [`bloco_hostil`] e que `resetar()` restaura o estado inicial.
-/// O teste de não alocação fica em `tests/nao_aloca.rs`, pois exige alocador global próprio.
-///
-/// ```text
-/// suite_basica_processador!(ganho_unitario, GanhoUnitario);
-/// ```
 #[macro_export]
 macro_rules! suite_basica_processador {
     ($nome:ident, $construtor:expr) => {

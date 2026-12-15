@@ -6,7 +6,6 @@ import { CartaoEfeito } from './CartaoEfeito'
 import { ControlesEfeito } from './ControlesEfeito'
 import { ControlesEq } from './ControlesEq'
 
-/** Todos os efeitos, na ordem em que o áudio passa por eles. */
 export function CadeiaEfeitos({ avancado }: { avancado: boolean }) {
   const atual = usePresetAtual()
   const padroes = usePadroesEfeitos()

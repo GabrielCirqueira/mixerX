@@ -6,7 +6,6 @@ import { type StatusMotor, apiMotor, eventosMotor } from '../api'
 
 export const CHAVE_STATUS_MOTOR = ['motor', 'status'] as const
 
-/** Status do motor, mantido em dia pelo evento `motor:estado`. */
 export function useStatusMotor() {
   const cliente = useQueryClient()
   useEventoTauri(eventosMotor.estado, (status) => {
@@ -48,12 +47,10 @@ export function useBypassGeral() {
   })
 }
 
-/** Avisos do motor (CPU alta, efeito isolado) viram toasts. */
 export function useAlertasMotor() {
   const cliente = useQueryClient()
   useEventoTauri(eventosMotor.alerta, (alerta) => {
     if (alerta.tipo === 'microfonia') {
-      // O monitor foi desligado pelo motor: atualiza o interruptor e o "Ouvir minha voz".
       cliente.invalidateQueries({ queryKey: ['monitor'] })
       avisar.alerta('Microfonia detectada', alerta.mensagem, 20000)
       return

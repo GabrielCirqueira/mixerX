@@ -13,7 +13,6 @@ interface Props {
   largo?: boolean
 }
 
-/** Moldura de um efeito: número na cadeia, nome, frase, interruptor e redução de ganho. */
 export function CartaoEfeito({ definicao, ordem, ativo, aoAlternar, children, largo }: Props) {
   return (
     <section

@@ -1,5 +1,3 @@
-//! Vozes divertidas: escolher a voz e a intensidade (valem para todos os perfis).
-
 use dsp::TipoVoz;
 use presets::{PreferenciasVoz, VozEscolhida};
 use tauri::State;
@@ -7,7 +5,6 @@ use tauri::State;
 use crate::erro::ErroComando;
 use crate::estado::{travar, EstadoApp};
 
-/// Voz do DSP para a voz salva na configuração.
 #[must_use]
 pub fn tipo_voz(voz: VozEscolhida) -> TipoVoz {
     match voz {
@@ -31,7 +28,6 @@ pub fn tipo_voz(voz: VozEscolhida) -> TipoVoz {
     }
 }
 
-/// Passa a voz da configuração para o áudio (sem salvar).
 pub fn aplicar_voz(estado: &EstadoApp, preferencias: PreferenciasVoz) {
     travar(&estado.audio).controle().parametros().voz().definir(
         tipo_voz(preferencias.voz),
@@ -39,13 +35,11 @@ pub fn aplicar_voz(estado: &EstadoApp, preferencias: PreferenciasVoz) {
     );
 }
 
-/// Voz divertida em uso.
 #[tauri::command]
 pub async fn voz_atual(estado: State<'_, EstadoApp>) -> Result<PreferenciasVoz, ErroComando> {
     Ok(travar(&estado.configuracao).voz)
 }
 
-/// Escolhe a voz divertida e a intensidade (salvas e aplicadas na hora, com fade).
 #[tauri::command]
 pub async fn definir_voz(
     preferencias: PreferenciasVoz,

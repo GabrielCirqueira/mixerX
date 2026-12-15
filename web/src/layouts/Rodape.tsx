@@ -2,7 +2,6 @@ import { useInfoApp } from '../features/motor/hooks/useMotor'
 import { SimboloCirqueiraX } from '../shared/components/Logo'
 import { cores, fontes } from '../theme/sistema'
 
-/** Rodapé com a versão e a marca d'água "cirqueiraX". */
 export function Rodape() {
   const info = useInfoApp()
   return (

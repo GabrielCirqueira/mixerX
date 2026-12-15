@@ -1,10 +1,5 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
 
-/**
- * Paleta do MixerX, a mesma do CirqueiraX: tema escuro grafite (#121315 / #161717), cinzas
- * levemente esverdeados e o verde da marca (#009966; claro #2dba84 para destaques no escuro).
- * Âmbar e vermelho só aparecem para alerta e para a zona quente dos medidores.
- */
 export const cores = {
   fundo: '#121315',
   painel: '#161717',
@@ -16,15 +11,11 @@ export const cores = {
   texto: '#f9fbfa',
   textoSuave: '#a4aca8',
   textoApagado: '#6c7470',
-  /** Verde claro da marca: estados ligados, medidores e destaques. */
   sinal: '#2dba84',
   sinalSuave: 'rgba(45, 186, 132, 0.14)',
-  /** Verde da marca: botões principais. */
   marca: '#009966',
   marcaHover: '#007e51',
-  /** Fundo do símbolo do X. */
   marcaFundo: '#141816',
-  /** Verde-água da peça esquerda do X. */
   marcaAgua: '#00ba9c',
   alerta: '#f6b93b',
   alertaSuave: 'rgba(246, 185, 59, 0.14)',

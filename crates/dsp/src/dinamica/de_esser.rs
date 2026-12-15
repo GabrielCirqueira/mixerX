@@ -1,14 +1,3 @@
-//! De-esser em banda dividida: reduz só os agudos quando há sibilância ("S" chiado).
-//!
-//! 1. **Detector:** passa-banda (Q 1,4) na frequência escolhida → envelope de pico (sobe em
-//!    0,5 ms, cai em 30 ms) → nível em dB.
-//! 2. **Redução:** acima do limiar, razão fixa de 4:1 na banda, limitada pela redução máxima,
-//!    suavizada (ataque de 1 ms, release de 60 ms).
-//! 3. **EQ dinâmico:** uma prateleira de agudos em 60 % da frequência recebe a redução como
-//!    ganho (coeficientes recalculados a cada 32 amostras, só quando a redução muda). Com 0 dB
-//!    os coeficientes têm `b = a` e a saída é a entrada; acima do corte o ganho é exatamente
-//!    o da redução (uma divisão `x + (g − 1)·passa-alta` erraria pela fase do passa-alta).
-
 use std::f32::consts::FRAC_1_SQRT_2;
 
 use crate::dinamica::detector::Envelope;
@@ -17,34 +6,23 @@ use crate::filtros::SUBBLOCO_COEFICIENTES;
 use crate::processador::Processador;
 use crate::unidades::{Amostras, Decibeis, Hertz, Milissegundos, TaxaAmostragem};
 
-/// Faixa da frequência central, em Hz.
 pub const FREQUENCIA_FAIXA_HZ: (f32, f32) = (4_000.0, 10_000.0);
-/// Faixa do limiar, em dBFS.
 pub const LIMIAR_FAIXA_DB: (f32, f32) = (-60.0, 0.0);
-/// Faixa da redução máxima, em dB.
 pub const REDUCAO_FAIXA_DB: (f32, f32) = (-12.0, 0.0);
-/// Q do passa-banda do detector.
 const Q_DETECTOR: f32 = 1.4;
-/// Corte do passa-alta da banda reduzida, relativo à frequência central.
 const FRACAO_CORTE: f32 = 0.6;
-/// Razão fixa da compressão da banda.
 const RAZAO: f32 = 4.0;
 const DETECTOR_SUBIDA_MS: f32 = 0.5;
 const DETECTOR_QUEDA_MS: f32 = 30.0;
 const ATAQUE_MS: f32 = 1.0;
 const RELEASE_MS: f32 = 60.0;
 const PISO_DB: f32 = -120.0;
-/// Variação mínima da redução para recalcular a prateleira.
 const PASSO_RECALCULO_DB: f32 = 0.01;
 
-/// Configuração do de-esser (valores fora da faixa saturam).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ConfiguracaoDeEsser {
-    /// Centro da faixa dos sibilantes (4–10 kHz).
     pub frequencia: Hertz,
-    /// Nível da banda a partir do qual reduz (dBFS).
     pub limiar: Decibeis,
-    /// Redução máxima dos agudos (0 a −12 dB).
     pub reducao_maxima: Decibeis,
 }
 
@@ -58,7 +36,6 @@ impl Default for ConfiguracaoDeEsser {
     }
 }
 
-/// De-esser de banda dividida.
 #[derive(Debug, Clone)]
 pub struct DeEsser {
     configuracao: ConfiguracaoDeEsser,
@@ -70,13 +47,11 @@ pub struct DeEsser {
     limiar: f32,
     reducao_maxima: f32,
     corte_hz: f32,
-    /// Redução com que a prateleira foi calculada pela última vez.
     reducao_aplicada: f32,
     maior_reducao_bloco: f32,
 }
 
 impl DeEsser {
-    /// Cria o de-esser (chame `preparar` antes de processar).
     #[must_use]
     pub fn new(configuracao: ConfiguracaoDeEsser) -> Self {
         let taxa = TaxaAmostragem::HZ_48000;
@@ -97,7 +72,6 @@ impl DeEsser {
         de_esser
     }
 
-    /// Aplica uma configuração nova (a redução continua suavizada).
     pub fn definir(&mut self, configuracao: ConfiguracaoDeEsser) {
         self.configuracao = configuracao;
         let frequencia = configuracao
@@ -118,19 +92,16 @@ impl DeEsser {
             .clamp(REDUCAO_FAIXA_DB.0, REDUCAO_FAIXA_DB.1);
     }
 
-    /// Configuração atual.
     #[must_use]
     pub fn configuracao(&self) -> ConfiguracaoDeEsser {
         self.configuracao
     }
 
-    /// Maior redução dos agudos no último bloco, em dB (≤ 0).
     #[must_use]
     pub fn reducao_db(&self) -> f32 {
         -self.maior_reducao_bloco
     }
 
-    /// Mede a sibilância numa amostra e devolve a redução suavizada (dB, ≥ 0).
     #[inline]
     fn medir(&mut self, entrada: f32) -> f32 {
         let banda = self.detector_filtro.processar_amostra(entrada);
@@ -157,7 +128,6 @@ impl DeEsser {
         ));
     }
 
-    /// Mede o trecho inteiro, ajusta a prateleira e filtra o trecho.
     fn processar_trecho(&mut self, trecho: &mut [f32]) {
         let mut reducao = self.reducao_aplicada;
         for amostra in trecho.iter_mut() {

@@ -56,7 +56,6 @@ function Medidas({
   )
 }
 
-/** Barra de progresso dos 10 s, desenhada pelo rAF a partir da telemetria. */
 function ProgressoGravacao() {
   const telemetria = useCanalTelemetria()
   const canvas = useCanvasAnimado((ctx, largura, altura) => {
@@ -76,7 +75,6 @@ function ProgressoGravacao() {
   )
 }
 
-/** Monitor nos fones + "Testar meu mic" com comparação A/B. */
 export function PainelTesteMic() {
   const monitor = useStatusMonitor()
   const definir = useDefinirMonitor()

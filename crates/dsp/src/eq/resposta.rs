@@ -1,9 +1,6 @@
-//! Curva de resposta do equalizador, para a interface desenhar (thread de controle).
-
 use crate::eq::banda::ConfigBanda;
 use crate::unidades::{Decibeis, TaxaAmostragem};
 
-/// Ganho total das bandas (ativas) em cada frequência, em dB. Aloca: não use no áudio.
 #[must_use]
 pub fn resposta_em_frequencia(
     bandas: &[ConfigBanda],
@@ -27,7 +24,6 @@ pub fn resposta_em_frequencia(
         .collect()
 }
 
-/// Frequências espaçadas em escala logarítmica de 20 Hz a 20 kHz (eixo do gráfico).
 #[must_use]
 pub fn frequencias_logaritmicas(pontos: usize) -> Vec<f32> {
     let (inicio, fim) = (20.0_f32.ln(), 20_000.0_f32.ln());

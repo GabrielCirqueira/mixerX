@@ -42,7 +42,6 @@ export function useEscolherSaida() {
   return useEscolher(apiEntrada.escolherSaida)
 }
 
-/** Avisa quando um dispositivo some ou volta e atualiza as listas. */
 export function useAvisosDispositivo() {
   const cliente = useQueryClient()
   useEventoTauri(eventosEntrada.desconectado, (evento) => {

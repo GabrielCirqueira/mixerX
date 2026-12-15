@@ -8,7 +8,6 @@ const MODIFICADORES: Record<string, string> = {
   Meta: 'Super',
 }
 
-/** Converte o evento de teclado no formato do Tauri (`Ctrl+Alt+M`). `null` = só modificadores. */
 function combinacao(evento: KeyboardEvent): string | null {
   if (evento.key in MODIFICADORES) return null
   const partes: string[] = []
@@ -33,7 +32,6 @@ interface Props {
   aoMudar: (valor: string | null) => void
 }
 
-/** Clique e pressione a combinação; Esc cancela, Backspace limpa. */
 export function CampoAtalho({ rotulo, valor, conflito, aoMudar }: Props) {
   const [gravando, setGravando] = useState(false)
 

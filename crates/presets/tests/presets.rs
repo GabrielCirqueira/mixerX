@@ -1,5 +1,3 @@
-//! Presets: ida e volta, migração, fábrica, disco, arquivo corrompido e salvamento automático.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -90,7 +88,6 @@ fn arquivo_corrompido_nao_derruba_e_volta_para_o_padrao() {
             .join(format!("{id}.json")),
     )
     .unwrap();
-    // A lista ignora o arquivo ruim; carregar devolve o "Padrão" e o erro para avisar.
     assert_eq!(armazenamento.listar().unwrap().len(), 9);
     let (preset, erro) = armazenamento.carregar_ou_padrao(&id);
     assert_eq!(preset.id.como_str(), ID_PADRAO);
@@ -225,7 +222,6 @@ fn salvamento_automatico_espera_1_s_do_ultimo_ajuste() {
     automatico.registrar(ajustado, inicio + Duration::from_millis(600));
     assert!(automatico.alterado());
 
-    // 1,2 s depois do primeiro ajuste, mas só 0,6 s depois do último: ainda não salva.
     let cedo = automatico
         .talvez_salvar(&armazenamento, inicio + Duration::from_millis(1_200))
         .unwrap();

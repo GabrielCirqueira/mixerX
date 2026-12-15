@@ -14,7 +14,6 @@ export interface PropsFader extends Faixa {
   unidade: Unidade
   casas?: number
   desabilitado?: boolean
-  /** Explicação mostrada ao passar o mouse. */
   dica?: string
   aoMudar: (valor: number) => void
 }
@@ -54,11 +53,6 @@ function BotaoPasso(props: {
   )
 }
 
-/**
- * Controle deslizante: arrastar ou clicar na trilha, botões − e +, setas do teclado,
- * valor digitável e botão para voltar ao padrão. A roda do mouse não mexe no valor (rolar
- * a página não pode alterar o som sem querer).
- */
 export function Fader(props: PropsFader) {
   const { rotulo, valor, padrao, unidade, casas, desabilitado, dica, aoMudar } = props
   const faixa: Faixa = props

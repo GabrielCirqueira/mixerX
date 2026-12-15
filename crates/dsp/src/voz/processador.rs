@@ -1,5 +1,3 @@
-//! O processador que aplica a voz escolhida, bloco a bloco, sem alocar.
-
 use std::f32::consts::TAU;
 
 use crate::filtros::biquad::{Biquad, Coeficientes};
@@ -9,18 +7,12 @@ use crate::voz::receitas::{FiltroReceita, Receita, TipoVoz};
 use crate::voz::reverb::Reverb;
 use crate::voz::tom::MudancaTom;
 
-/// Janela da mudança de tom (≈ 33 ms a 48 kHz).
 const JANELA_TOM_S: f32 = 0.033;
-/// Maior atraso de eco, em segundos.
 const ECO_MAXIMO_S: f32 = 1.5;
-/// Ganho de saída do Freeverb (o "wet scale" do original).
 const ESCALA_REVERB: f32 = 3.0;
-/// Fração do caminho até a intensidade pedida, por bloco (≈ 30 ms de suavização).
 const SUAVIZACAO_INTENSIDADE: f32 = 0.3;
-/// Q dos filtros passa-alta e passa-baixa (Butterworth).
 const Q_BUTTERWORTH: f32 = 0.707;
 
-/// Troca de voz em andamento: o som atual some em um bloco e o novo entra no seguinte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Transicao {
     Estavel,
@@ -28,7 +20,6 @@ enum Transicao {
     Entrando,
 }
 
-/// Aplica uma [`TipoVoz`] sobre a voz tratada.
 #[derive(Debug, Clone)]
 pub struct ProcessadorVoz {
     taxa: f32,
@@ -51,7 +42,6 @@ pub struct ProcessadorVoz {
 }
 
 impl ProcessadorVoz {
-    /// Cria o processador (aloca aqui, fora da thread de áudio).
     #[must_use]
     pub fn new(taxa: TaxaAmostragem) -> Self {
         let hz = taxa.as_f32();
@@ -78,7 +68,6 @@ impl ProcessadorVoz {
         }
     }
 
-    /// Pede uma voz e a intensidade (0 a 1). A troca acontece com fade de dois blocos.
     pub fn definir(&mut self, voz: TipoVoz, intensidade: f32) {
         self.desejada = voz;
         self.alvo_intensidade = intensidade.clamp(0.0, 1.0);
@@ -87,13 +76,11 @@ impl ProcessadorVoz {
         }
     }
 
-    /// Voz que está tocando.
     #[must_use]
     pub fn atual(&self) -> TipoVoz {
         self.atual
     }
 
-    /// Processa o bloco no lugar.
     pub fn processar(&mut self, bloco: &mut [f32]) {
         if self.atual == TipoVoz::Nenhuma && self.transicao == Transicao::Estavel {
             return;
@@ -109,7 +96,6 @@ impl ProcessadorVoz {
         self.aplicar_transicao(bloco);
     }
 
-    /// Fade de saída ou de entrada da troca de voz.
     fn aplicar_transicao(&mut self, bloco: &mut [f32]) {
         let quantidade = bloco.len().max(1) as f32;
         match self.transicao {
@@ -134,7 +120,6 @@ impl ProcessadorVoz {
         }
     }
 
-    /// Assume a voz desejada: nova receita, filtros e estado zerado.
     fn trocar_receita(&mut self) {
         self.atual = self.desejada;
         self.receita = Receita::de(self.atual);
@@ -151,7 +136,6 @@ impl ProcessadorVoz {
         self.retido = 0.0;
     }
 
-    /// Recalcula, uma vez por bloco, o que depende da intensidade.
     fn configurar_bloco(&mut self) {
         let r = self.receita;
         let i = self.intensidade;
@@ -167,7 +151,6 @@ impl ProcessadorVoz {
         self.reverb.configurar(r.reverb.0, r.reverb.1);
     }
 
-    /// Uma amostra pela receita inteira, na intensidade `i`.
     #[inline]
     fn processar_amostra(&mut self, entrada: f32, i: f32) -> f32 {
         let r = self.receita;
@@ -200,7 +183,6 @@ impl ProcessadorVoz {
         y * 10.0_f32.powf(r.ganho_db * i / 20.0)
     }
 
-    /// Filtros, distorção e *bitcrusher*, misturados com a intensidade.
     #[inline]
     fn colorir(&mut self, entrada: f32, i: f32) -> f32 {
         let r = self.receita;
@@ -228,7 +210,6 @@ impl ProcessadorVoz {
     }
 }
 
-/// Coeficientes de um filtro da receita.
 fn coeficientes(filtro: FiltroReceita, taxa: TaxaAmostragem) -> Coeficientes {
     match filtro {
         FiltroReceita::PassaAlta(hz) => Coeficientes::passa_alta(hz, Q_BUTTERWORTH, taxa),
@@ -243,7 +224,6 @@ fn coeficientes(filtro: FiltroReceita, taxa: TaxaAmostragem) -> Coeficientes {
     }
 }
 
-/// Saturação suave acima de 0,8: a saída nunca passa de 1,0 e nunca estala.
 #[inline]
 fn suave(x: f32) -> f32 {
     const JOELHO: f32 = 0.8;

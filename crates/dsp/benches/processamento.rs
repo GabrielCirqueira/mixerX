@@ -1,8 +1,3 @@
-//! Benchmarks de DSP: tempo para processar um bloco de 480 amostras a 48 kHz (10 ms).
-//!
-//! Orçamento do projeto: a cadeia inteira deve caber em menos de 3 ms por bloco.
-//! Cada efeito novo adiciona uma função aqui e a registra em `criterion_group!`.
-
 #![allow(missing_docs, reason = "código gerado pelas macros do criterion")]
 
 use std::hint::black_box;
@@ -73,7 +68,6 @@ fn bloco_filtros(criterio: &mut Criterion) {
     });
 }
 
-/// Noise gate com lookahead de 2 ms e sidechain passa-alta.
 fn bloco_gate(criterio: &mut Criterion) {
     let mut gate = Gate::new(ConfiguracaoGate::default());
     gate.preparar(
@@ -90,7 +84,6 @@ fn bloco_gate(criterio: &mut Criterion) {
     });
 }
 
-/// Compressor RMS com joelho (log10 e potência por amostra).
 fn bloco_compressor(criterio: &mut Criterion) {
     let mut compressor = Compressor::new(ConfiguracaoCompressor::default());
     compressor.preparar(
@@ -107,8 +100,6 @@ fn bloco_compressor(criterio: &mut Criterion) {
     });
 }
 
-/// EQ de 6 bandas, o pior caso: todas ativas e a frequência de uma delas em rampa
-/// (recalcula coeficientes a cada 32 amostras). Meta do roadmap: < 0,1 ms.
 fn bloco_equalizador(criterio: &mut Criterion) {
     let mut bandas = bandas_padrao();
     for (indice, banda) in bandas.iter_mut().enumerate() {
@@ -145,7 +136,6 @@ fn bloco_equalizador(criterio: &mut Criterion) {
     });
 }
 
-/// De-esser atuando (seno de 7 kHz forte: a prateleira é recalculada).
 fn bloco_de_esser(criterio: &mut Criterion) {
     let mut de_esser = DeEsser::new(ConfiguracaoDeEsser::default());
     de_esser.preparar(
@@ -167,7 +157,6 @@ fn bloco_de_esser(criterio: &mut Criterion) {
     });
 }
 
-/// Inferência do DeepFilterNet3 num quadro de 10 ms (roda na thread de IA, não no callback).
 fn quadro_supressao_ruido(criterio: &mut Criterion) {
     let Ok(mut modelo) = ModeloRuido::carregar(ForcaSupressao::PADRAO, PosFiltro::Desligado) else {
         return;

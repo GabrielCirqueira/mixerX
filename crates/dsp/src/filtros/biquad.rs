@@ -1,21 +1,12 @@
-//! Biquad com coeficientes do *Audio EQ Cookbook* (Robert Bristow-Johnson).
-//!
-//! Implementação própria em vez do crate `biquad`: são poucas linhas, a estrutura
-//! *Transposed Direct Form II* é estável em `f32`, e precisamos de controle fino sobre a
-//! troca de coeficientes no meio do áudio (o estado é mantido, só os coeficientes mudam),
-//! da resposta em frequência (curva do EQ na interface) e da limpeza de denormais.
-
 use std::f64::consts::PI;
 
 use crate::unidades::TaxaAmostragem;
 
-/// Abaixo disso o estado do filtro é zerado, para não cair em números denormais (lentos na CPU).
 const LIMIAR_DENORMAL: f32 = 1.0e-20;
 const FATOR_AMPLITUDE_DB: f64 = 20.0;
 const FATOR_PICO_DB: f32 = 40.0;
 const PISO_RESPOSTA: f64 = 1.0e-12;
 
-/// Coeficientes normalizados (`a0 = 1`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Coeficientes {
     b0: f32,
@@ -26,7 +17,6 @@ pub struct Coeficientes {
 }
 
 impl Coeficientes {
-    /// Filtro neutro: a saída é igual à entrada.
     pub const NEUTRO: Self = Self {
         b0: 1.0,
         b1: 0.0,
@@ -35,7 +25,6 @@ impl Coeficientes {
         a2: 0.0,
     };
 
-    /// Passa-alta de 2ª ordem com frequência de corte e Q.
     #[must_use]
     pub fn passa_alta(frequencia_hz: f32, q: f32, taxa: TaxaAmostragem) -> Self {
         let (cosseno, alfa) = base(frequencia_hz, q, taxa);
@@ -46,7 +35,6 @@ impl Coeficientes {
         )
     }
 
-    /// Notch (rejeita-faixa estreito) com frequência central e Q.
     #[must_use]
     pub fn notch(frequencia_hz: f32, q: f32, taxa: TaxaAmostragem) -> Self {
         let (cosseno, alfa) = base(frequencia_hz, q, taxa);
@@ -56,7 +44,6 @@ impl Coeficientes {
         )
     }
 
-    /// Sino (*peaking*): realça ou corta `ganho_db` em torno da frequência central.
     #[must_use]
     pub fn sino(frequencia_hz: f32, q: f32, ganho_db: f32, taxa: TaxaAmostragem) -> Self {
         let (cosseno, alfa) = base(frequencia_hz, q, taxa);
@@ -75,7 +62,6 @@ impl Coeficientes {
         )
     }
 
-    /// Passa-baixa de 2ª ordem com frequência de corte e Q.
     #[must_use]
     pub fn passa_baixa(frequencia_hz: f32, q: f32, taxa: TaxaAmostragem) -> Self {
         let (cosseno, alfa) = base(frequencia_hz, q, taxa);
@@ -86,14 +72,12 @@ impl Coeficientes {
         )
     }
 
-    /// Passa-banda com ganho de 0 dB no centro (usado por detectores, como o do de-esser).
     #[must_use]
     pub fn passa_banda(frequencia_hz: f32, q: f32, taxa: TaxaAmostragem) -> Self {
         let (cosseno, alfa) = base(frequencia_hz, q, taxa);
         normalizar([alfa, 0.0, -alfa], [1.0 + alfa, -2.0 * cosseno, 1.0 - alfa])
     }
 
-    /// Prateleira de graves (*low shelf*): `ganho_db` abaixo da frequência.
     #[must_use]
     pub fn prateleira_graves(
         frequencia_hz: f32,
@@ -118,7 +102,6 @@ impl Coeficientes {
         )
     }
 
-    /// Prateleira de agudos (*high shelf*): `ganho_db` acima da frequência.
     #[must_use]
     pub fn prateleira_agudos(
         frequencia_hz: f32,
@@ -143,7 +126,6 @@ impl Coeficientes {
         )
     }
 
-    /// Ganho do filtro numa frequência, em dB (para curvas na interface e testes).
     #[must_use]
     pub fn resposta_db(&self, frequencia_hz: f32, taxa: TaxaAmostragem) -> f32 {
         let omega = 2.0 * PI * f64::from(frequencia_hz) / f64::from(taxa.valor());
@@ -184,7 +166,6 @@ fn normalizar([b0, b1, b2]: [f64; 3], [a0, a1, a2]: [f64; 3]) -> Coeficientes {
     }
 }
 
-/// Um estágio biquad em *Transposed Direct Form II*.
 #[derive(Debug, Clone, Copy)]
 pub struct Biquad {
     coeficientes: Coeficientes,
@@ -199,7 +180,6 @@ impl Default for Biquad {
 }
 
 impl Biquad {
-    /// Cria o estágio com estado zerado.
     #[must_use]
     pub fn new(coeficientes: Coeficientes) -> Self {
         Self {
@@ -209,18 +189,15 @@ impl Biquad {
         }
     }
 
-    /// Troca os coeficientes mantendo o estado (sem zerar, para não estalar).
     pub fn definir(&mut self, coeficientes: Coeficientes) {
         self.coeficientes = coeficientes;
     }
 
-    /// Coeficientes atuais.
     #[must_use]
     pub fn coeficientes(&self) -> Coeficientes {
         self.coeficientes
     }
 
-    /// Processa uma amostra.
     #[inline]
     pub fn processar_amostra(&mut self, entrada: f32) -> f32 {
         let c = self.coeficientes;
@@ -230,7 +207,6 @@ impl Biquad {
         saida
     }
 
-    /// Processa um bloco no lugar e limpa denormais/estado inválido no fim.
     pub fn processar(&mut self, bloco: &mut [f32]) {
         for amostra in bloco.iter_mut() {
             *amostra = self.processar_amostra(*amostra);
@@ -238,7 +214,6 @@ impl Biquad {
         self.higienizar();
     }
 
-    /// Zera estado denormal ou não finito (chamado uma vez por bloco).
     pub fn higienizar(&mut self) {
         if !self.z1.is_finite() || self.z1.abs() < LIMIAR_DENORMAL {
             self.z1 = 0.0;
@@ -248,7 +223,6 @@ impl Biquad {
         }
     }
 
-    /// Zera o estado.
     pub fn resetar(&mut self) {
         self.z1 = 0.0;
         self.z2 = 0.0;

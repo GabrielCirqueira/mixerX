@@ -1,9 +1,3 @@
-//! Camada de infraestrutura de dispositivos de áudio (`cpal` / WASAPI no Windows, PulseAudio
-//! no Linux / cabo virtual) e CPU.
-//!
-//! Este é o único crate do workspace autorizado a conter blocos `unsafe` isolados
-//! para controle de registradores de áudio da CPU e integração com APIs nativas.
-
 #![allow(
     unsafe_code,
     reason = "Controle dos bits FTZ/DAZ do registrador MXCSR em x86_64 para a thread de áudio"

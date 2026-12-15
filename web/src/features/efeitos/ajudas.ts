@@ -1,9 +1,5 @@
 import type { CampoEfeito } from './definicoes'
 
-/**
- * Explicação de cada controle, em linguagem simples, mostrada ao passar o mouse.
- * Chave: `campo.chave` do efeito.
- */
 const AJUDAS: Record<string, string> = {
   'ganho_entrada.ganho_db':
     'Aumenta ou diminui o volume do microfone antes de qualquer efeito. Fale normal: a barra deve ficar no verde. Se o medidor fica vermelho o tempo todo, abaixe aqui (ou no Windows).',
@@ -68,7 +64,6 @@ const AJUDAS: Record<string, string> = {
     'Sino mexe só numa faixa; prateleira (shelf) mexe em tudo acima ou abaixo; passa-alta/baixa cortam de vez.',
 }
 
-/** Explicação de um controle, se houver. */
 export function ajudaDe(campo: CampoEfeito | 'eq', chave: string): string | undefined {
   return AJUDAS[`${campo}.${chave}`]
 }

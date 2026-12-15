@@ -10,7 +10,6 @@ interface Props {
   vazio?: string
 }
 
-/** `<select>` nativo com o visual do app (acessível e leve). */
 export function Selecao({ rotulo, valor, opcoes, aoMudar, desabilitado, vazio }: Props) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

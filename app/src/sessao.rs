@@ -1,5 +1,3 @@
-//! Preset em edição: o que está tocando, se foi alterado e o salvamento automático.
-
 use std::path::Path;
 use std::time::Instant;
 
@@ -12,34 +10,22 @@ use presets::{
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-/// Ajuste de um efeito inteiro (a interface manda a configuração completa do efeito).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(tag = "efeito", content = "config", rename_all = "snake_case")]
 pub enum AjusteEfeito {
-    /// Ganho de entrada.
     GanhoEntrada(ConfigGanho),
-    /// Passa-alta.
     PassaAlta(ConfigPassaAlta),
-    /// Notch de zumbido.
     Notch(ConfigNotch),
-    /// Supressão de ruído por IA.
     SupressaoRuido(ConfigSupressaoRuido),
-    /// Noise gate.
     Gate(ConfigGate),
-    /// Equalizador.
     Eq(ConfigEq),
-    /// De-esser.
     DeEsser(ConfigDeEsser),
-    /// Compressor.
     Compressor(ConfigCompressor),
-    /// Ganho de saída.
     GanhoSaida(ConfigGanho),
-    /// Limiter.
     Limiter(ConfigLimiter),
 }
 
 impl AjusteEfeito {
-    /// Grava o ajuste no preset.
     pub fn aplicar_em(self, preset: &mut Preset) {
         let efeitos = &mut preset.efeitos;
         match self {
@@ -57,19 +43,14 @@ impl AjusteEfeito {
     }
 }
 
-/// O preset que está tocando, para a interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PresetAtual {
-    /// O preset com os ajustes atuais.
     pub preset: Preset,
-    /// Fábrica (somente leitura) ou usuário.
     pub origem: OrigemPreset,
-    /// Há ajustes ainda não gravados no disco.
     pub alterado: bool,
 }
 
-/// Preset em edição + armazenamento.
 #[derive(Debug)]
 pub struct SessaoPresets {
     armazenamento: Armazenamento,
@@ -78,7 +59,6 @@ pub struct SessaoPresets {
 }
 
 impl SessaoPresets {
-    /// Abre a sessão no preset `ativo` (ou no "Padrão", se ele sumiu ou corrompeu).
     #[must_use]
     pub fn abrir(armazenamento: Armazenamento, ativo: Option<&PresetId>) -> Self {
         let atual = ativo.map_or_else(presets::preset_padrao, |id| {
@@ -91,19 +71,16 @@ impl SessaoPresets {
         }
     }
 
-    /// Acesso ao disco.
     #[must_use]
     pub fn armazenamento(&self) -> &Armazenamento {
         &self.armazenamento
     }
 
-    /// O preset tocando.
     #[must_use]
     pub fn preset(&self) -> &Preset {
         &self.atual
     }
 
-    /// Resumo para a interface.
     #[must_use]
     pub fn atual(&self) -> PresetAtual {
         PresetAtual {
@@ -113,20 +90,10 @@ impl SessaoPresets {
         }
     }
 
-    /// Lista de presets.
-    ///
-    /// # Errors
-    ///
-    /// Falha ao ler a pasta.
     pub fn listar(&self) -> Result<Vec<ResumoPreset>, ErroPreset> {
         self.armazenamento.listar()
     }
 
-    /// Troca para outro preset (salva antes o que estava pendente).
-    ///
-    /// # Errors
-    ///
-    /// Preset inexistente ou corrompido.
     pub fn trocar(&mut self, id: &PresetId) -> Result<&Preset, ErroPreset> {
         let novo = self.armazenamento.carregar(id)?;
         self.salvar_pendente()?;
@@ -134,36 +101,23 @@ impl SessaoPresets {
         Ok(&self.atual)
     }
 
-    /// Ajusta um efeito; o disco é atualizado 1 s depois do último ajuste.
     pub fn ajustar(&mut self, ajuste: AjusteEfeito, agora: Instant) -> &Preset {
         ajuste.aplicar_em(&mut self.atual);
         self.automatico.registrar(self.atual.clone(), agora);
         &self.atual
     }
 
-    /// Liga ou desliga o bypass geral (também salvo no preset).
     pub fn definir_bypass(&mut self, bypass: bool, agora: Instant) -> &Preset {
         self.atual.bypass_geral = bypass;
         self.automatico.registrar(self.atual.clone(), agora);
         &self.atual
     }
 
-    /// Salva se o último ajuste tiver mais de 1 s. Devolve `true` se o preset ativo mudou
-    /// de identidade (um preset de fábrica alterado vira "Nome (personalizado)").
-    ///
-    /// # Errors
-    ///
-    /// Falha ao gravar.
     pub fn tique(&mut self, agora: Instant) -> Result<bool, ErroPreset> {
         let salvo = self.automatico.talvez_salvar(&self.armazenamento, agora)?;
         Ok(self.adotar(salvo))
     }
 
-    /// Grava agora o que estiver pendente (ao trocar de preset e ao sair).
-    ///
-    /// # Errors
-    ///
-    /// Falha ao gravar.
     pub fn salvar_pendente(&mut self) -> Result<bool, ErroPreset> {
         let salvo = self.automatico.salvar_agora(&self.armazenamento)?;
         Ok(self.adotar(salvo))
@@ -174,7 +128,6 @@ impl SessaoPresets {
             return false;
         };
         let mudou = salvo.id != self.atual.id || salvo.nome != self.atual.nome;
-        // Mantém os ajustes feitos depois do pedido de gravação; troca só a identidade.
         self.atual.id = salvo.id;
         self.atual.nome = salvo.nome;
         self.atual.criado_em_ms = salvo.criado_em_ms;
@@ -182,11 +135,6 @@ impl SessaoPresets {
         mudou
     }
 
-    /// Salva o preset atual com outro nome e passa a usá-lo.
-    ///
-    /// # Errors
-    ///
-    /// Nome inválido ou falha ao gravar.
     pub fn salvar_como(&mut self, nome: &str) -> Result<&Preset, ErroPreset> {
         let novo = self.armazenamento.salvar_como(&self.atual, nome)?;
         self.automatico = SalvamentoAutomatico::default();
@@ -194,11 +142,6 @@ impl SessaoPresets {
         Ok(&self.atual)
     }
 
-    /// Renomeia um preset do usuário.
-    ///
-    /// # Errors
-    ///
-    /// Fábrica, inexistente ou nome inválido.
     pub fn renomear(&mut self, id: &PresetId, nome: &str) -> Result<Preset, ErroPreset> {
         if *id == self.atual.id {
             self.salvar_pendente()?;
@@ -210,11 +153,6 @@ impl SessaoPresets {
         Ok(renomeado)
     }
 
-    /// Duplica um preset (fábrica ou usuário).
-    ///
-    /// # Errors
-    ///
-    /// Inexistente ou falha ao gravar.
     pub fn duplicar(&mut self, id: &PresetId) -> Result<Preset, ErroPreset> {
         if *id == self.atual.id {
             self.salvar_pendente()?;
@@ -222,12 +160,6 @@ impl SessaoPresets {
         self.armazenamento.duplicar(id)
     }
 
-    /// Apaga um preset do usuário; se for o ativo, volta para o "Padrão".
-    /// Devolve `true` se o preset ativo mudou.
-    ///
-    /// # Errors
-    ///
-    /// Fábrica ou falha ao apagar.
     pub fn apagar(&mut self, id: &PresetId) -> Result<bool, ErroPreset> {
         self.armazenamento.apagar(id)?;
         if *id == self.atual.id {
@@ -238,20 +170,10 @@ impl SessaoPresets {
         Ok(false)
     }
 
-    /// Importa um arquivo como preset novo do usuário.
-    ///
-    /// # Errors
-    ///
-    /// Arquivo ilegível, corrompido ou de versão futura.
     pub fn importar(&self, caminho: &Path) -> Result<Preset, ErroPreset> {
         self.armazenamento.importar(caminho)
     }
 
-    /// Exporta um preset (o atual é salvo antes).
-    ///
-    /// # Errors
-    ///
-    /// Inexistente ou falha ao gravar.
     pub fn exportar(&mut self, id: &PresetId, destino: &Path) -> Result<(), ErroPreset> {
         if *id == self.atual.id {
             self.salvar_pendente()?;

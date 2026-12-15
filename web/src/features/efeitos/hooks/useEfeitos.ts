@@ -11,14 +11,9 @@ export function usePadroesEfeitos() {
 
 type Campo = keyof EfeitosPreset
 
-/**
- * Fila por efeito: no máximo um envio em voo; ajustes que chegam enquanto isso ficam
- * só com o mais recente. Arrastar um knob a 60 Hz nunca empilha comandos.
- */
 const emVoo = new Set<Campo>()
 const pendentes = new Map<Campo, EfeitosPreset[Campo]>()
 
-/** Ajusta um efeito: atualiza a tela na hora e envia ao Rust sem inundar a ponte. */
 export function useAjustarEfeito() {
   const cliente = useQueryClient()
 

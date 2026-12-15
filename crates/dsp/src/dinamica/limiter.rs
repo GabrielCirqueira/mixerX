@@ -1,36 +1,15 @@
-//! Limiter de pico com *lookahead*: a rede de segurança no fim da cadeia.
-//!
-//! Algoritmo (por amostra, sem alocar):
-//! 1. ganho necessário `r = min(1, teto / |x|)`;
-//! 2. mínimo de `r` numa janela de `L + 1` amostras (fila monotônica pré-alocada);
-//! 3. *release* exponencial: o ganho só sobe devagar, desce na hora;
-//! 4. média móvel de `L` amostras, que transforma o degrau numa rampa suave;
-//! 5. o sinal sai atrasado em `L` amostras e multiplicado por esse ganho.
-//!
-//! Como a janela do mínimo cobre toda a média móvel, o ganho aplicado a cada amostra
-//! nunca é maior que o necessário para ela: a saída não passa do teto. Um *clamp* final
-//! cobre o erro de arredondamento.
-
 use crate::processador::Processador;
 use crate::sinal::coeficiente_suavizacao;
 use crate::unidades::{Amostras, Decibeis, GanhoLinear, Milissegundos, TaxaAmostragem};
 
-/// Teto mais baixo aceito, em dBFS.
 pub const TETO_MINIMO_DB: f32 = -12.0;
-/// Teto mais alto aceito, em dBFS.
 pub const TETO_MAXIMO_DB: f32 = 0.0;
-/// Teto padrão, em dBFS.
 pub const TETO_PADRAO_DB: f32 = -1.0;
-/// Release mais curto aceito, em ms.
 pub const RELEASE_MINIMO_MS: f32 = 10.0;
-/// Release mais longo aceito, em ms.
 pub const RELEASE_MAXIMO_MS: f32 = 500.0;
-/// Release padrão, em ms.
 pub const RELEASE_PADRAO_MS: f32 = 50.0;
-/// Tempo de *lookahead* (fixo): atraso que o limiter adiciona.
 pub const LOOKAHEAD_MS: f32 = 1.5;
 
-/// Limiter de pico com *lookahead* de 1,5 ms e garantia de teto.
 #[derive(Debug, Clone)]
 pub struct Limiter {
     teto_db: f32,
@@ -48,7 +27,6 @@ pub struct Limiter {
 }
 
 impl Limiter {
-    /// Cria o limiter com teto e release (limitados às faixas aceitas).
     #[must_use]
     pub fn new(teto: Decibeis, release: Milissegundos) -> Self {
         let mut limiter = Self {
@@ -70,7 +48,6 @@ impl Limiter {
         limiter
     }
 
-    /// Define o teto (−12 a 0 dBFS). A média móvel suaviza a mudança.
     pub fn definir_teto(&mut self, teto: Decibeis) {
         let db = teto.valor().clamp(TETO_MINIMO_DB, TETO_MAXIMO_DB);
         if db.to_bits() == self.teto_db.to_bits() && self.teto_linear < 1.0 {
@@ -83,7 +60,6 @@ impl Limiter {
             .valor();
     }
 
-    /// Define o release (10 a 500 ms). Só recalcula o coeficiente se mudou.
     pub fn definir_release(&mut self, release: Milissegundos, taxa: TaxaAmostragem) {
         let ms = release.valor().clamp(RELEASE_MINIMO_MS, RELEASE_MAXIMO_MS);
         if ms.to_bits() == self.release_ms.to_bits() {
@@ -93,13 +69,11 @@ impl Limiter {
         self.coeficiente_release = coeficiente_release(ms, taxa);
     }
 
-    /// Teto atual em escala linear.
     #[must_use]
     pub fn teto_linear(&self) -> f32 {
         self.teto_linear
     }
 
-    /// Maior redução de ganho do último bloco, em dB (0 = não atuou; negativo = reduzindo).
     #[must_use]
     pub fn reducao_db(&self) -> f32 {
         GanhoLinear::try_from(self.menor_ganho_bloco)
@@ -192,7 +166,6 @@ fn coeficiente_release(ms: f32, taxa: TaxaAmostragem) -> f32 {
     )
 }
 
-/// Mínimo deslizante numa janela fixa (fila monotônica em anel, pré-alocada).
 #[derive(Debug, Clone, Default)]
 struct FilaMinimo {
     valores: Vec<f32>,
@@ -221,7 +194,6 @@ impl FilaMinimo {
         self.contador = 0;
     }
 
-    /// Inclui um valor e devolve o mínimo das últimas `janela` entradas.
     fn empurrar(&mut self, valor: f32) -> f32 {
         let capacidade = self.valores.len();
         if capacidade == 0 {
@@ -327,7 +299,6 @@ mod tests {
         let mut limiter = preparado();
         let mut alto = vec![3.0_f32; 480];
         limiter.processar(&mut alto);
-        // Release de 50 ms: 100 ms depois ainda reduz; 500 ms depois (10 constantes) voltou.
         let mut baixo = vec![0.1_f32; 24_000];
         limiter.processar(&mut baixo);
         assert!(baixo[4_800] < 0.095, "{}", baixo[4_800]);

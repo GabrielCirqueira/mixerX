@@ -1,23 +1,10 @@
-//! Controle de modo *Flush-to-Zero* (FTZ) e *Denormals-Are-Zero* (DAZ) na CPU.
-//!
-//! Filtros IIR (biquad) e envelopes exponenciais decaindo em silêncio produzem
-//! números subnormais IEEE-754 que podem degradar o tempo de execução na CPU em
-//! dezenas de vezes, causando estalos no callback de áudio. Este módulo ativa
-//! FTZ/DAZ na thread atual e restaura o estado original por RAII no [`Drop`].
-
 #[cfg(target_arch = "x86_64")]
 use core::arch::asm;
 use std::marker::PhantomData;
 
-/// Bit 6 (`DAZ` — *Denormals Are Zeros*) e Bit 15 (`FTZ` — *Flush To Zero*) do `MXCSR`.
 #[cfg(target_arch = "x86_64")]
 const MASCARA_FTZ_DAZ_MXCSR: u32 = (1 << 15) | (1 << 6);
 
-/// Guarda RAII que mantém *Flush-to-Zero* ativo na thread atual até sair de escopo.
-///
-/// Como o registrador `MXCSR` pertence à thread de hardware atual, esta estrutura
-/// é intencionalmente `!Send` e `!Sync` para impedir que a restauração ocorra em
-/// outra thread.
 #[derive(Debug)]
 pub struct GuardaFlushToZero {
     #[cfg(target_arch = "x86_64")]
@@ -25,11 +12,6 @@ pub struct GuardaFlushToZero {
     _vinculado_a_thread: PhantomData<*const ()>,
 }
 
-/// Ativa *Flush-to-Zero* (FTZ) e *Denormals-Are-Zero* (DAZ) na thread atual.
-///
-/// Quando a [`GuardaFlushToZero`] retornada é descartada (`Drop`), os bits FTZ/DAZ
-/// do registrador de controle de ponto flutuante voltam ao estado anterior. Em
-/// arquiteturas fora de `x86_64`, opera como *no-op* seguro.
 #[must_use]
 pub fn ativar_flush_to_zero() -> GuardaFlushToZero {
     #[cfg(target_arch = "x86_64")]
@@ -50,7 +32,6 @@ pub fn ativar_flush_to_zero() -> GuardaFlushToZero {
     }
 }
 
-/// Informa se os modos FTZ e DAZ estão ambos ativos na thread atual.
 #[must_use]
 pub fn esta_flush_to_zero_ativo() -> bool {
     #[cfg(target_arch = "x86_64")]
@@ -79,10 +60,6 @@ impl Drop for GuardaFlushToZero {
 #[cfg(target_arch = "x86_64")]
 fn ler_mxcsr() -> u32 {
     let mut valor: u32 = 0;
-    // SAFETY: SSE2 é parte obrigatória da ABI `x86_64`, garantindo disponibilidade
-    // da instrução `stmxcsr`. `valor` é um `u32` válido e alinhado na pilha local,
-    // e a instrução escreve exatamente 4 bytes nesse endereço sem tocar na pilha
-    // nem nos flags de condição (`RFLAGS`).
     unsafe {
         asm!(
             "stmxcsr [{destino}]",
@@ -95,10 +72,6 @@ fn ler_mxcsr() -> u32 {
 
 #[cfg(target_arch = "x86_64")]
 fn gravar_mxcsr(valor: u32) {
-    // SAFETY: SSE2 é parte obrigatória da ABI `x86_64`, garantindo disponibilidade
-    // da instrução `ldmxcsr`. `valor` é lido de um `u32` válido e alinhado na pilha
-    // local, e os chamadores alteram exclusivamente os bits FTZ (15) e DAZ (6),
-    // mantendo todas as exceções de ponto flutuante mascaradas.
     unsafe {
         asm!(
             "ldmxcsr [{origem}]",

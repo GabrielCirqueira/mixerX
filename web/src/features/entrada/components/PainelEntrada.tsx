@@ -11,7 +11,6 @@ import {
   useSaidas,
 } from '../hooks/useDispositivos'
 
-/** Microfone, saída (VB-Cable) e a dica do Discord. */
 export function PainelEntrada() {
   const entradas = useEntradas()
   const saidas = useSaidas()

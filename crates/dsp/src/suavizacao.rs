@@ -1,29 +1,16 @@
-//! Suavização de parâmetros contínuos: um salto no alvo vira uma rampa, sem clique.
-//!
-//! O alvo é lido uma vez por bloco (normalmente de um atômico, pelo motor) e o valor
-//! caminha até ele ao longo de um tempo configurável (padrão 20 ms). O tipo não
-//! conhece unidade: quem usa decide o domínio (ganho é suavizado em escala linear,
-//! frequência em Hz) e converte na fronteira.
-
 use crate::sinal::coeficiente_suavizacao;
 use crate::unidades::{Milissegundos, TaxaAmostragem};
 
-/// Tempo de rampa padrão: curto o bastante para responder ao controle, longo para não estalar.
 pub const TEMPO_SUAVIZACAO_PADRAO_MS: f32 = 20.0;
 
-/// Diferença abaixo da qual a rampa exponencial encaixa no alvo.
 const TOLERANCIA_ENCAIXE: f32 = 1.0e-6;
 
-/// Forma da rampa.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rampa {
-    /// Chega exatamente no alvo após o tempo configurado (ganhos, mixagens).
     Linear,
-    /// Aproxima-se do alvo com constante de tempo igual ao tempo configurado (frequências).
     Exponencial,
 }
 
-/// Valor que caminha até o alvo sem saltos. Não aloca.
 #[derive(Debug, Clone, Copy)]
 pub struct ParametroSuavizado {
     atual: f32,
@@ -37,7 +24,6 @@ pub struct ParametroSuavizado {
 }
 
 impl ParametroSuavizado {
-    /// Cria o parâmetro já no valor inicial (sem rampa). Chame [`Self::preparar`] antes de usar.
     #[must_use]
     pub fn new(inicial: f32, tempo: Milissegundos, rampa: Rampa) -> Self {
         Self {
@@ -52,16 +38,13 @@ impl ParametroSuavizado {
         }
     }
 
-    /// Calcula a duração da rampa para a taxa de amostragem.
     pub fn preparar(&mut self, taxa: TaxaAmostragem) {
         self.amostras_rampa = self.tempo.to_amostras(taxa).valor().min(u32::MAX as usize) as u32;
         self.coeficiente = coeficiente_suavizacao(self.tempo, taxa);
         self.encaixar();
     }
 
-    /// Define o alvo (uma vez por bloco). Um alvo novo recomeça a rampa a partir do valor atual.
     pub fn definir_alvo(&mut self, alvo: f32) {
-        // Igualdade exata de bits: o alvo vem do mesmo atômico a cada bloco e só muda se alguém mudou.
         if !alvo.is_finite() || alvo.to_bits() == self.alvo.to_bits() {
             return;
         }
@@ -75,7 +58,6 @@ impl ParametroSuavizado {
         self.passo_linear = (alvo - self.atual) / self.amostras_rampa as f32;
     }
 
-    /// Avança uma amostra e devolve o valor dela.
     pub fn proximo(&mut self) -> f32 {
         if self.restantes == 0 {
             return self.atual;
@@ -95,7 +77,6 @@ impl ParametroSuavizado {
         self.atual
     }
 
-    /// Avança `amostras` de uma vez e devolve o valor final (para coeficientes por bloco).
     pub fn avancar(&mut self, amostras: usize) -> f32 {
         if self.restantes == 0 {
             return self.atual;
@@ -119,7 +100,6 @@ impl ParametroSuavizado {
         self.atual
     }
 
-    /// Ponto da rampa linear calculado a partir do alvo (sem acumular erro de arredondamento).
     fn valor_linear(&self) -> f32 {
         if self.restantes == 0 {
             return self.alvo;
@@ -132,25 +112,21 @@ impl ParametroSuavizado {
         self.alvo - self.passo_linear * faltam
     }
 
-    /// Valor atual, sem avançar.
     #[must_use]
     pub fn atual(&self) -> f32 {
         self.atual
     }
 
-    /// Alvo atual.
     #[must_use]
     pub fn alvo(&self) -> f32 {
         self.alvo
     }
 
-    /// Indica se ainda há rampa em andamento.
     #[must_use]
     pub fn esta_suavizando(&self) -> bool {
         self.restantes > 0
     }
 
-    /// Salta direto para o alvo (usado em `resetar()` dos efeitos).
     pub fn encaixar(&mut self) {
         self.atual = self.alvo;
         self.restantes = 0;
@@ -188,7 +164,6 @@ mod tests {
             maior_salto = maior_salto.max((valor - anterior).abs());
             anterior = valor;
         }
-        // 20 ms a 48 kHz = 960 passos: nenhum salto pode passar de ~1/960 do total.
         assert!(maior_salto < 1.1 / 960.0, "salto de {maior_salto}");
         assert!((anterior - unitario).abs() < f32::EPSILON);
         assert!(!ganho.esta_suavizando());

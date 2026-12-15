@@ -1,38 +1,19 @@
-//! Curva estática de compressão com joelho quadrático.
-//!
-//! Fórmula de D. Giannoulis, M. Massberg e J. D. Reiss, "Digital Dynamic Range Compressor
-//! Design — A Tutorial and Analysis", J. Audio Eng. Soc. 60(6), 2012, eq. (4):
-//!
-//! ```text
-//! y = x                                         se 2(x − T) < −W
-//! y = x + (1/R − 1)(x − T + W/2)² / (2W)        se 2|x − T| ≤ W
-//! y = T + (x − T)/R                             se 2(x − T) > W
-//! ```
-//!
-//! com `x` e `y` em dB, `T` o limiar, `R` a razão e `W` a largura do joelho.
-
 use crate::erro::ErroDsp;
 
-/// Razão mínima (1:1 = sem compressão).
 pub const RAZAO_MINIMA: f32 = 1.0;
-/// Razão máxima (20:1, quase um limiter).
 pub const RAZAO_MAXIMA: f32 = 20.0;
 
-/// Razão de compressão `R:1`, de 1 a 20.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Razao(f32);
 
 impl Razao {
-    /// 1:1 (não comprime).
     pub const UNITARIA: Self = Self(1.0);
 
-    /// Valor `R` (o `R` de `R:1`).
     #[must_use]
     pub fn valor(self) -> f32 {
         self.0
     }
 
-    /// Satura na faixa 1–20 (valores não finitos viram 1:1).
     #[must_use]
     pub fn saturada(valor: f32) -> Self {
         if valor.is_finite() {
@@ -55,7 +36,6 @@ impl TryFrom<f32> for Razao {
     }
 }
 
-/// Curva estática: nível de saída (dB) para o nível de entrada `x` (dB).
 #[must_use]
 #[inline]
 pub fn curva(x: f32, limiar: f32, razao: Razao, joelho: f32) -> f32 {
@@ -71,7 +51,6 @@ pub fn curva(x: f32, limiar: f32, razao: Razao, joelho: f32) -> f32 {
     }
 }
 
-/// Redução de ganho (dB, ≤ 0) que a curva aplica ao nível `x`.
 #[must_use]
 #[inline]
 pub fn reducao(x: f32, limiar: f32, razao: Razao, joelho: f32) -> f32 {
@@ -118,7 +97,6 @@ mod tests {
     }
 
     proptest! {
-        /// Continuidade: um passo pequeno na entrada nunca dá salto na saída.
         #[test]
         fn curva_e_continua_e_monotona(
             x in -90.0_f32..0.0,

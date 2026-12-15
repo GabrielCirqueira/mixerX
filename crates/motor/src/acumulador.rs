@@ -1,11 +1,5 @@
-//! Junta os pedaços de tamanho variável entregues pelo driver em blocos de tamanho fixo.
-//!
-//! Os efeitos sempre recebem exatamente o mesmo número de amostras (480 a 48 kHz = 10 ms),
-//! não importa quantas o driver entregue por callback.
-
 use dsp::Amostras;
 
-/// Acumulador de amostras com buffer pré-alocado do tamanho de um bloco.
 #[derive(Debug)]
 pub struct Acumulador {
     bloco: Vec<f32>,
@@ -13,7 +7,6 @@ pub struct Acumulador {
 }
 
 impl Acumulador {
-    /// Cria o acumulador (aloca; chame fora da thread de áudio). Tamanho mínimo: 1 amostra.
     #[must_use]
     pub fn new(tamanho_bloco: Amostras) -> Self {
         Self {
@@ -22,9 +15,6 @@ impl Acumulador {
         }
     }
 
-    /// Acrescenta amostras e chama `ao_completar` para cada bloco que ficar cheio.
-    ///
-    /// Não aloca: o bloco entregue é o buffer interno, reutilizado a cada chamada.
     pub fn empurrar(&mut self, mut amostras: &[f32], mut ao_completar: impl FnMut(&mut [f32])) {
         while !amostras.is_empty() {
             let Some(livre) = self.bloco.get_mut(self.preenchidas..) else {
@@ -44,12 +34,10 @@ impl Acumulador {
         }
     }
 
-    /// Descarta as amostras parciais acumuladas.
     pub fn limpar(&mut self) {
         self.preenchidas = 0;
     }
 
-    /// Quantas amostras estão esperando o bloco completar.
     #[must_use]
     pub fn pendentes(&self) -> usize {
         self.preenchidas

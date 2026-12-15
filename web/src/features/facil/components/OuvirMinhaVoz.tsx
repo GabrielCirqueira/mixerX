@@ -7,11 +7,6 @@ import { useCaboVirtual, useEscolherSaida, useSaidas } from '../../entrada/hooks
 import { useBypassGeral, useStatusMotor } from '../../motor/hooks/useMotor'
 import { useDefinirMonitor, useStatusMonitor } from '../../teste-mic/hooks/useTesteMic'
 
-/**
- * "Ouvir minha voz": a forma mais rápida de ajustar ouvindo.
- * - Com o áudio rodando (VB-Cable): liga o monitor nos fones.
- * - Sem VB-Cable: manda o som tratado direto para os fones (a saída vira os fones).
- */
 export function OuvirMinhaVoz() {
   const status = useStatusMotor()
   const cabo = useCaboVirtual()
@@ -40,11 +35,9 @@ export function OuvirMinhaVoz() {
       escolherSaida.mutate(fonesPadrao.id)
     }
   }
-  // Prefere o "CABLE Input" normal (a variante de 16 canais atrasa a voz em segundos).
   const cabos = (saidas.data ?? []).filter((d) => d.caboVirtual)
   const caboNaLista = cabos.find((d) => d.nome.toLowerCase().startsWith('cable input')) ?? cabos[0]
   const desligar = () => {
-    // Som indo direto para os fones: volta a saída para o VB-Cable (o Discord).
     if (saidaDireta) {
       if (caboNaLista) escolherSaida.mutate(caboNaLista.id)
       return

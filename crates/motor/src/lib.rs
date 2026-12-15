@@ -1,5 +1,3 @@
-//! Engine de áudio: cadeia de efeitos, comandos, descarte, ponte entre dispositivos e telemetria.
-
 pub mod acumulador;
 pub mod cadeia;
 pub mod comandos;

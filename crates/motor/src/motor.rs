@@ -1,8 +1,3 @@
-//! O motor que vive dentro do callback de áudio.
-//!
-//! A cada bloco: aplica os comandos pendentes, processa a cadeia e publica a telemetria.
-//! Nada aqui aloca, solta memória, trava ou loga.
-
 use std::mem;
 use std::time::Instant;
 
@@ -19,10 +14,8 @@ use crate::protecao::ProtecaoEntrada;
 use crate::telemetria::TelemetriaAudio;
 use crate::voz::EfeitoVoz;
 
-/// Capacidade da fila de descarte (cadeias antigas devolvidas à thread de controle).
 pub const CAPACIDADE_FILA_DESCARTE: usize = 4;
 
-/// Lado de áudio do motor. Criado por [`crate::criar_motor`].
 #[derive(Debug)]
 pub struct Motor {
     pub(crate) cadeia: CadeiaPreparada,
@@ -33,8 +26,6 @@ pub struct Motor {
     pub(crate) bypass: Bypass,
     pub(crate) medidas: TelemetriaAudio,
     pub(crate) espectro: Producer<f32>,
-    /// Picos (entrada, saída) dos últimos blocos: o publicado é o maior, para a leitura a
-    /// 30 Hz não perder picos de blocos que ela pulou.
     pub(crate) picos_recentes: [(f32, f32); BLOCOS_RETENCAO_PICO],
     pub(crate) indice_pico: usize,
     pub(crate) retorno: Retorno,
@@ -44,11 +35,9 @@ pub struct Motor {
     pub(crate) voz: EfeitoVoz,
 }
 
-/// Blocos de 10 ms em que um pico continua publicado (cobre uma leitura a cada 33 ms).
 pub const BLOCOS_RETENCAO_PICO: usize = 4;
 
 impl Motor {
-    /// Processa um bloco no lugar. Chamado pelo callback do microfone a cada bloco de 480.
     pub fn processar_bloco(&mut self, bloco: &mut [f32]) {
         let inicio = Instant::now();
         self.aplicar_comandos_pendentes();
@@ -81,7 +70,6 @@ impl Motor {
         self.telemetria.write(self.medidas);
     }
 
-    /// Rampa linear de um bloco até 0 (mudo) ou 1: nunca estala.
     fn aplicar_mudo(&mut self, bloco: &mut [f32]) {
         let alvo = if self.mudo { 0.0 } else { 1.0 };
         if (self.ganho_mudo - alvo).abs() < f32::EPSILON {
@@ -116,8 +104,6 @@ impl Motor {
 
     fn aplicar_comandos_pendentes(&mut self) {
         while let Ok(proximo) = self.comandos.peek() {
-            // Sem vaga no descarte a troca espera o próximo bloco: a cadeia antiga nunca é
-            // solta aqui.
             if matches!(proximo, ComandoMotor::SubstituirCadeia(_)) && self.descarte.is_full() {
                 return;
             }
@@ -134,7 +120,6 @@ impl Motor {
                 let antiga = mem::replace(&mut self.cadeia, nova);
                 self.medidas.latencia_cadeia_ms =
                     self.cadeia.latencia().valor() as f32 * 1_000.0 / self.taxa.as_f32();
-                // A vaga foi conferida antes do `pop` e este é o único produtor: o envio não falha.
                 let _ = self.descarte.push(antiga);
             }
             ComandoMotor::DefinirBypassGeral(bypass) => self.bypass = bypass,

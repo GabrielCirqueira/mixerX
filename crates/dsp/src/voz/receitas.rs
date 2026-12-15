@@ -1,47 +1,26 @@
-//! As vozes prontas: cada uma é uma receita de tom, modulação, filtros e ambiente.
-
-/// Voz escolhida. `Nenhuma` deixa a voz tratada passar intacta (custo zero).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum TipoVoz {
-    /// Sem efeito de voz.
     #[default]
     Nenhuma,
-    /// Bem aguda e rápida.
     Esquilo,
-    /// Aguda e leve.
     Crianca,
-    /// Mais grave e encorpada.
     Grave,
-    /// Muito grave, com um pouco de sala.
     Gigante,
-    /// Metálica e monótona.
     Robo,
-    /// Aguda, ondulando, com modulação estranha.
     Alienigena,
-    /// Muito grave, distorcida, com eco de catedral.
     Demonio,
-    /// Etérea, distante, com muita reverberação.
     Fantasma,
-    /// Grave, rasgada e com tremor.
     Monstro,
-    /// Eco que volta várias vezes.
     Caverna,
-    /// Sala enorme.
     Estadio,
-    /// Sala pequena e azulejada.
     Banheiro,
-    /// Abafada e ondulando.
     DebaixoDagua,
-    /// Rádio AM antigo.
     Radio,
-    /// Ligação telefônica.
     Telefone,
-    /// Megafone distorcido.
     Megafone,
 }
 
 impl TipoVoz {
-    /// Todas as vozes, na ordem da interface.
     pub const TODAS: [Self; 17] = [
         Self::Nenhuma,
         Self::Esquilo,
@@ -62,7 +41,6 @@ impl TipoVoz {
         Self::Megafone,
     ];
 
-    /// Código estável (para atômicos e arquivos).
     #[must_use]
     pub fn codigo(self) -> u8 {
         Self::TODAS
@@ -72,7 +50,6 @@ impl TipoVoz {
             .unwrap_or(0)
     }
 
-    /// Voz pelo código; desconhecido = `Nenhuma`.
     #[must_use]
     pub fn de_codigo(codigo: u8) -> Self {
         Self::TODAS
@@ -82,48 +59,30 @@ impl TipoVoz {
     }
 }
 
-/// Um filtro da receita (frequências em Hz).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FiltroReceita {
-    /// Corta abaixo.
     PassaAlta(f32),
-    /// Corta acima.
     PassaBaixa(f32),
-    /// Realça ou corta (frequência, Q, ganho em dB).
     Sino(f32, f32, f32),
-    /// Prateleira de graves (frequência, ganho em dB).
     Graves(f32, f32),
-    /// Prateleira de agudos (frequência, ganho em dB).
     Agudos(f32, f32),
 }
 
-/// Receita de uma voz, na intensidade máxima.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Receita {
-    /// Mudança de tom em semitons.
     pub semitons: f32,
-    /// Modulação em anel: frequência (Hz) e mistura (0 a 1).
     pub anel: (f32, f32),
-    /// Vibrato: velocidade (Hz) e profundidade (ms).
     pub vibrato: (f32, f32),
-    /// Tremolo: velocidade (Hz) e profundidade (0 a 1).
     pub tremolo: (f32, f32),
-    /// Até 3 filtros em série.
     pub filtros: [Option<FiltroReceita>; 3],
-    /// Distorção (0 = nenhuma; 1 a 30 = quanto rasga).
     pub distorcao: f32,
-    /// *Bitcrusher*: amostras retidas (1 = nenhum) e bits (24 = nenhum).
     pub esmagar: (u32, f32),
-    /// Eco: atraso (ms), realimentação e mistura.
     pub eco: (f32, f32, f32),
-    /// Reverberação: sala (0 a 1), amortecimento (0 a 1) e mistura.
     pub reverb: (f32, f32, f32),
-    /// Ganho de compensação, em dB.
     pub ganho_db: f32,
 }
 
 impl Receita {
-    /// Receita neutra (voz natural).
     pub const NEUTRA: Self = Self {
         semitons: 0.0,
         anel: (0.0, 0.0),
@@ -137,7 +96,6 @@ impl Receita {
         ganho_db: 0.0,
     };
 
-    /// A receita de cada voz.
     #[must_use]
     pub fn de(voz: TipoVoz) -> Self {
         match voz {
@@ -161,7 +119,6 @@ impl Receita {
 
 use FiltroReceita::{Agudos, Graves, PassaAlta, PassaBaixa, Sino};
 
-/// Vozes que só mudam o tom (e um pouco o timbre).
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"
@@ -194,7 +151,6 @@ fn tom(voz: TipoVoz) -> Receita {
     }
 }
 
-/// Personagens: tom, modulação e distorção.
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"
@@ -245,7 +201,6 @@ fn personagem(voz: TipoVoz) -> Receita {
     }
 }
 
-/// Lugares (eco e sala) e aparelhos (filtros e sujeira).
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"

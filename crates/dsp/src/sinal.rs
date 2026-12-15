@@ -1,8 +1,5 @@
-//! Utilitários matemáticos puros e livres de alocação sobre blocos de amostras `&[f32]`.
-
 use crate::unidades::{Milissegundos, TaxaAmostragem};
 
-/// Retorna a amplitude absoluta máxima (`|x|`) presente no bloco, ou `0.0` se vazio.
 #[must_use]
 pub fn pico(bloco: &[f32]) -> f32 {
     bloco
@@ -10,10 +7,6 @@ pub fn pico(bloco: &[f32]) -> f32 {
         .fold(0.0_f32, |maximo, &amostra| maximo.max(amostra.abs()))
 }
 
-/// Calcula o valor eficaz (*Root Mean Square*) do bloco, ou `0.0` se vazio.
-///
-/// A soma dos quadrados é acumulada em `f64` para evitar estouro intermediário
-/// e perda de precisão em blocos longos, sem qualquer alocação.
 #[must_use]
 pub fn rms(bloco: &[f32]) -> f32 {
     if bloco.is_empty() {
@@ -29,15 +22,11 @@ pub fn rms(bloco: &[f32]) -> f32 {
     (soma_quadrados / (bloco.len() as f64)).sqrt() as f32
 }
 
-/// Verifica se todas as amostras do bloco são números finitos (sem `NaN` nem `±inf`).
 #[must_use]
 pub fn e_finito(bloco: &[f32]) -> bool {
     bloco.iter().copied().all(f32::is_finite)
 }
 
-/// Substitui amostras não finitas (`NaN` ou `±inf`) por `0.0` no lugar.
-///
-/// Retorna a quantidade de amostras que precisaram ser saneadas.
 pub fn sanear(bloco: &mut [f32]) -> usize {
     let mut saneados = 0;
     for amostra in bloco {
@@ -49,12 +38,6 @@ pub fn sanear(bloco: &mut [f32]) -> usize {
     saneados
 }
 
-/// Calcula o coeficiente exponencial de um polo para ataque, release ou suavização.
-///
-/// Utiliza a fórmula clássica de constante de tempo RC discreta:
-/// `exp(-1.0 / (tempo_segundos * taxa_hz))`.
-///
-/// Para `tempo == 0.0` ms, retorna `0.0` (resposta instantânea em uma amostra).
 #[must_use]
 pub fn coeficiente_suavizacao(tempo: Milissegundos, taxa: TaxaAmostragem) -> f32 {
     let amostras_constante = tempo.as_segundos() * taxa.as_f32();
@@ -82,7 +65,6 @@ mod tests {
         assert!((pico(&dc) - 0.5).abs() < 1.0e-6);
         assert!((rms(&dc) - 0.5).abs() < 1.0e-6);
 
-        // Um ciclo inteiro de senoide de amplitude 1.0 tem RMS teórico = 1 / sqrt(2).
         let n = 4_800_usize;
         let senoide: Vec<f32> = (0..n)
             .map(|i| (2.0 * PI * (i as f32) / (n as f32)).sin())
@@ -114,7 +96,6 @@ mod tests {
 
         let dez_ms = Milissegundos::try_from(10.0).unwrap();
         let coef = coeficiente_suavizacao(dez_ms, taxa);
-        // Após N = 480 amostras (1 constante de tempo = 10 ms a 48 kHz), coef^480 == exp(-1).
         let decaimento = coef.powi(480);
         let esperado = (-1.0_f32).exp();
         assert!((decaimento - esperado).abs() < 1.0e-4);

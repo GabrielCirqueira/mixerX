@@ -1,34 +1,18 @@
-//! Vigia do áudio: percebe quando ele morreu e decide quando tentar de novo.
-//!
-//! Lógica pura (sem hardware, sem Tauri), testada com relógios simulados:
-//! - *watchdog*: rodando, mas o contador de blocos parou por mais de 500 ms;
-//! - hibernação: o relógio de parede saltou muito mais que o monotônico;
-//! - reconexão com espera crescente: 1 s, 2 s, 4 s… até 30 s.
-
 use std::time::{Duration, Instant, SystemTime};
 
-/// Sem blocos novos por mais que isso, com o áudio "rodando", é falha.
 pub const LIMITE_SEM_BLOCOS: Duration = Duration::from_millis(500);
-/// Intervalo da verificação de presença dos dispositivos.
 pub const INTERVALO_PRESENCA: Duration = Duration::from_secs(2);
-/// Espera máxima entre tentativas.
 pub const ESPERA_MAXIMA: Duration = Duration::from_secs(30);
-/// Diferença entre relógio de parede e monotônico que indica que o PC dormiu.
 const SALTO_HIBERNACAO: Duration = Duration::from_secs(5);
 
-/// Por que o áudio caiu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Motivo {
-    /// O driver parou de chamar o callback.
     CallbackParado,
-    /// O dispositivo sumiu (aviso do driver ou verificação periódica).
     DispositivoSumiu,
-    /// O PC voltou da hibernação/suspensão.
     VoltouDaHibernacao,
 }
 
 impl Motivo {
-    /// Texto para o usuário.
     #[must_use]
     pub fn mensagem(self) -> &'static str {
         match self {
@@ -41,7 +25,6 @@ impl Motivo {
     }
 }
 
-/// Espera antes da tentativa `tentativas + 1`.
 #[must_use]
 pub fn espera(tentativas: u32) -> Duration {
     let segundos = 1_u64.checked_shl(tentativas.min(16)).unwrap_or(u64::MAX);
@@ -54,7 +37,6 @@ struct Plano {
     proxima: Instant,
 }
 
-/// Estado do vigia (vive na thread de telemetria).
 #[derive(Debug, Clone)]
 pub struct Vigia {
     ultimo_bloco: u64,
@@ -65,7 +47,6 @@ pub struct Vigia {
 }
 
 impl Vigia {
-    /// Começa agora.
     #[must_use]
     pub fn new(agora: Instant, parede: SystemTime) -> Self {
         Self {
@@ -77,7 +58,6 @@ impl Vigia {
         }
     }
 
-    /// *Watchdog*: devolve falha se, rodando, o contador de blocos não anda há 500 ms.
     pub fn observar_blocos(
         &mut self,
         rodando: bool,
@@ -96,7 +76,6 @@ impl Vigia {
         None
     }
 
-    /// O relógio de parede andou bem mais que o monotônico desde a última chamada?
     pub fn voltou_de_suspensao(&mut self, agora: Instant, parede: SystemTime) -> bool {
         let (antes, parede_antes) = self.referencia;
         self.referencia = (agora, parede);
@@ -105,7 +84,6 @@ impl Vigia {
         real > monotonico + SALTO_HIBERNACAO
     }
 
-    /// Hora de verificar se os dispositivos ainda existem (a cada 2 s).
     pub fn hora_de_verificar_presenca(&mut self, agora: Instant) -> bool {
         if agora.duration_since(self.ultima_presenca) >= INTERVALO_PRESENCA {
             self.ultima_presenca = agora;
@@ -114,7 +92,6 @@ impl Vigia {
         false
     }
 
-    /// O áudio caiu: primeira tentativa em 1 s.
     pub fn iniciar_reconexao(&mut self, agora: Instant) {
         self.plano = Some(Plano {
             tentativas: 0,
@@ -122,19 +99,16 @@ impl Vigia {
         });
     }
 
-    /// Tentativas feitas até agora (`None` se não está reconectando).
     #[must_use]
     pub fn reconectando(&self) -> Option<u32> {
         self.plano.map(|plano| plano.tentativas)
     }
 
-    /// Chegou a hora da próxima tentativa?
     #[must_use]
     pub fn hora_de_tentar(&self, agora: Instant) -> bool {
         self.plano.is_some_and(|plano| agora >= plano.proxima)
     }
 
-    /// A tentativa falhou: agenda a próxima com espera dobrada. Devolve as tentativas feitas.
     pub fn falhou(&mut self, agora: Instant) -> u32 {
         let tentativas = self.plano.map_or(0, |plano| plano.tentativas) + 1;
         self.plano = Some(Plano {
@@ -144,7 +118,6 @@ impl Vigia {
         tentativas
     }
 
-    /// Voltou (ou o usuário parou o áudio): sem plano.
     pub fn encerrar(&mut self, agora: Instant) {
         self.plano = None;
         self.desde = agora;
@@ -179,7 +152,6 @@ mod testes {
             vigia.observar_blocos(true, 20, t0 + Duration::from_millis(900)),
             Some(Motivo::CallbackParado)
         );
-        // Parado de propósito: nunca é falha.
         assert_eq!(
             vigia.observar_blocos(false, 20, t0 + Duration::from_secs(5)),
             None
@@ -211,7 +183,6 @@ mod testes {
         assert!(
             !vigia.voltou_de_suspensao(t0 + Duration::from_secs(1), p0 + Duration::from_secs(1))
         );
-        // 33 ms de monotônico, mas 2 h de parede: o PC dormiu.
         let t1 = t0 + Duration::from_millis(1_033);
         assert!(vigia.voltou_de_suspensao(t1, p0 + Duration::from_secs(7_200)));
     }

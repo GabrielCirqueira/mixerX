@@ -7,16 +7,13 @@ import { MarcaMixerX } from '../shared/components/Logo'
 import { cores } from '../theme/sistema'
 import { IndicadorStatus } from './IndicadorStatus'
 
-/** Marca, preset, status, bypass geral e configurações. */
 export function Cabecalho({
   aoAbrirConfiguracoes,
   compacto = false,
   aoAbrirAgora,
 }: {
   aoAbrirConfiguracoes: () => void
-  /** Botões só com ícone (janela estreita). */
   compacto?: boolean
-  /** Presente quando o painel "Agora" está escondido: mostra o botão que o abre. */
   aoAbrirAgora?: () => void
 }) {
   const status = useStatusMotor()

@@ -106,7 +106,6 @@ function Linha({
   )
 }
 
-/** Como o MixerX está agora: áudio, perfil, voz, monitor. */
 export function Situacao() {
   const status = useStatusMotor()
   const atual = usePresetAtual()
@@ -192,7 +191,6 @@ export function Situacao() {
   )
 }
 
-/** Cada efeito do perfil, com o que mudou em relação ao perfil pronto de origem. */
 function Efeitos() {
   const atual = usePresetAtual()
   const prontos = usePerfisProntos()
@@ -279,10 +277,6 @@ function Efeitos() {
   )
 }
 
-/**
- * Coluna da direita: medidores e um retrato de tudo o que está configurado.
- * Em janelas estreitas vira uma gaveta por cima do conteúdo (`flutuante`).
- */
 export function PainelAgora({
   flutuante = false,
   aoFechar,

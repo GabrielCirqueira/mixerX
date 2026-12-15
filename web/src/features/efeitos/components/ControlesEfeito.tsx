@@ -14,7 +14,6 @@ interface Props {
 const numero = (valor: unknown, reserva: number) =>
   typeof valor === 'number' && Number.isFinite(valor) ? valor : reserva
 
-/** Monta knobs, faders e seletores a partir da definição do efeito. */
 export function ControlesEfeito({ definicao, config, padrao, avancado, aoMudar }: Props) {
   const parametros = definicao.parametros.filter((p) => avancado || p.simples)
   const discretos = (definicao.discretos ?? []).filter((d) => avancado || d.simples)

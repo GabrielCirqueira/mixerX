@@ -6,9 +6,7 @@ import { useCanalTelemetria } from '../../../shared/hooks/useCanalTelemetria'
 import { cores } from '../../../theme/sistema'
 
 const DURACAO_MS = 5000
-/** Nível RMS da fala que queremos na entrada, em dBFS. */
 const ALVO_DB = -20
-/** Abaixo disso a leitura é silêncio (não conta). */
 const PISO_FALA_DB = -55
 const GANHO_MINIMO = -24
 const GANHO_MAXIMO = 24
@@ -19,12 +17,6 @@ type Estado =
   | { tipo: 'pronto'; ganho: number }
   | { tipo: 'sem_voz' }
 
-/**
- * Ouve 5 s de fala e acerta o volume do microfone sozinho.
- *
- * Mede o nível que chega do microfone (antes de qualquer ganho) e escolhe o ganho que
- * leva a fala típica a −20 dBFS.
- */
 export function AjusteAutomatico({
   ganhoAtual,
   aoAjustar,
@@ -35,7 +27,6 @@ export function AjusteAutomatico({
   const telemetria = useCanalTelemetria()
   const [estado, definirEstado] = useState<Estado>({ tipo: 'parado' })
   const leituras = useRef<number[]>([])
-  // Guardado em ref: o pai recria a função a cada render e isso não pode reiniciar a escuta.
   const ajustarRef = useRef(aoAjustar)
   ajustarRef.current = aoAjustar
   const ouvindo = estado.tipo === 'ouvindo'

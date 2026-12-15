@@ -1,9 +1,3 @@
-//! Conjunto fechado de efeitos da cadeia (*enum dispatch*, sem `Box<dyn>` no caminho real).
-//!
-//! Cada efeito novo entra como uma variante; o `match` exaustivo obriga a tratá-lo em
-//! preparação, processamento, reset, latência e obrigatoriedade. A variante `Teste`
-//! existe só com a feature `testes`.
-
 use std::fmt::{Debug, Formatter, Result as ResultadoFmt};
 
 #[cfg(feature = "testes")]
@@ -19,47 +13,29 @@ use crate::efeitos::limiter::EfeitoLimiter;
 use crate::efeitos::ruido::EfeitoSupressaoRuido;
 use crate::telemetria::ReducaoGanho;
 
-/// Se um efeito participa do processamento.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Estado {
-    /// O efeito processa o áudio.
     Ativo,
-    /// O áudio passa pelo efeito sem alteração.
     Ignorado,
 }
 
-/// Bypass geral da cadeia: com ele ligado, só os efeitos obrigatórios (limiter) processam.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Bypass {
-    /// A cadeia processa normalmente.
     Desligado,
-    /// Áudio cru, exceto pelos efeitos obrigatórios.
     Ligado,
 }
 
-/// Um efeito da cadeia. Adicionar um efeito = adicionar uma variante.
 pub enum Efeito {
-    /// Ganho antes de toda a cadeia.
     GanhoEntrada(EfeitoGanho),
-    /// Passa-alta contra ronco grave.
     PassaAlta(EfeitoPassaAlta),
-    /// Notch contra zumbido da rede elétrica.
     Notch(EfeitoNotch),
-    /// Supressão de ruído por IA (DeepFilterNet3 numa thread dedicada).
     SupressaoRuido(EfeitoSupressaoRuido),
-    /// Noise gate: silencia entre as falas.
     Gate(EfeitoGate),
-    /// Equalizador paramétrico de 6 bandas.
     Equalizador(EfeitoEqualizador),
-    /// De-esser: segura os "S" chiados.
     DeEsser(EfeitoDeEsser),
-    /// Compressor: deixa o volume da voz uniforme.
     Compressor(EfeitoCompressor),
-    /// Ganho antes do limiter.
     GanhoSaida(EfeitoGanho),
-    /// Limiter de segurança, sempre o último.
     Limiter(EfeitoLimiter),
-    /// Processador arbitrário, usado só pelos testes do motor.
     #[cfg(feature = "testes")]
     Teste(Box<dyn Processador>),
 }
@@ -98,7 +74,6 @@ impl Debug for Efeito {
 }
 
 impl Efeito {
-    /// Aloca buffers e calcula coeficientes (fora da thread de áudio).
     pub fn preparar(&mut self, taxa: TaxaAmostragem, bloco_maximo: Amostras) {
         match *self {
             Self::GanhoEntrada(ref mut efeito) | Self::GanhoSaida(ref mut efeito) => {
@@ -117,7 +92,6 @@ impl Efeito {
         }
     }
 
-    /// Processa um bloco no lugar (thread de áudio).
     pub fn processar(&mut self, bloco: &mut [f32]) {
         match *self {
             Self::GanhoEntrada(ref mut efeito) | Self::GanhoSaida(ref mut efeito) => {
@@ -136,7 +110,6 @@ impl Efeito {
         }
     }
 
-    /// Zera o estado interno.
     pub fn resetar(&mut self) {
         match *self {
             Self::GanhoEntrada(ref mut efeito) | Self::GanhoSaida(ref mut efeito) => {
@@ -155,7 +128,6 @@ impl Efeito {
         }
     }
 
-    /// Atraso que o efeito adiciona.
     #[must_use]
     pub fn latencia(&self) -> Amostras {
         match *self {
@@ -173,7 +145,6 @@ impl Efeito {
         }
     }
 
-    /// Escreve a redução de ganho atual do efeito (efeitos dinâmicos) na telemetria.
     pub fn registrar_reducao(&self, reducao: &mut ReducaoGanho) {
         match *self {
             Self::Limiter(ref efeito) => reducao.limiter_db = efeito.reducao_db(),
@@ -191,7 +162,6 @@ impl Efeito {
         }
     }
 
-    /// Indica se o efeito sinaliza voz ativa (o gate aberto); `None` se não detecta voz.
     #[must_use]
     pub fn voz_ativa(&self) -> Option<bool> {
         match *self {
@@ -210,7 +180,6 @@ impl Efeito {
         }
     }
 
-    /// Indica se o efeito continua ativo mesmo com o bypass geral (o limiter de segurança).
     #[must_use]
     pub fn e_obrigatorio(&self) -> bool {
         match *self {

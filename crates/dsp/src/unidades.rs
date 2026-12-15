@@ -1,66 +1,43 @@
-//! Unidades físicas tipadas (*newtypes*) usadas em toda a cadeia de áudio.
-//!
-//! Os tipos deste módulo aplicam o princípio *parse, don't validate*: valores
-//! brutos (`f32`, `u32`, `usize`) são validados uma única vez na fronteira via
-//! [`TryFrom`] ou construtores dedicados.
-
 use std::fmt;
 
 use crate::erro::ErroDsp;
 
 const DECIBEIS_MINIMO_DB: f32 = -120.0;
-// +48 dB cobre o ganho de entrada máximo (+36 dB) com folga; níveis em dBFS nunca passam de 0.
 const DECIBEIS_MAXIMO_DB: f32 = 48.0;
 const BASE_LOGARITMICA_DB: f32 = 10.0;
 const FATOR_AMPLITUDE_DB: f32 = 20.0;
-// 10^(-120 / 20) = 10^(-6): limiar linear correspondente a Decibeis::SILENCIO.
 const GANHO_LINEAR_SILENCIO: f32 = 1.0e-6;
 
 const TAXA_44100_HZ: u32 = 44_100;
 const TAXA_48000_HZ: u32 = 48_000;
-/// Taxas que os dispositivos costumam usar; o motor converte qualquer uma para 48 kHz.
-///
-/// Placas Realtek, por exemplo, vêm de fábrica com o microfone a 96 kHz.
 const TAXAS_DISPOSITIVO_HZ: [u32; 11] = [
     8_000, 11_025, 16_000, 22_050, 32_000, 44_100, 48_000, 88_200, 96_000, 176_400, 192_000,
 ];
 const METADE_NYQUIST: f32 = 0.5;
 const MILISSEGUNDOS_POR_SEGUNDO: f32 = 1_000.0;
 
-/// Nível logarítmico em decibéis relativo ao fundo de escala (`-120.0..=48.0` dB).
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Decibeis(f32);
 
 impl Decibeis {
-    /// Piso de silêncio prático adotado pelo motor (`-120.0` dB).
     pub const SILENCIO: Self = Self(DECIBEIS_MINIMO_DB);
 
-    /// Ganho unitário sem atenuação nem reforço (`0.0` dB).
     pub const ZERO: Self = Self(0.0);
 
-    /// Limite inferior permitido (`-120.0` dB).
     pub const MINIMO: Self = Self(DECIBEIS_MINIMO_DB);
 
-    /// Limite superior permitido (`+48.0` dB).
     pub const MAXIMO: Self = Self(DECIBEIS_MAXIMO_DB);
 
-    /// Retorna o valor numérico interno em dB.
     #[must_use]
     pub const fn valor(self) -> f32 {
         self.0
     }
 
-    /// Converte o nível em decibéis para fator multiplicativo [`GanhoLinear`].
     #[must_use]
     pub fn to_linear(self) -> GanhoLinear {
         GanhoLinear(BASE_LOGARITMICA_DB.powf(self.0 / FATOR_AMPLITUDE_DB))
     }
 
-    /// Converte um [`GanhoLinear`] para [`Decibeis`], saturando na faixa `-120.0..=48.0` dB.
-    ///
-    /// Valores menores ou iguais a `1e-6` (`-120.0` dB), incluindo zero absoluto,
-    /// são mapeados para [`Decibeis::SILENCIO`], e valores acima de `+48.0` dB são
-    /// limitados em [`Decibeis::MAXIMO`].
     #[must_use]
     pub fn from_linear(ganho: GanhoLinear) -> Self {
         if ganho.valor() <= GANHO_LINEAR_SILENCIO {
@@ -71,12 +48,6 @@ impl Decibeis {
         Self(convertido + 0.0)
     }
 
-    /// Tenta converter um [`GanhoLinear`] para [`Decibeis`] sem saturar fora da faixa.
-    ///
-    /// # Erros
-    ///
-    /// Retorna [`ErroDsp::DecibeisForaDaFaixa`] se o ganho convertido cair abaixo de
-    /// `-120.0` dB (incluindo ganho zero) ou ultrapassar `+48.0` dB.
     pub fn try_from_linear(ganho: GanhoLinear) -> Result<Self, ErroDsp> {
         if ganho.valor() <= 0.0 {
             return Err(ErroDsp::DecibeisForaDaFaixa {
@@ -113,24 +84,19 @@ impl fmt::Display for Decibeis {
     }
 }
 
-/// Fator multiplicativo de amplitude linear não negativo e finito (`>= 0.0`).
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct GanhoLinear(f32);
 
 impl GanhoLinear {
-    /// Silêncio absoluto linear (`0.0`).
     pub const ZERO: Self = Self(0.0);
 
-    /// Ganho unitário sem alteração de amplitude (`1.0`).
     pub const UNITARIO: Self = Self(1.0);
 
-    /// Retorna o fator multiplicativo bruto.
     #[must_use]
     pub const fn valor(self) -> f32 {
         self.0
     }
 
-    /// Converte o ganho linear para [`Decibeis`], saturando na faixa `-120.0..=48.0` dB.
     #[must_use]
     pub fn to_decibeis(self) -> Decibeis {
         Decibeis::from_linear(self)
@@ -157,39 +123,29 @@ impl fmt::Display for GanhoLinear {
     }
 }
 
-/// Taxa de amostragem de um dispositivo ou do motor (de `8_000` a `192_000` Hz).
-///
-/// Os efeitos rodam sempre a 48 kHz; as outras taxas só aparecem nas pontas, onde a
-/// ponte converte o microfone e as saídas para a taxa interna.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TaxaAmostragem(u32);
 
 impl TaxaAmostragem {
-    /// Taxa padrão de áudio de CD (`44_100` Hz).
     pub const HZ_44100: Self = Self(TAXA_44100_HZ);
 
-    /// Taxa nativa do motor `MixerX`, Discord, OBS e `DeepFilterNet` (`48_000` Hz).
     pub const HZ_48000: Self = Self(TAXA_48000_HZ);
 
-    /// Retorna a taxa de amostragem em Hertz como inteiro `u32`.
     #[must_use]
     pub const fn valor(self) -> u32 {
         self.0
     }
 
-    /// Retorna a taxa de amostragem convertida para `f32`.
     #[must_use]
     pub const fn as_f32(self) -> f32 {
         self.0 as f32
     }
 
-    /// Retorna a frequência de Nyquist (`taxa / 2.0`) em Hz.
     #[must_use]
     pub fn nyquist(self) -> f32 {
         self.as_f32() * METADE_NYQUIST
     }
 
-    /// Retorna a duração de uma única amostra em segundos (`1.0 / taxa`).
     #[must_use]
     pub fn periodo(self) -> f32 {
         1.0 / self.as_f32()
@@ -213,21 +169,12 @@ impl fmt::Display for TaxaAmostragem {
     }
 }
 
-/// Frequência positiva em Hertz estritamente abaixo do limite de Nyquist (`0.0 < f < nyquist`).
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Hertz(f32);
 
 impl Hertz {
-    /// Limite inferior da audição humana (20 Hz); válido em qualquer taxa.
     pub const LIMITE_AUDIVEL_INFERIOR: Self = Self(20.0);
 
-    /// Cria uma frequência validada contra o limite de Nyquist da [`TaxaAmostragem`] informada.
-    ///
-    /// # Erros
-    ///
-    /// - [`ErroDsp::ValorNaoFinito`] se `valor` for `NaN` ou infinito.
-    /// - [`ErroDsp::FrequenciaInvalida`] se `valor <= 0.0`.
-    /// - [`ErroDsp::FrequenciaAcimaDeNyquist`] se `valor >= taxa.nyquist()`.
     pub fn new(valor: f32, taxa: TaxaAmostragem) -> Result<Self, ErroDsp> {
         if !valor.is_finite() {
             return Err(ErroDsp::ValorNaoFinito);
@@ -242,14 +189,6 @@ impl Hertz {
         Ok(Self(valor))
     }
 
-    /// Revalida uma frequência existente contra uma [`TaxaAmostragem`] específica.
-    ///
-    /// Útil quando um parâmetro foi validado na fronteira em `48_000` Hz, mas a cadeia
-    /// é preparada para operar em `44_100` Hz (Nyquist de `22_050` Hz).
-    ///
-    /// # Erros
-    ///
-    /// Retorna [`ErroDsp::FrequenciaAcimaDeNyquist`] se `self.valor() >= taxa.nyquist()`.
     pub fn validar_para_taxa(self, taxa: TaxaAmostragem) -> Result<Self, ErroDsp> {
         let nyquist = taxa.nyquist();
         if self.0 >= nyquist {
@@ -261,7 +200,6 @@ impl Hertz {
         Ok(self)
     }
 
-    /// Retorna o valor numérico da frequência em Hz.
     #[must_use]
     pub const fn valor(self) -> f32 {
         self.0
@@ -271,7 +209,6 @@ impl Hertz {
 impl TryFrom<f32> for Hertz {
     type Error = ErroDsp;
 
-    /// Valida uma frequência independente de taxa (`0.0 < valor < 24_000.0` Hz).
     fn try_from(valor: f32) -> Result<Self, Self::Error> {
         Self::new(valor, TaxaAmostragem::HZ_48000)
     }
@@ -283,27 +220,22 @@ impl fmt::Display for Hertz {
     }
 }
 
-/// Duração de tempo não negativa e finita em milissegundos (`>= 0.0` ms).
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Milissegundos(f32);
 
 impl Milissegundos {
-    /// Intervalo de tempo nulo (`0.0` ms).
     pub const ZERO: Self = Self(0.0);
 
-    /// Retorna a duração em milissegundos.
     #[must_use]
     pub const fn valor(self) -> f32 {
         self.0
     }
 
-    /// Retorna a duração convertida para segundos (`ms / 1000.0`).
     #[must_use]
     pub fn as_segundos(self) -> f32 {
         self.0 / MILISSEGUNDOS_POR_SEGUNDO
     }
 
-    /// Converte a duração em milissegundos para quantidade arredondada de [`Amostras`].
     #[must_use]
     #[allow(
         clippy::cast_sign_loss,
@@ -335,33 +267,27 @@ impl fmt::Display for Milissegundos {
     }
 }
 
-/// Quantidade discreta de amostras de áudio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Amostras(usize);
 
 impl Amostras {
-    /// Zero amostras (ausência de atraso ou bloco vazio).
     pub const ZERO: Self = Self(0);
 
-    /// Envolve uma contagem bruta de amostras.
     #[must_use]
     pub const fn new(valor: usize) -> Self {
         Self(valor)
     }
 
-    /// Retorna a quantidade de amostras como `usize`.
     #[must_use]
     pub const fn valor(self) -> usize {
         self.0
     }
 
-    /// Informa se a quantidade de amostras é igual a zero.
     #[must_use]
     pub const fn is_empty(self) -> bool {
         self.0 == 0
     }
 
-    /// Converte a contagem de amostras para duração em [`Milissegundos`] na taxa informada.
     #[must_use]
     pub fn to_milissegundos(self, taxa: TaxaAmostragem) -> Milissegundos {
         let duracao_ms = (self.0 as f32 * MILISSEGUNDOS_POR_SEGUNDO) / taxa.as_f32();

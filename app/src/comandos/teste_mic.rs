@@ -1,5 +1,3 @@
-//! Monitor nos fones e "Testar meu mic" (gravação A/B de 10 s).
-
 use dsp::Decibeis;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
@@ -9,7 +7,6 @@ use crate::erro::{CodigoErro, ErroComando};
 use crate::estado::{travar, EstadoApp};
 use crate::retorno::{parece_alto_falante, AjusteMonitor, EstadoTeste, StatusMonitor, VersaoTeste};
 
-/// Volume mínimo e máximo do monitor, em dB.
 const VOLUME_MINIMO_DB: f32 = -60.0;
 const VOLUME_MAXIMO_DB: f32 = 6.0;
 
@@ -30,13 +27,11 @@ fn status(estado: &EstadoApp) -> StatusMonitor {
     }
 }
 
-/// Situação do monitor.
 #[tauri::command]
 pub async fn status_monitor(estado: State<'_, EstadoApp>) -> Result<StatusMonitor, ErroComando> {
     Ok(status(&estado))
 }
 
-/// Liga, desliga ou ajusta o monitor (o volume e os fones ficam salvos; ligado não).
 #[tauri::command]
 pub async fn definir_monitor(
     ajuste: AjusteMonitor,
@@ -72,7 +67,6 @@ pub async fn definir_monitor(
     Ok(status(&estado))
 }
 
-/// Começa a gravar 10 s do microfone cru e do tratado.
 #[tauri::command]
 pub async fn iniciar_teste_mic(estado: State<'_, EstadoApp>) -> Result<EstadoTeste, ErroComando> {
     let mut audio = travar(&estado.audio);
@@ -80,13 +74,11 @@ pub async fn iniciar_teste_mic(estado: State<'_, EstadoApp>) -> Result<EstadoTes
     Ok(audio.estado_teste())
 }
 
-/// Situação do teste.
 #[tauri::command]
 pub async fn estado_teste_mic(estado: State<'_, EstadoApp>) -> Result<EstadoTeste, ErroComando> {
     Ok(travar(&estado.audio).estado_teste())
 }
 
-/// Toca a gravação no monitor, começando pela versão escolhida.
 #[tauri::command]
 pub async fn tocar_teste_mic(
     versao: VersaoTeste,
@@ -103,7 +95,6 @@ pub async fn tocar_teste_mic(
     Ok(audio.estado_teste())
 }
 
-/// Troca a versão (A/B) durante a reprodução, sem parar.
 #[tauri::command]
 pub async fn escolher_versao_teste(
     versao: VersaoTeste,
@@ -119,7 +110,6 @@ pub async fn escolher_versao_teste(
     Ok(audio.estado_teste())
 }
 
-/// Para a reprodução.
 #[tauri::command]
 pub async fn parar_teste_mic(estado: State<'_, EstadoApp>) -> Result<EstadoTeste, ErroComando> {
     let mut audio = travar(&estado.audio);
@@ -127,7 +117,6 @@ pub async fn parar_teste_mic(estado: State<'_, EstadoApp>) -> Result<EstadoTeste
     Ok(audio.estado_teste())
 }
 
-/// Escolhe uma pasta e grava `mixerx-original.wav` e `mixerx-com-mixerx.wav`.
 #[tauri::command]
 pub async fn exportar_teste_mic(
     estado: State<'_, EstadoApp>,

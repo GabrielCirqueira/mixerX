@@ -1,7 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { type Faixa, passoDe } from './escala'
 
-/** Setas, PageUp/PageDown (×10), Home/End para controles do tipo slider. */
 export function teclaDeSlider(
   evento: KeyboardEvent,
   valor: number,

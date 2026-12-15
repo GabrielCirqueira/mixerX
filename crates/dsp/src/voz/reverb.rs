@@ -1,9 +1,5 @@
-//! Reverberação mono no estilo Freeverb: 8 filtros pente em paralelo e 4 passa-tudo em série.
-
-/// Atrasos dos pentes e dos passa-tudo do Freeverb, em amostras a 44,1 kHz.
 const PENTES: [usize; 8] = [1_116, 1_188, 1_277, 1_356, 1_422, 1_491, 1_557, 1_617];
 const PASSA_TUDO: [usize; 4] = [556, 441, 341, 225];
-/// Ganho de entrada do Freeverb (evita saturar a soma dos 8 pentes).
 const GANHO_ENTRADA: f32 = 0.015;
 
 #[derive(Debug, Clone)]
@@ -44,7 +40,6 @@ impl PassaTudo {
     }
 }
 
-/// Reverberação de sala.
 #[derive(Debug, Clone)]
 pub struct Reverb {
     pentes: Vec<Pente>,
@@ -54,7 +49,6 @@ pub struct Reverb {
 }
 
 impl Reverb {
-    /// Reverb para a taxa `taxa_hz` (os atrasos escalam com ela).
     #[must_use]
     pub fn new(taxa_hz: f32) -> Self {
         let escala = taxa_hz / 44_100.0;
@@ -81,13 +75,11 @@ impl Reverb {
         }
     }
 
-    /// Tamanho da sala (0 = pequena, 1 = enorme) e amortecimento dos agudos (0 a 1).
     pub fn configurar(&mut self, sala: f32, amortecimento: f32) {
         self.realimentacao = 0.7 + 0.28 * sala.clamp(0.0, 1.0);
         self.amortecimento = amortecimento.clamp(0.0, 1.0) * 0.4;
     }
 
-    /// Devolve só a reverberação (o "molhado").
     #[inline]
     pub fn processar_amostra(&mut self, entrada: f32) -> f32 {
         let alimentacao = entrada * GANHO_ENTRADA;
@@ -101,7 +93,6 @@ impl Reverb {
         soma
     }
 
-    /// Zera a cauda.
     pub fn resetar(&mut self) {
         for pente in &mut self.pentes {
             pente.buffer.fill(0.0);

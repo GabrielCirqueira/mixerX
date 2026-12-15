@@ -29,7 +29,6 @@ function aparencia(estado: EstadoMotor | undefined): {
   }
 }
 
-/** Verde = passando, amarelo = alerta, vermelho = parado. Parado: clique liga. */
 export function IndicadorStatus() {
   const status = useStatusMotor()
   const iniciar = useIniciarMotor()

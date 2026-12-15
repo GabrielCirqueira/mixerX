@@ -1,12 +1,9 @@
-//! Ganho de entrada ou de saída ligado a um parâmetro atômico.
-
 use std::sync::Arc;
 
 use dsp::{Amostras, Decibeis, Ganho, Processador, TaxaAmostragem};
 
 use crate::parametros::ParametroAtomico;
 
-/// Ganho que segue o parâmetro atômico (rampa de 20 ms a cada mudança).
 #[derive(Debug)]
 pub struct EfeitoGanho {
     ganho: Ganho,
@@ -14,7 +11,6 @@ pub struct EfeitoGanho {
 }
 
 impl EfeitoGanho {
-    /// Cria o efeito já no valor atual do parâmetro.
     #[must_use]
     pub fn new(parametro: Arc<ParametroAtomico<Decibeis>>) -> Self {
         Self {

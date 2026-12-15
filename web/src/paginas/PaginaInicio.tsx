@@ -84,7 +84,6 @@ function Passo({ numero, titulo, texto }: { numero: number; titulo: string; text
   )
 }
 
-/** Página inicial: o essencial num relance e o caminho para cada parte. */
 export function PaginaInicio() {
   const status = useStatusMotor()
   const atual = usePresetAtual()

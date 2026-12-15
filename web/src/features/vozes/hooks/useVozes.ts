@@ -9,7 +9,6 @@ export function useVozAtual() {
   return useConsulta(CHAVE_VOZ, apiVozes.atual)
 }
 
-/** Troca a voz com resposta imediata na tela (o áudio faz o fade). */
 export function useDefinirVoz() {
   const cliente = useQueryClient()
   return useMutation({

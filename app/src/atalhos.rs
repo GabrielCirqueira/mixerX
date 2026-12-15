@@ -1,5 +1,3 @@
-//! Atalhos globais (funcionam com um jogo em tela cheia).
-
 use std::collections::HashMap;
 use std::str::FromStr;
 
@@ -11,7 +9,6 @@ use tracing::info;
 use crate::erro::{CodigoErro, ErroComando};
 use crate::sistema;
 
-/// O que cada atalho faz.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Acao {
     Mudo,
@@ -50,11 +47,6 @@ fn erro(mensagem: &str) -> ErroComando {
     ErroComando::novo(CodigoErro::Interno, &mensagem)
 }
 
-/// Confere formato e conflitos entre as ações (antes de salvar).
-///
-/// # Errors
-///
-/// Atalho que não é uma combinação válida ou repetido em duas ações.
 pub fn validar(atalhos: &Atalhos) -> Result<(), ErroComando> {
     let mut vistos: HashMap<Shortcut, Acao> = HashMap::new();
     for (acao, texto) in lista(atalhos) {
@@ -75,11 +67,6 @@ pub fn validar(atalhos: &Atalhos) -> Result<(), ErroComando> {
     Ok(())
 }
 
-/// Troca todos os atalhos registrados pelos da configuração.
-///
-/// # Errors
-///
-/// Atalho inválido, repetido ou já usado por outro programa.
 pub fn registrar(app: &AppHandle, atalhos: &Atalhos) -> Result<(), ErroComando> {
     validar(atalhos)?;
     let global = app.global_shortcut();
@@ -101,7 +88,6 @@ pub fn registrar(app: &AppHandle, atalhos: &Atalhos) -> Result<(), ErroComando> 
             })?;
     }
     if push_to_talk {
-        // Segurar para falar: solto = mudo.
         sistema::definir_mudo(app, true);
     }
     info!(quantidade = lista(atalhos).len(), "atalhos.registrados");

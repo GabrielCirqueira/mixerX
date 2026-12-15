@@ -1,5 +1,3 @@
-//! Os callbacks de entrada e saída da ponte não podem tocar no alocador.
-
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -43,7 +41,6 @@ fn callbacks_nao_alocam_com_mic_a_44_1khz() {
     verificar(TaxaAmostragem::HZ_44100, 441);
 }
 
-/// Fator simples para os testes do motor.
 struct Fator(f32);
 
 impl dsp::Processador for Fator {
@@ -132,7 +129,6 @@ fn cadeia_com_supressao_de_ruido_nao_aloca_no_callback() {
         .substituir_cadeia(controle.cadeia_padrao())
         .unwrap();
     let mut bloco = vec![0.0_f32; 480];
-    // A thread de IA aloca à vontade; o callback (esta thread) não pode.
     for passo in 0..300_u16 {
         bloco.fill(if passo % 2 == 0 { 0.2 } else { -0.2 });
         assert_no_alloc(|| motor.processar_bloco(&mut bloco));

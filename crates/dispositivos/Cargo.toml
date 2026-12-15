@@ -15,7 +15,6 @@ thiserror.workspace = true
 cpal.workspace = true
 tracing.workspace = true
 
-# Linux: PulseAudio (também atende PipeWire pelo pipewire-pulse), em Rust puro.
 [target.'cfg(target_os = "linux")'.dependencies]
 cpal = { workspace = true, features = ["pulseaudio"] }
 tracing.workspace = true

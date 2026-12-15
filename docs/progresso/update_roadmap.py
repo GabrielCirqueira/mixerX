@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""Sincroniza ROADMAP.md (raiz) com docs/progresso/.
-
-- Agrupa os tópicos do lote atual por página de 20 IDs (1–20 -> _1.md, 21–40 -> _2.md, ...).
-- Cria automaticamente qualquer PROGRESSO_ROADMAP_N.md que ainda não exista.
-- Se a página já existir, preserva todo o detalhamento já escrito, adiciona tópicos
-  novos que faltarem na página e sincroniza o ícone/status (⏳ <-> ✅) dos cabeçalhos.
-- Reconstrói o índice PROGRESSO_ROADMAP.md sem apagar tópicos de lotes anteriores.
-"""
-
 from __future__ import annotations
 
 from collections import defaultdict

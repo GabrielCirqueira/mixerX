@@ -1,10 +1,3 @@
-//! Cadeia padrão `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Equalizador →
-//! DeEsser → Compressor → GanhoSaida → Limiter`.
-//!
-//! Gate, de-esser e compressor ficam ignorados nos testes de ganho e filtros (mudariam os
-//! níveis medidos) e têm testes próprios no fim do arquivo. O equalizador fica ativo: as bandas
-//! padrão são neutras.
-
 use dsp::testes::{ruido_branco, seno};
 use dsp::{
     pico, rms, Amostras, Compensacao, ConfigBanda, Decibeis, EstadoBanda, FatorQ, GanhoLinear,
@@ -14,7 +7,6 @@ use dsp::{
 use motor::{criar_motor, Bypass, ControleMotor, ErroMotor, Estado, Motor};
 
 const BLOCO: usize = 480;
-/// Lookahead do gate (96) + do limiter (72): constante, mesmo com o gate ignorado.
 const LATENCIA_CADEIA: usize = 96 + 72;
 const INDICE_PASSA_ALTA: usize = 1;
 const INDICE_NOTCH: usize = 2;
@@ -41,7 +33,6 @@ fn motor_padrao() -> (Motor, ControleMotor) {
     (motor, controle)
 }
 
-/// Dois blocos de silêncio: aplica os estados e conclui os *crossfades* antes de medir.
 fn aquecer(motor: &mut Motor) {
     let mut silencio = [0.0_f32; BLOCO];
     for _ in 0..2 {
@@ -128,7 +119,6 @@ fn limiter_nao_pode_ser_desligado() {
 #[test]
 fn mudar_o_ganho_no_meio_nao_estala() {
     let (mut motor, mut controle) = motor_padrao();
-    // Sinal contínuo para medir só a rampa do ganho: o passa-alta cortaria o DC.
     controle
         .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
         .unwrap();
@@ -141,7 +131,6 @@ fn mudar_o_ganho_no_meio_nao_estala() {
         .windows(2)
         .map(|par| (par[1] - par[0]).abs())
         .fold(0.0_f32, f32::max);
-    // 0,05 × (7,94 − 1) em 960 amostras ≈ 0,00036 por amostra.
     assert!(maior_passo < 0.0005, "{maior_passo}");
 }
 
@@ -152,12 +141,10 @@ fn release_do_limiter_vem_do_controle() {
         .definir_estado_efeito(INDICE_PASSA_ALTA, Estado::Ignorado)
         .unwrap();
     controle.definir_release_limiter(Milissegundos::try_from(10.0).unwrap());
-    // Abaixo de 0 dBFS (a proteção de entrada não age) e acima do teto de −1 dBFS.
     let mut alto = vec![0.99_f32; 480];
     processar(&mut motor, &mut alto);
     let mut baixo = vec![0.1_f32; 4_800];
     processar(&mut motor, &mut baixo);
-    // Release de 10 ms: 100 ms depois (10 constantes) o ganho já voltou.
     assert!((baixo[4_799] - 0.1).abs() < 1e-4, "{}", baixo[4_799]);
 }
 
@@ -210,7 +197,6 @@ fn gate_silencia_o_ruido_e_deixa_a_voz_passar() {
         .definir_estado_efeito(INDICE_GATE, Estado::Ativo)
         .unwrap();
     controle.definir_atenuacao_gate(Decibeis::try_from(-90.0).unwrap());
-    // 0,5 s de chiado a −60 dB e 0,5 s de "voz" a −20 dB.
     let chiado = ruido_branco(3, 0.001, 24_000);
     let voz = seno(300.0, 0.1, TaxaAmostragem::HZ_48000, 24_000);
     let mut sinal: Vec<f32> = chiado.into_iter().chain(voz).collect();
@@ -225,7 +211,6 @@ fn gate_silencia_o_ruido_e_deixa_a_voz_passar() {
     let telemetria = controle.ler_telemetria();
     assert!(telemetria.voz_ativa);
     assert!(telemetria.reducao.gate_db > -0.1);
-    // Lookahead de 2 ms do gate + 1,5 ms do limiter.
     assert!((telemetria.latencia_cadeia_ms - 3.5).abs() < 1e-3);
 }
 
@@ -235,7 +220,6 @@ fn limiar_do_gate_muda_sem_recriar_a_cadeia() {
     controle
         .definir_estado_efeito(INDICE_GATE, Estado::Ativo)
         .unwrap();
-    // Seno a −50 dBFS de pico: abaixo do limiar padrão (−45 dB).
     let mut sinal = seno(300.0, 0.003, TaxaAmostragem::HZ_48000, 48_000);
     processar(&mut motor, &mut sinal[..24_000]);
     assert!(!controle.ler_telemetria().voz_ativa);

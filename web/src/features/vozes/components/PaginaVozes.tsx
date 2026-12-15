@@ -65,7 +65,6 @@ function CartaoVoz({
   )
 }
 
-/** Página "Vozes": 16 vozes divertidas aplicadas por cima do perfil. */
 export function PaginaVozes() {
   const atual = useVozAtual()
   const definir = useDefinirVoz()

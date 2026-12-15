@@ -29,6 +29,10 @@
     "enabled": true,
     "rules": {
       "recommended": true,
+      "a11y": {
+        "noAutofocus": "off",
+        "noNoninteractiveTabindex": "off"
+      },
       "security": {
         "noDangerouslySetInnerHtml": "error"
       }

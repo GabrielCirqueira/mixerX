@@ -1,5 +1,3 @@
-//! Presets aplicados ao motor: parâmetros, estados, troca sem estalo e lookahead.
-
 use dsp::testes::seno;
 use dsp::{Amostras, Compensacao, TaxaAmostragem};
 use motor::{criar_motor, posicao, ControleMotor, Motor};
@@ -58,7 +56,6 @@ fn todos_os_presets_de_fabrica_tocam_sem_problema() {
     }
 }
 
-/// Preset bem diferente do "Padrão": EQ forte em 300 Hz, sem gate e sem compressor.
 fn preset_diferente() -> Preset {
     let mut preset = Preset::novo("Diferente");
     preset.efeitos.gate.ativo = false;
@@ -86,7 +83,6 @@ fn trocar_de_preset_durante_o_audio_nao_estala() {
     controle.aplicar_preset(&padrao).unwrap();
     processar(&mut motor, terceiro);
 
-    // Regime de cada preset (longe das trocas) e o pior passo em todo o sinal.
     let regime = maior_passo(&sinal[24_000..47_000]).max(maior_passo(&sinal[72_000..95_000]));
     let pior = maior_passo(&sinal[4_800..]);
     assert!(pior <= regime * 1.1, "pior passo {pior} × regime {regime}");
@@ -105,7 +101,6 @@ fn trocar_o_lookahead_do_gate_remonta_a_cadeia() {
     controle.aplicar_preset(&preset).unwrap();
     motor.processar_bloco(&mut bloco);
     assert!((controle.ler_telemetria().latencia_cadeia_ms - 1.5).abs() < 1e-3);
-    // O limiter continua obrigatório na cadeia montada pelo preset.
     assert!(controle
         .definir_estado_efeito(posicao::LIMITER, motor::Estado::Ignorado)
         .is_err());

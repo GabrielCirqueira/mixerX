@@ -1,29 +1,12 @@
-//! Escolha da configuração de fluxo (taxa, canais e formato) de um dispositivo.
-//!
-//! Ordem de preferência, aplicada em sequência (cada critério só desempata o anterior):
-//!
-//! 1. **Taxa:** a preferida (48 kHz); depois 48 kHz ou 44,1 kHz (o motor reamostra);
-//!    por último a taxa aceita mais próxima da preferida.
-//! 2. **Formato:** `f32` → `i32` → `i16` → `u16` → `u8` (menos conversão e mais resolução).
-//! 3. **Canais:** a contagem preferida (mono na entrada, estéreo na saída); depois a
-//!    mais próxima dela (estéreo na entrada é convertido para mono por média).
-//!
-//! A taxa vem primeiro porque reamostrar é a conversão mais cara e a única que altera o sinal.
-
 use serde::{Deserialize, Serialize};
 
 use crate::erro::ErroDispositivo;
 use crate::listagem::{FaixaConfiguracao, FormatoAmostra, InfoDispositivo, TipoDispositivo};
 
-/// Taxa interna do motor; o DeepFilterNet também trabalha nela.
 const TAXA_PREFERIDA_HZ: u32 = 48_000;
-/// Taxas que o motor aceita sem reamostragem arbitrária.
 const TAXAS_PADRAO_HZ: [u32; 2] = [48_000, 44_100];
-/// Custo de usar uma taxa padrão diferente da preferida.
 const CUSTO_TAXA_PADRAO: u64 = 1;
-/// Custo base de uma taxa fora das padrão (soma-se a distância em Hz).
 const CUSTO_TAXA_ARBITRARIA: u64 = 2;
-/// Formatos aceitos, do preferido ao menos preferido.
 const ORDEM_FORMATOS: [FormatoAmostra; 5] = [
     FormatoAmostra::F32,
     FormatoAmostra::I32,
@@ -32,29 +15,23 @@ const ORDEM_FORMATOS: [FormatoAmostra; 5] = [
     FormatoAmostra::U8,
 ];
 
-/// O que o MixerX gostaria de abrir em um dispositivo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Preferencia {
-    /// Taxa de amostragem desejada, em Hz.
     pub taxa_hz: u32,
-    /// Número de canais desejado.
     pub canais: u16,
 }
 
 impl Preferencia {
-    /// Microfone: 48 kHz mono.
     pub const ENTRADA: Self = Self {
         taxa_hz: TAXA_PREFERIDA_HZ,
         canais: 1,
     };
 
-    /// Saída (VB-Cable ou fones): 48 kHz estéreo.
     pub const SAIDA: Self = Self {
         taxa_hz: TAXA_PREFERIDA_HZ,
         canais: 2,
     };
 
-    /// Preferência padrão para a direção do dispositivo.
     #[must_use]
     pub const fn para(tipo: TipoDispositivo) -> Self {
         match tipo {
@@ -64,24 +41,14 @@ impl Preferencia {
     }
 }
 
-/// Configuração concreta escolhida para abrir o fluxo.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfiguracaoEscolhida {
-    /// Taxa de amostragem, em Hz.
     pub taxa_hz: u32,
-    /// Número de canais.
     pub canais: u16,
-    /// Formato das amostras.
     pub formato: FormatoAmostra,
 }
 
-/// Escolhe a melhor configuração do dispositivo para a preferência dada.
-///
-/// # Erros
-///
-/// Retorna [`ErroDispositivo::NenhumaConfiguracaoCompativel`] se o dispositivo não
-/// declarar nenhuma faixa utilizável (sem canais ou com taxa inválida).
 pub fn escolher_configuracao(
     dispositivo: &InfoDispositivo,
     preferencia: Preferencia,
@@ -97,7 +64,6 @@ pub fn escolher_configuracao(
         })
 }
 
-/// Melhor configuração dentro de uma faixa, com seu custo `(taxa, formato, canais)`.
 fn candidata(
     faixa: &FaixaConfiguracao,
     preferencia: Preferencia,

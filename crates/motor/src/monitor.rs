@@ -1,9 +1,3 @@
-//! Retorno para os fones (monitor) e gravação/reprodução do teste A/B, dentro do motor.
-//!
-//! O controle entrega ao áudio, por comando, o lado de entrada de uma ponte (a mesma do
-//! microfone → VB-Cable, que cuida da reamostragem e da deriva de relógio dos fones) e as
-//! gravações. Nada é solto no áudio: o que sai volta pela fila de devolução.
-
 use std::mem;
 use std::sync::Arc;
 
@@ -15,16 +9,12 @@ use crate::gravacao::{GravacaoAB, VersaoAB};
 use crate::parametros::{ParametroAtomico, ParametroDiscreto, ValorDiscreto};
 use crate::ponte::LadoEntrada;
 
-/// Capacidade da fila de devolução.
 pub const CAPACIDADE_DEVOLUCAO: usize = 8;
 
-/// O que o monitor toca ao vivo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FonteMonitor {
-    /// Voz tratada (o que o Discord recebe).
     Tratada,
-    /// Microfone sem tratamento, para comparar.
     Original,
 }
 
@@ -60,7 +50,6 @@ impl ValorDiscreto for VersaoAB {
     }
 }
 
-/// Parâmetros do monitor (escritos pelo controle, lidos pelo áudio a cada bloco).
 #[derive(Debug)]
 pub struct ParametrosMonitor {
     volume: ParametroAtomico<Decibeis>,
@@ -79,33 +68,26 @@ impl Default for ParametrosMonitor {
 }
 
 impl ParametrosMonitor {
-    /// Volume do monitor (independente da saída para o VB-Cable).
     #[must_use]
     pub fn volume(&self) -> &ParametroAtomico<Decibeis> {
         &self.volume
     }
-    /// Fonte ao vivo.
     #[must_use]
     pub fn fonte(&self) -> &ParametroDiscreto<FonteMonitor> {
         &self.fonte
     }
-    /// Versão tocada no teste A/B (pode trocar durante a reprodução).
     #[must_use]
     pub fn versao(&self) -> &ParametroDiscreto<VersaoAB> {
         &self.versao
     }
 }
 
-/// O que o áudio devolve ao controle para ser solto ou reaproveitado.
 #[derive(Debug)]
 pub enum Devolucao {
-    /// Lado de entrada de um monitor substituído ou desligado.
     Monitor(Box<LadoEntrada>),
-    /// Gravação terminada (10 s completos) ou reprodução que acabou/foi parada.
     Gravacao(Box<GravacaoAB>),
 }
 
-/// Estado do retorno dentro do motor.
 #[derive(Debug)]
 pub struct Retorno {
     parametros: Arc<ParametrosMonitor>,
@@ -119,7 +101,6 @@ pub struct Retorno {
 }
 
 impl Retorno {
-    /// Pré-aloca os rascunhos para o maior bloco.
     #[must_use]
     pub fn new(
         parametros: Arc<ParametrosMonitor>,
@@ -140,39 +121,33 @@ impl Retorno {
 
     fn devolver(&mut self, item: Devolucao) {
         if let Err(PushError::Full(volta)) = self.devolucao.push(item) {
-            // Sem vaga: guarda para o próximo bloco (no máximo um item, nunca solto aqui).
             if self.pendente.is_none() {
                 self.pendente = Some(volta);
             } else {
-                // Caso extremo (fila e reserva cheias): vaza em vez de desalocar no áudio.
                 #[allow(clippy::mem_forget, reason = "nunca desalocar na thread de áudio")]
                 mem::forget(volta);
             }
         }
     }
 
-    /// Conecta (ou troca) o lado de entrada da ponte dos fones.
     pub fn conectar(&mut self, lado: Box<LadoEntrada>) {
         if let Some(antigo) = self.monitor.replace(lado) {
             self.devolver(Devolucao::Monitor(antigo));
         }
     }
 
-    /// Desliga o monitor.
     pub fn desconectar(&mut self) {
         if let Some(antigo) = self.monitor.take() {
             self.devolver(Devolucao::Monitor(antigo));
         }
     }
 
-    /// Começa a gravar o teste A/B.
     pub fn gravar(&mut self, gravacao: Box<GravacaoAB>) {
         if let Some(antiga) = self.gravando.replace(gravacao) {
             self.devolver(Devolucao::Gravacao(antiga));
         }
     }
 
-    /// Toca uma gravação no monitor (no lugar do som ao vivo).
     pub fn reproduzir(&mut self, mut gravacao: Box<GravacaoAB>) {
         gravacao.rebobinar();
         if let Some(antiga) = self.tocando.replace(gravacao) {
@@ -180,20 +155,17 @@ impl Retorno {
         }
     }
 
-    /// Para a reprodução e devolve a gravação.
     pub fn parar_reproducao(&mut self) {
         if let Some(antiga) = self.tocando.take() {
             self.devolver(Devolucao::Gravacao(antiga));
         }
     }
 
-    /// Fração gravada (0 se não estiver gravando).
     #[must_use]
     pub fn progresso_gravacao(&self) -> f32 {
         self.gravando.as_ref().map_or(0.0, |g| g.progresso())
     }
 
-    /// Se há algo a fazer com o sinal cru neste bloco.
     fn precisa_original(&self) -> bool {
         self.gravando.is_some()
             || (self.monitor.is_some()
@@ -201,7 +173,6 @@ impl Retorno {
                 && self.parametros.fonte.ler() == FonteMonitor::Original)
     }
 
-    /// Antes da cadeia: guarda o sinal cru se for preciso.
     pub fn guardar_original(&mut self, bloco: &[f32]) {
         if self.precisa_original() {
             if let Some(destino) = self.original.get_mut(..bloco.len()) {
@@ -210,7 +181,6 @@ impl Retorno {
         }
     }
 
-    /// Depois da cadeia: grava, toca e alimenta o monitor.
     pub fn processar(&mut self, tratado: &[f32]) {
         if let Some(item) = self.pendente.take() {
             self.devolver(item);
@@ -224,7 +194,6 @@ impl Retorno {
                 }
             }
         }
-        // Empresta o rascunho (troca por um `Vec` vazio, sem alocar) para poder devolver itens.
         let mut rascunho = mem::take(&mut self.saida);
         self.preencher_saida(rascunho.get_mut(..n).unwrap_or_default(), tratado);
         if let (Some(monitor), Some(saida)) = (self.monitor.as_mut(), rascunho.get_mut(..n)) {
@@ -237,7 +206,6 @@ impl Retorno {
         self.saida = rascunho;
     }
 
-    /// Escolhe o que o monitor toca: a reprodução do teste, o original ou o tratado.
     fn preencher_saida(&mut self, saida: &mut [f32], tratado: &[f32]) {
         let n = saida.len();
         if let Some(gravacao) = self.tocando.as_mut() {

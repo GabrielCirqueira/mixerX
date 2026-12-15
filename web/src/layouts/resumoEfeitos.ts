@@ -17,7 +17,6 @@ const sinal = (valor: number | null | undefined) =>
     ? '—'
     : `${valor > 0 ? '+' : ''}${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dB`
 
-/** Um resumo em português de cada efeito, na ordem em que a voz passa. */
 export function resumir(efeitos: EfeitosPreset): LinhaResumo[] {
   const bandasMexidas = efeitos.eq.bandas.filter(
     (banda) => banda.ativa && Math.abs(banda.ganho_db ?? 0) >= 0.5

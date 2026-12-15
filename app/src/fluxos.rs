@@ -1,9 +1,3 @@
-//! Thread dona dos fluxos do driver.
-//!
-//! No Windows o `cpal::Stream` não pode trocar de thread, então os fluxos abertos vivem
-//! numa thread própria (`mixerx-fluxos`) que recebe pedidos por canal. Os callbacks do
-//! áudio são montados por quem pede e só atravessam o canal já prontos.
-
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::io::Result as IoResult;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -14,30 +8,18 @@ use dispositivos::{
     IdDispositivo,
 };
 
-/// Callback do microfone (roda no driver).
 pub type AoReceber = Box<dyn FnMut(&[f32]) + Send>;
-/// Callback da saída (roda no driver).
 pub type AoPedir = Box<dyn FnMut(&mut [f32]) + Send>;
-/// Callback de falha do driver.
 pub type AoFalhar = Box<dyn FnMut(FalhaFluxo) + Send>;
 
-/// Tudo para abrir o par microfone → saída.
 pub struct PedidoAbertura {
-    /// Microfone.
     pub entrada: IdDispositivo,
-    /// Configuração do microfone.
     pub config_entrada: ConfiguracaoEscolhida,
-    /// Recebe as amostras do microfone.
     pub ao_receber: AoReceber,
-    /// Falhas do microfone.
     pub falha_entrada: AoFalhar,
-    /// Saída (VB-Cable).
     pub saida: IdDispositivo,
-    /// Configuração da saída.
     pub config_saida: ConfiguracaoEscolhida,
-    /// Preenche a saída.
     pub ao_pedir: AoPedir,
-    /// Falhas da saída.
     pub falha_saida: AoFalhar,
 }
 
@@ -51,15 +33,10 @@ impl Debug for PedidoAbertura {
     }
 }
 
-/// Tudo para abrir a saída dos fones (monitor).
 pub struct PedidoMonitor {
-    /// Fones.
     pub saida: IdDispositivo,
-    /// Configuração dos fones.
     pub configuracao: ConfiguracaoEscolhida,
-    /// Preenche os fones.
     pub ao_pedir: AoPedir,
-    /// Falhas dos fones.
     pub ao_falhar: AoFalhar,
 }
 
@@ -79,7 +56,6 @@ enum Pedido {
     FecharMonitor(Sender<()>),
 }
 
-/// Ponta de controle da thread de fluxos.
 #[derive(Debug)]
 pub struct GuardiaoFluxos {
     pedidos: Option<Sender<Pedido>>,
@@ -87,11 +63,6 @@ pub struct GuardiaoFluxos {
 }
 
 impl GuardiaoFluxos {
-    /// Sobe a thread `mixerx-fluxos`.
-    ///
-    /// # Errors
-    ///
-    /// Se o sistema não deixar criar a thread.
     pub fn iniciar() -> IoResult<Self> {
         let (pedidos, recebidos) = channel();
         let thread = thread::Builder::new()
@@ -103,11 +74,6 @@ impl GuardiaoFluxos {
         })
     }
 
-    /// Fecha os fluxos atuais e abre o par pedido (entrada primeiro).
-    ///
-    /// # Errors
-    ///
-    /// O erro do driver; nesse caso nada fica aberto.
     pub fn abrir(&self, pedido: PedidoAbertura) -> Result<(), ErroDispositivo> {
         let (resposta, aguardar) = channel();
         self.enviar(Pedido::Abrir(Box::new(pedido), resposta));
@@ -116,18 +82,12 @@ impl GuardiaoFluxos {
             .unwrap_or(Err(ErroDispositivo::PlataformaNaoSuportada))
     }
 
-    /// Fecha os fluxos (o áudio para; os callbacks e o motor são soltos).
     pub fn fechar(&self) {
         let (resposta, aguardar) = channel();
         self.enviar(Pedido::Fechar(resposta));
         let _fechado = aguardar.recv();
     }
 
-    /// Abre (ou troca) o stream dos fones.
-    ///
-    /// # Errors
-    ///
-    /// O erro do driver.
     pub fn abrir_monitor(&self, pedido: PedidoMonitor) -> Result<(), ErroDispositivo> {
         let (resposta, aguardar) = channel();
         self.enviar(Pedido::AbrirMonitor(Box::new(pedido), resposta));
@@ -136,7 +96,6 @@ impl GuardiaoFluxos {
             .unwrap_or(Err(ErroDispositivo::PlataformaNaoSuportada))
     }
 
-    /// Fecha o stream dos fones (sem CPU gasta com o monitor desligado).
     pub fn fechar_monitor(&self) {
         let (resposta, aguardar) = channel();
         self.enviar(Pedido::FecharMonitor(resposta));
@@ -152,7 +111,6 @@ impl GuardiaoFluxos {
 
 impl Drop for GuardiaoFluxos {
     fn drop(&mut self) {
-        // Soltar o remetente encerra o laço da thread, que solta os fluxos.
         self.pedidos = None;
         if let Some(thread) = self.thread.take() {
             let _encerrada = thread.join();

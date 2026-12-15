@@ -9,7 +9,6 @@ const ouvintes = new Set<Ouvinte>()
 let ultimo: PacoteTelemetria | null = null
 let aberto = false
 
-/** Abre o canal uma única vez para o app inteiro e distribui os pacotes (~30 Hz). */
 function abrirCanal() {
   if (aberto || !executandoNoTauri()) {
     return
@@ -27,10 +26,6 @@ function abrirCanal() {
   })
 }
 
-/**
- * Último pacote de telemetria num `useRef` (nunca em `useState`): quem desenha lê o
- * `ref.current` dentro de um `requestAnimationFrame`.
- */
 export function useCanalTelemetria(): MutableRefObject<PacoteTelemetria | null> {
   const referencia = useRef<PacoteTelemetria | null>(ultimo)
 

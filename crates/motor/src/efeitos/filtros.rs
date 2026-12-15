@@ -1,12 +1,9 @@
-//! Passa-alta e notch ligados aos parâmetros atômicos.
-
 use std::sync::Arc;
 
 use dsp::{Amostras, Notch, PassaAlta, Processador, TaxaAmostragem};
 
 use crate::parametros::{ParametrosNotch, ParametrosPassaAlta};
 
-/// Passa-alta que segue frequência (suavizada) e inclinação dos parâmetros.
 #[derive(Debug)]
 pub struct EfeitoPassaAlta {
     filtro: PassaAlta,
@@ -14,7 +11,6 @@ pub struct EfeitoPassaAlta {
 }
 
 impl EfeitoPassaAlta {
-    /// Cria o filtro com os valores atuais dos parâmetros.
     #[must_use]
     pub fn new(parametros: Arc<ParametrosPassaAlta>) -> Self {
         Self {
@@ -45,7 +41,6 @@ impl EfeitoPassaAlta {
     }
 }
 
-/// Notch que segue a rede elétrica e os harmônicos dos parâmetros.
 #[derive(Debug)]
 pub struct EfeitoNotch {
     filtro: Notch,
@@ -53,7 +48,6 @@ pub struct EfeitoNotch {
 }
 
 impl EfeitoNotch {
-    /// Cria o notch com os valores atuais dos parâmetros.
     #[must_use]
     pub fn new(parametros: Arc<ParametrosNotch>) -> Self {
         Self {

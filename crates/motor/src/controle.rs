@@ -1,5 +1,3 @@
-//! Lado de controle do motor: a única API que o `app` usa para mexer no áudio.
-
 use std::sync::Arc;
 
 use dsp::{
@@ -36,9 +34,6 @@ use crate::protecao::ProtecaoEntrada;
 use crate::telemetria::{criar_canal_telemetria, TelemetriaAudio};
 use crate::voz::{EfeitoVoz, ParametrosVoz};
 
-/// Cria o par motor (thread de áudio) e controle (thread de controle).
-///
-/// O motor começa com uma cadeia vazia e sem bypass.
 #[must_use]
 pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, ControleMotor) {
     let parametros = ParametrosAtomicos::default();
@@ -69,7 +64,6 @@ pub fn criar_motor(taxa: TaxaAmostragem, bloco_maximo: Amostras) -> (Motor, Cont
     (motor, controle)
 }
 
-/// Pontas do controle ligadas a um [`Motor`].
 struct CanaisControle {
     comandos: Producer<ComandoMotor>,
     descarte: Consumer<CadeiaPreparada>,
@@ -103,7 +97,6 @@ fn montar_motor(
         retorno: Retorno::new(monitor, produtor_devolucao, bloco_maximo.valor()),
         mudo: false,
         ganho_mudo: 1.0,
-        // O motor sempre recebe blocos de 10 ms da ponte.
         voz: EfeitoVoz::new(taxa, voz),
         protecao: ProtecaoEntrada::new(TAMANHO_BLOCO_AMOSTRAS as f32 / taxa.as_f32()),
     };
@@ -117,7 +110,6 @@ fn montar_motor(
     (motor, canais)
 }
 
-/// Monta cadeias, envia comandos, solta o descarte e lê a telemetria.
 #[derive(Debug)]
 pub struct ControleMotor {
     comandos: Producer<ComandoMotor>,
@@ -130,10 +122,7 @@ pub struct ControleMotor {
     parametros: ParametrosAtomicos,
     ponte: Option<Arc<EstatisticasPonte>>,
     ia: Option<ServicoInferencia>,
-    /// Lookahead do gate da cadeia padrão em uso (bits do `f32`), ou `None` se a cadeia
-    /// ativa não foi montada por [`ControleMotor::aplicar_preset`].
     lookahead_da_cadeia: Option<u32>,
-    /// Estados enviados por último a cada posição da cadeia padrão (para mandar só a diferença).
     estados_da_cadeia: Option<[Estado; posicao::QUANTIDADE]>,
     devolucao: Consumer<Devolucao>,
     gravacao: Option<Box<GravacaoAB>>,
@@ -142,11 +131,6 @@ pub struct ControleMotor {
 }
 
 impl ControleMotor {
-    /// Prepara a cadeia aqui (pode alocar) e a envia para substituir a ativa sem estalo.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn substituir_cadeia(&mut self, cadeia: CadeiaMontada) -> Result<(), ErroMotor> {
         self.liberar_descarte();
         let obrigatorios = cadeia.obrigatorios();
@@ -158,11 +142,6 @@ impl ControleMotor {
         Ok(())
     }
 
-    /// Cria um motor novo ligado a este controle, para reabrir os dispositivos.
-    ///
-    /// Os parâmetros, a IA de ruído e a ponte vinculada continuam; o motor antigo (solto
-    /// junto com os fluxos) deixa de receber comandos. O motor novo começa com a cadeia
-    /// vazia: aplique o preset (ou envie uma cadeia) em seguida.
     #[must_use]
     pub fn recriar_motor(&mut self) -> Motor {
         self.liberar_descarte();
@@ -185,15 +164,6 @@ impl ControleMotor {
         motor
     }
 
-    /// Aplica um preset inteiro durante o áudio, sem estalo.
-    ///
-    /// Grava os parâmetros (o áudio aplica com rampa) e liga ou ignora cada efeito
-    /// (*crossfade* de um bloco). A cadeia só é montada de novo na primeira vez ou se o
-    /// lookahead do gate mudar, porque isso muda a latência.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn aplicar_preset(&mut self, preset: &Preset) -> Result<(), ErroMotor> {
         escrever_parametros(&self.parametros, &preset.efeitos);
         let estados = estados(&preset.efeitos);
@@ -217,12 +187,6 @@ impl ControleMotor {
         })
     }
 
-    /// Carrega o modelo de supressão de ruído e sobe a thread de inferência (pesado: chame
-    /// uma vez, fora do áudio, e depois envie uma cadeia nova). Repetir não recarrega.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::SupressaoRuidoIndisponivel`] se o modelo não carregar; o resto funciona.
     pub fn iniciar_supressao_ruido(&mut self) -> Result<(), ErroMotor> {
         if self.ia.is_none() {
             self.ia = Some(ServicoInferencia::iniciar(Arc::clone(
@@ -232,9 +196,6 @@ impl ControleMotor {
         Ok(())
     }
 
-    /// Instala um serviço de IA carregado fora do controle (carregar demora: assim quem
-    /// guarda o controle atrás de um `Mutex` não o trava durante a carga). Envie uma cadeia
-    /// nova (ou aplique um preset) depois para conectá-lo.
     pub fn instalar_supressao_ruido(&mut self, servico: ServicoInferencia) {
         if self.ia.is_none() {
             self.ia = Some(servico);
@@ -242,29 +203,20 @@ impl ControleMotor {
         }
     }
 
-    /// Espectro da saída em 96 bandas log (dB), calculado aqui com a FFT de 2048 pontos.
     pub fn espectro(&mut self) -> &[f32] {
         self.espectro.analisar()
     }
 
-    /// Indica se a supressão de ruído por IA está carregada.
     #[must_use]
     pub fn supressao_ruido_disponivel(&self) -> bool {
         self.ia.is_some()
     }
 
-    /// Cadeia padrão ligada aos parâmetros deste controle:
-    /// `GanhoEntrada → PassaAlta → Notch → SupressaoRuido → Gate → Equalizador → DeEsser →
-    /// Compressor → GanhoSaida → Limiter`
-    /// (o limiter sempre por último). O notch começa ignorado: só faz sentido com zumbido.
-    /// Sem [`Self::iniciar_supressao_ruido`], a supressão deixa o áudio passar; com ela, cada
-    /// chamada conecta a IA à cadeia nova.
     #[must_use]
     pub fn cadeia_padrao(&self) -> CadeiaMontada {
         self.cadeia_padrao_com(ESTADOS_PADRAO)
     }
 
-    /// Cadeia padrão com o estado de cada posição (ver [`posicao`]).
     #[must_use]
     pub fn cadeia_padrao_com(&self, estados: [Estado; posicao::QUANTIDADE]) -> CadeiaMontada {
         let efeitos = [
@@ -295,23 +247,19 @@ impl ControleMotor {
             })
     }
 
-    /// Parâmetros contínuos compartilhados com os efeitos (leitura e escrita sem lock).
     #[must_use]
     pub fn parametros(&self) -> &ParametrosAtomicos {
         &self.parametros
     }
 
-    /// Ganho de entrada (−24 a +36 dB; fora da faixa, satura). Vale no próximo bloco, com rampa.
     pub fn definir_ganho_entrada(&self, ganho: Decibeis) {
         self.parametros.ganho_entrada().definir(ganho);
     }
 
-    /// Ganho de saída, antes do limiter (−24 a +36 dB).
     pub fn definir_ganho_saida(&self, ganho: Decibeis) {
         self.parametros.ganho_saida().definir(ganho);
     }
 
-    /// Frequência de corte do passa-alta (20 a 300 Hz; fora da faixa, satura). Com rampa.
     pub fn definir_frequencia_passa_alta(&self, frequencia: Hertz) {
         self.parametros
             .passa_alta()
@@ -319,7 +267,6 @@ impl ControleMotor {
             .definir(frequencia);
     }
 
-    /// Inclinação do passa-alta.
     pub fn definir_inclinacao_passa_alta(&self, inclinacao: Inclinacao) {
         self.parametros
             .passa_alta()
@@ -327,37 +274,30 @@ impl ControleMotor {
             .definir(inclinacao);
     }
 
-    /// Frequência da rede elétrica do notch.
     pub fn definir_rede_notch(&self, rede: RedeEletrica) {
         self.parametros.notch().rede().definir(rede);
     }
 
-    /// Liga ou desliga a atenuação dos harmônicos no notch.
     pub fn definir_harmonicos_notch(&self, harmonicos: Harmonicos) {
         self.parametros.notch().harmonicos().definir(harmonicos);
     }
 
-    /// Força da supressão de ruído (0 a 100 dB de atenuação máxima). Vale no próximo quadro.
     pub fn definir_forca_supressao(&self, forca: ForcaSupressao) {
         self.parametros.ruido().forca().definir(forca);
     }
 
-    /// Liga ou desliga o pós-filtro da supressão de ruído.
     pub fn definir_pos_filtro_supressao(&self, pos_filtro: PosFiltro) {
         self.parametros.ruido().pos_filtro().definir(pos_filtro);
     }
 
-    /// Limiar de abertura do gate (−80 a 0 dBFS).
     pub fn definir_limiar_gate(&self, limiar: Decibeis) {
         self.parametros.gate().limiar().definir(limiar);
     }
 
-    /// Atenuação do gate fechado (−90 = silêncio, até −6 dB).
     pub fn definir_atenuacao_gate(&self, atenuacao: Decibeis) {
         self.parametros.gate().atenuacao().definir(atenuacao);
     }
 
-    /// Tempos do gate: ataque (0,1–50 ms), hold (0–500 ms) e release (5–1000 ms).
     pub fn definir_tempos_gate(
         &self,
         ataque: Milissegundos,
@@ -370,16 +310,10 @@ impl ControleMotor {
         gate.release().definir(release);
     }
 
-    /// Lookahead do gate (0–3 ms). Muda a latência: vale na próxima cadeia montada.
     pub fn definir_lookahead_gate(&self, lookahead: Milissegundos) {
         self.parametros.gate().lookahead().definir(lookahead);
     }
 
-    /// Muda uma banda do equalizador (0 a 5), em rampa no áudio.
-    ///
-    /// # Errors
-    ///
-    /// [`ErroMotor::BandaInexistente`] fora de `0..6`.
     pub fn definir_banda_eq(&self, indice: usize, banda: ConfigBanda) -> Result<(), ErroMotor> {
         let parametros = self
             .parametros
@@ -393,18 +327,15 @@ impl ControleMotor {
         Ok(())
     }
 
-    /// Curva do equalizador nas frequências pedidas (para a interface; aloca).
     #[must_use]
     pub fn resposta_eq(&self, frequencias: &[f32]) -> Vec<Decibeis> {
         resposta_em_frequencia(&self.parametros.eq().configuracao(), frequencias, self.taxa)
     }
 
-    /// Frequência (4–10 kHz), limiar e redução máxima (0 a −12 dB) do de-esser.
     pub fn definir_de_esser(&self, configuracao: ConfiguracaoDeEsser) {
         self.parametros.de_esser().definir(configuracao);
     }
 
-    /// Curva do compressor: limiar (−60 a 0 dBFS), razão (1–20) e joelho (0–12 dB).
     pub fn definir_curva_compressor(&self, limiar: Decibeis, razao: Razao, joelho: Decibeis) {
         let compressor = self.parametros.compressor();
         compressor.limiar().definir(limiar);
@@ -412,51 +343,34 @@ impl ControleMotor {
         compressor.joelho().definir(joelho);
     }
 
-    /// Tempos do compressor: ataque (0,1–100 ms) e release (10–1000 ms).
     pub fn definir_tempos_compressor(&self, ataque: Milissegundos, release: Milissegundos) {
         let compressor = self.parametros.compressor();
         compressor.ataque().definir(ataque);
         compressor.release().definir(release);
     }
 
-    /// Compensação do compressor: manual (com o ganho, 0 a +24 dB) ou automática.
     pub fn definir_compensacao_compressor(&self, compensacao: Compensacao, ganho: Decibeis) {
         let compressor = self.parametros.compressor();
         compressor.compensacao().definir(compensacao);
         compressor.ganho_compensacao().definir(ganho);
     }
 
-    /// Detecção do compressor por pico ou RMS.
     pub fn definir_deteccao_compressor(&self, deteccao: ModoDeteccao) {
         self.parametros.compressor().deteccao().definir(deteccao);
     }
 
-    /// Teto do limiter (−12 a 0 dBFS).
     pub fn definir_teto_limiter(&self, teto: Decibeis) {
         self.parametros.limiter().teto().definir(teto);
     }
 
-    /// Release do limiter (10 a 500 ms).
     pub fn definir_release_limiter(&self, release: Milissegundos) {
         self.parametros.limiter().release().definir(release);
     }
 
-    /// Liga ou desliga o bypass geral.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn definir_bypass_geral(&mut self, bypass: Bypass) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::DefinirBypassGeral(bypass))
     }
 
-    /// Ativa ou ignora o efeito na posição `indice` da última cadeia enviada.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::EfeitoInexistente`] se a posição não existir,
-    /// [`ErroMotor::EfeitoObrigatorio`] ao tentar ignorar o limiter e
-    /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn definir_estado_efeito(
         &mut self,
         indice: usize,
@@ -482,16 +396,10 @@ impl ControleMotor {
         Ok(())
     }
 
-    /// Zera o estado interno de todos os efeitos.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`] se o áudio não estiver consumindo comandos.
     pub fn resetar(&mut self) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::Resetar)
     }
 
-    /// Solta (aqui, fora do áudio) as cadeias antigas devolvidas; devolve quantas eram.
     pub fn liberar_descarte(&mut self) -> usize {
         let mut liberadas = 0;
         while let Ok(antiga) = self.descarte.pop() {
@@ -513,38 +421,18 @@ impl ControleMotor {
         liberadas
     }
 
-    /// Liga o monitor: o áudio passa a alimentar o lado de entrada desta ponte.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`].
     pub fn conectar_monitor(&mut self, lado: LadoEntrada) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::ConectarMonitor(Box::new(lado)))
     }
 
-    /// Desliga o monitor.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`].
     pub fn desconectar_monitor(&mut self) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::DesconectarMonitor)
     }
 
-    /// Muta ou desmuta a saída para o VB-Cable (rampa de 10 ms, sem estalo).
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`].
     pub fn definir_mudo(&mut self, mudo: bool) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::DefinirMudo(mudo))
     }
 
-    /// Começa a gravar 10 s do sinal cru e do tratado (buffers alocados aqui).
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`].
     pub fn iniciar_gravacao(&mut self) -> Result<(), ErroMotor> {
         self.gravacao = None;
         self.enviar(ComandoMotor::Gravar(GravacaoAB::nova()))?;
@@ -552,11 +440,6 @@ impl ControleMotor {
         Ok(())
     }
 
-    /// Toca a última gravação no monitor.
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::SemGravacao`] se não houver gravação pronta (ou ela já estiver tocando).
     pub fn reproduzir_gravacao(&mut self) -> Result<(), ErroMotor> {
         let gravacao = self.gravacao.take().ok_or(ErroMotor::SemGravacao)?;
         self.enviar(ComandoMotor::Reproduzir(gravacao))?;
@@ -564,39 +447,29 @@ impl ControleMotor {
         Ok(())
     }
 
-    /// Para a reprodução (a gravação volta ao controle).
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::FilaDeComandosCheia`].
     pub fn parar_reproducao(&mut self) -> Result<(), ErroMotor> {
         self.enviar(ComandoMotor::PararReproducao)
     }
 
-    /// Última gravação completa, se estiver aqui (não tocando).
     #[must_use]
     pub fn gravacao(&self) -> Option<&GravacaoAB> {
         self.gravacao.as_deref()
     }
 
-    /// Se uma gravação está tocando no monitor.
     #[must_use]
     pub fn tocando(&self) -> bool {
         self.tocando
     }
 
-    /// Se o teste está gravando.
     #[must_use]
     pub fn gravando(&self) -> bool {
         self.gravando
     }
 
-    /// Passa a incluir os contadores da ponte (underruns, overruns, latência) na telemetria.
     pub fn vincular_ponte(&mut self, estatisticas: Arc<EstatisticasPonte>) {
         self.ponte = Some(estatisticas);
     }
 
-    /// Cópia da telemetria mais recente publicada pelo áudio, com os contadores da ponte.
     pub fn ler_telemetria(&mut self) -> TelemetriaAudio {
         let mut telemetria = *self.telemetria.read();
         if let Some(ponte) = &self.ponte {

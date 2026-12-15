@@ -1,15 +1,9 @@
-//! Equalizador paramétrico de 6 bandas em série.
-
 use crate::eq::banda::{Banda, ConfigBanda, EstadoBanda, FatorQ, TipoBanda};
 use crate::processador::Processador;
 use crate::unidades::{Amostras, Decibeis, Hertz, TaxaAmostragem};
 
-/// Número fixo de bandas (pré-alocadas).
 pub const QUANTIDADE_BANDAS: usize = 6;
 
-/// Bandas padrão pensadas para voz, todas em 0 dB (som inalterado até o usuário mexer):
-/// graves 100 Hz, "embolado" 400 Hz, presença 3 kHz, sibilância 5 kHz, passa-baixa 18 kHz
-/// (inativo) e brilho 10 kHz.
 #[must_use]
 pub fn bandas_padrao() -> [ConfigBanda; QUANTIDADE_BANDAS] {
     [
@@ -47,14 +41,12 @@ fn banda(tipo: TipoBanda, frequencia: f32, q: f32, estado: EstadoBanda) -> Confi
     }
 }
 
-/// Seis bandas biquad em série, cada uma suavizada.
 #[derive(Debug, Clone)]
 pub struct Equalizador {
     bandas: [Banda; QUANTIDADE_BANDAS],
 }
 
 impl Equalizador {
-    /// Cria o equalizador com as bandas dadas.
     #[must_use]
     pub fn new(bandas: [ConfigBanda; QUANTIDADE_BANDAS]) -> Self {
         Self {
@@ -62,7 +54,6 @@ impl Equalizador {
         }
     }
 
-    /// Muda uma banda (em rampa); índice fora de `0..6` é ignorado.
     pub fn definir_banda(&mut self, indice: usize, configuracao: ConfigBanda) {
         if let Some(banda) = self.bandas.get_mut(indice) {
             if banda.configuracao() != configuracao {
@@ -71,7 +62,6 @@ impl Equalizador {
         }
     }
 
-    /// Configuração pedida de cada banda.
     #[must_use]
     pub fn bandas(&self) -> [ConfigBanda; QUANTIDADE_BANDAS] {
         let mut bandas = bandas_padrao();
@@ -139,7 +129,6 @@ mod tests {
         }
     }
 
-    /// Ganho medido com seno, em dB (regime, depois do transitório).
     fn medir(equalizador: &mut Equalizador, frequencia: f32) -> f32 {
         equalizador.resetar();
         let entrada = seno(frequencia, 0.1, TAXA, 24_000);
@@ -211,7 +200,6 @@ mod tests {
             }
             equalizador.processar(trecho);
         }
-        // Teto: o seno com os +12 dB do sino inteiros (fator 3,98), mais 10 % de folga.
         let limite = maior_passo(&seno(1_000.0, 0.1 * 3.98, TAXA, 480)) * 1.1;
         let maior = maior_passo(&sinal);
         assert!(maior <= limite, "{maior} > {limite}");

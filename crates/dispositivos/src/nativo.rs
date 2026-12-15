@@ -1,7 +1,3 @@
-//! Consulta ao host nativo do `cpal` e abertura de fluxos.
-//!
-//! Windows: WASAPI. Linux: PulseAudio (atende também o PipeWire pelo `pipewire-pulse`).
-
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{
     BufferSize, Device, ErrorKind, FromSample, Host, HostId, SampleFormat, SizedSample, Stream,
@@ -19,7 +15,6 @@ use crate::listagem::{
     TipoDispositivo,
 };
 
-/// Abre o host nativo explicitamente (nunca o "padrão" do `cpal`).
 fn host() -> Result<Host, ErroDispositivo> {
     #[cfg(windows)]
     let id = HostId::Wasapi;
@@ -28,19 +23,13 @@ fn host() -> Result<Host, ErroDispositivo> {
     cpal::host_from_id(id).map_err(ErroDispositivo::HostIndisponivel)
 }
 
-/// Linux: quadros por período pedidos ao PulseAudio (10 ms a 48 kHz).
-///
-/// Com o tamanho "padrão" o servidor de som usa buffers de até 2 s: a voz chegaria ao
-/// Discord segundos atrasada.
 #[cfg(target_os = "linux")]
 const QUADROS_POR_PERIODO_LINUX: u32 = 480;
 
-/// Linux: a fonte "monitor" de cada saída (o que toca nela) não é um microfone.
 fn e_monitor_de_saida(id_sistema: Option<&str>) -> bool {
     cfg!(target_os = "linux") && id_sistema.is_some_and(|id| id.ends_with(".monitor"))
 }
 
-/// Dados brutos de um dispositivo antes de resolver o id estável.
 struct Bruto {
     dispositivo: Device,
     id_sistema: Option<String>,
@@ -49,7 +38,6 @@ struct Bruto {
     capacidades: Vec<FaixaConfiguracao>,
 }
 
-/// Enumera os dispositivos de uma direção junto com a descrição de cada um.
 fn enumerar(tipo: TipoDispositivo) -> Result<Vec<(Device, InfoDispositivo)>, ErroDispositivo> {
     let host = host()?;
     let (dispositivos, padrao) = match tipo {
@@ -75,12 +63,10 @@ fn enumerar(tipo: TipoDispositivo) -> Result<Vec<(Device, InfoDispositivo)>, Err
         .collect())
 }
 
-/// Lista os dispositivos de uma direção com suas capacidades.
 pub(crate) fn listar(tipo: TipoDispositivo) -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     Ok(enumerar(tipo)?.into_iter().map(|(_, info)| info).collect())
 }
 
-/// Procura o dispositivo pelo id estável.
 fn buscar(id: &IdDispositivo, tipo: TipoDispositivo) -> Result<(Device, String), ErroDispositivo> {
     enumerar(tipo)?
         .into_iter()
@@ -89,7 +75,6 @@ fn buscar(id: &IdDispositivo, tipo: TipoDispositivo) -> Result<(Device, String),
         .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado { id: id.to_string() })
 }
 
-/// Descreve um dispositivo; devolve `None` se ele sumir durante a consulta.
 fn descrever(dispositivo: Device, tipo: TipoDispositivo, padrao: Option<&Device>) -> Option<Bruto> {
     let id_sistema = dispositivo.id().ok().map(|id| id.to_string());
     if tipo == TipoDispositivo::Entrada && e_monitor_de_saida(id_sistema.as_deref()) {
@@ -170,7 +155,6 @@ fn configuracao_cpal(configuracao: ConfiguracaoEscolhida) -> StreamConfig {
     }
 }
 
-/// Abre e inicia o fluxo de captura.
 pub(crate) fn abrir_entrada<F, E>(
     id: &IdDispositivo,
     configuracao: ConfiguracaoEscolhida,
@@ -203,7 +187,6 @@ where
     iniciar(resultado, nome)
 }
 
-/// Abre e inicia o fluxo de reprodução.
 pub(crate) fn abrir_saida<F, E>(
     id: &IdDispositivo,
     configuracao: ConfiguracaoEscolhida,

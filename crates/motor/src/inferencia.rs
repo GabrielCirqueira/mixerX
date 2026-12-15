@@ -1,15 +1,3 @@
-//! Thread dedicada de inferência da supressão de ruído (DeepFilterNet3).
-//!
-//! A inferência aloca a cada quadro, então não pode rodar no callback. O áudio entrega
-//! quadros de 480 amostras numerados por uma fila `rtrb` e acorda a thread com
-//! `Thread::unpark` (sem lock nem alocação); a thread processa e devolve por outra fila.
-//! O áudio usa o resultado do quadro anterior (um quadro de atraso extra, declarado na
-//! latência). Se o resultado não chegou a tempo, o áudio sai sem processar naquele quadro,
-//! alinhado no tempo, e o atraso é contado na telemetria.
-//!
-//! Cada cadeia nova recebe uma conexão própria ([`ServicoInferencia::conectar`]); a thread
-//! passa a atender sempre a conexão mais recente.
-
 use std::fmt::{Debug, Formatter, Result as ResultadoFmt};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender};
@@ -25,15 +13,11 @@ use thread_priority::{set_current_thread_priority, ThreadPriority};
 use crate::erro::ErroMotor;
 use crate::parametros::ParametrosRuido;
 
-/// Quadros que cabem em cada fila (160 ms): folga para picos de CPU.
 pub const CAPACIDADE_QUADROS_IA: usize = 16;
-/// A thread acorda sozinha neste intervalo, mesmo sem aviso do áudio.
 const ESPERA_MAXIMA: Duration = Duration::from_millis(5);
-/// Peso da média móvel do tempo de inferência.
 const PESO_MEDIA: f32 = 0.05;
 const MILISSEGUNDOS_POR_QUADRO: f32 = 10.0;
 
-/// Um quadro de 10 ms numerado (cópia simples: viaja pela fila sem alocar).
 #[derive(Clone, Copy)]
 pub(crate) struct Quadro {
     pub(crate) sequencia: u64,
@@ -49,7 +33,6 @@ impl Debug for Quadro {
     }
 }
 
-/// Contadores da inferência (atômicos `Relaxed`: são só medidas).
 #[derive(Debug, Default)]
 pub struct EstatisticasIa {
     quadros_processados: AtomicU64,
@@ -61,29 +44,19 @@ pub struct EstatisticasIa {
     prioridade_alta: AtomicBool,
 }
 
-/// Cópia dos contadores da IA num instante.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct RetratoIa {
-    /// Quadros inferidos desde o início.
     pub quadros_processados: u64,
-    /// Quadros cujo resultado não chegou a tempo (saíram sem processar).
     pub quadros_atrasados: u64,
-    /// Quadros descartados por fila cheia.
     pub quadros_perdidos: u64,
-    /// Quadros em que o modelo devolveu erro.
     pub falhas: u64,
-    /// Tempo médio de inferência por quadro, em ms.
     pub tempo_medio_ms: f32,
-    /// Maior tempo de inferência visto, em ms.
     pub tempo_maximo_ms: f32,
-    /// Tempo médio ÷ 10 ms (1,0 = no limite do tempo real).
     pub carga: f32,
-    /// Se o sistema aceitou a prioridade alta para a thread.
     pub prioridade_alta: bool,
 }
 
 impl EstatisticasIa {
-    /// Lê todos os contadores.
     #[must_use]
     pub fn retrato(&self) -> RetratoIa {
         let tempo_medio_ms = self.tempo_medio_ms.load(Ordering::Relaxed);
@@ -113,7 +86,6 @@ impl EstatisticasIa {
     }
 }
 
-/// Pontas que ficam com a cadeia (thread de áudio).
 #[derive(Debug)]
 pub(crate) struct ConexaoIa {
     pub(crate) para_ia: Producer<Quadro>,
@@ -123,14 +95,12 @@ pub(crate) struct ConexaoIa {
     pub(crate) latencia_modelo: Amostras,
 }
 
-/// Pontas que ficam com a thread de inferência.
 #[derive(Debug)]
 struct LadoIa {
     entrada: Consumer<Quadro>,
     saida: Producer<Quadro>,
 }
 
-/// Dono da thread de inferência. Ao ser solto, encerra e aguarda a thread.
 #[derive(Debug)]
 pub struct ServicoInferencia {
     novas_conexoes: Sender<LadoIa>,
@@ -141,11 +111,6 @@ pub struct ServicoInferencia {
 }
 
 impl ServicoInferencia {
-    /// Carrega o modelo numa thread nova (de prioridade alta, quando o sistema permite).
-    ///
-    /// # Erros
-    ///
-    /// [`ErroMotor::SupressaoRuidoIndisponivel`] se o modelo não carregar ou a thread não subir.
     pub fn iniciar(parametros: Arc<ParametrosRuido>) -> Result<Self, ErroMotor> {
         let (enviar_conexao, receber_conexao) = channel();
         let (avisar_carga, esperar_carga) = sync_channel(1);
@@ -199,7 +164,6 @@ impl ServicoInferencia {
         })
     }
 
-    /// Cria filas novas para uma cadeia e passa a thread a atendê-las (aloca: só no controle).
     pub(crate) fn conectar(&self) -> Option<ConexaoIa> {
         let thread = self.thread.as_ref()?.thread().clone();
         let (para_ia, entrada) = RingBuffer::new(CAPACIDADE_QUADROS_IA);
@@ -215,13 +179,11 @@ impl ServicoInferencia {
         })
     }
 
-    /// Atraso do modelo (sem o quadro extra da thread).
     #[must_use]
     pub fn latencia_modelo(&self) -> Amostras {
         self.latencia_modelo
     }
 
-    /// Contadores da inferência.
     #[must_use]
     pub fn estatisticas(&self) -> &Arc<EstatisticasIa> {
         &self.estatisticas
@@ -238,7 +200,6 @@ impl Drop for ServicoInferencia {
     }
 }
 
-/// O que a thread de inferência recebe ao nascer.
 struct Contexto {
     conexoes: Receiver<LadoIa>,
     encerrar: Arc<AtomicBool>,
@@ -246,7 +207,6 @@ struct Contexto {
     parametros: Arc<ParametrosRuido>,
 }
 
-/// Laço da thread: atende a conexão mais recente até ser encerrada.
 fn executar(mut modelo: ModeloRuido, contexto: &Contexto) {
     let mut atual: Option<LadoIa> = None;
     let mut limpo = [0.0_f32; QUADRO_MODELO_AMOSTRAS];

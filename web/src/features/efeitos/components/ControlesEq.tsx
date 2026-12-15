@@ -26,7 +26,6 @@ interface Props {
   aoMudar: (config: ConfigEq) => void
 }
 
-/** 6 bandas: no modo simples, só o ganho de cada uma; no avançado, tudo por banda. */
 export function ControlesEq({ config, padrao, avancado, aoMudar }: Props) {
   const mudarBanda = (indice: number, banda: ConfigBandaEq) => {
     const bandas = config.bandas.map((b, i) => (i === indice ? banda : b)) as ConfigEq['bandas']

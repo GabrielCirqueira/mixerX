@@ -1,5 +1,3 @@
-//! Configuração do app.
-
 use presets::ConfiguracaoApp;
 use tauri::{AppHandle, State};
 
@@ -8,7 +6,6 @@ use crate::{atalhos, sistema};
 use crate::erro::ErroComando;
 use crate::estado::{travar, EstadoApp};
 
-/// Configuração atual.
 #[tauri::command]
 pub async fn ler_configuracao(
     estado: State<'_, EstadoApp>,
@@ -16,7 +13,6 @@ pub async fn ler_configuracao(
     Ok(travar(&estado.configuracao).clone())
 }
 
-/// Substitui e salva a configuração (aplica atalhos, auto-start e overlay).
 #[tauri::command]
 pub async fn salvar_configuracao(
     configuracao: ConfiguracaoApp,
