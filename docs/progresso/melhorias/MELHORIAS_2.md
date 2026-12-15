@@ -116,3 +116,13 @@
 - **Arquivos**: `crates/dispositivos/src/cabo_linux.rs`, `cabo_virtual.rs`, `erro.rs`, `lib.rs`, `app/src/erro.rs`, `clippy.toml`
 
 ---
+### ✅ Melhoria 31 — Instalação de verdade no Windows (sem modo dev)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O MixerX só rodava em modo dev, dependendo do terminal aberto. Pedido de instalar como aplicativo de verdade.
+- **Como reproduzir**: `npx --prefix ../web tauri build --bundles nsis` dentro de `app/`.
+- **Solução**: Build de produção no Windows e instalação do `MixerX_1.1.0_x64-setup.exe` em `%LOCALAPPDATA%\MixerX`, com atalho no Menu Iniciar. Dois defeitos do empacotamento corrigidos no caminho: a categoria `AudioVideo` não existe no Tauri e derrubava o empacotamento (inclusive o da CI), virou `Music`; e o instalador levava a ferramenta interna `exportar_bindings.exe`, que agora só é compilada com `--features exportar-bindings`.
+- **Arquivos**: `app/tauri.conf.json`, `app/Cargo.toml`, `Makefile`, `.github/workflows/ci.yml`
+
+---

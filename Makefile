@@ -93,11 +93,11 @@ fix: ## Formatar e corrigir lints automaticamente (Rust + Frontend)
 	npm --prefix $(WEB_DIR) run check:fix
 
 bindings: ## Gerar os bindings TypeScript (comandos, eventos e tipos) a partir do Rust
-	cargo run -q -p mixerx --bin exportar_bindings
+	cargo run -q -p mixerx --features exportar-bindings --bin exportar_bindings
 
 bindings-check: ## Falhar se os bindings estiverem desatualizados em relação ao Rust
 	@cp $(BINDINGS) $(BINDINGS).antes
-	@cargo run -q -p mixerx --bin exportar_bindings >/dev/null
+	@cargo run -q -p mixerx --features exportar-bindings --bin exportar_bindings >/dev/null
 	@if cmp -s $(BINDINGS) $(BINDINGS).antes; then rm $(BINDINGS).antes; \
 	else mv $(BINDINGS).antes $(BINDINGS); \
 		echo "Bindings desatualizados: rode 'make bindings' e confira o diff."; exit 1; fi

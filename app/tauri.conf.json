@@ -37,7 +37,7 @@
     "publisher": "CirqueiraX",
     "shortDescription": "Microfone limpo para Discord, lives e calls",
     "longDescription": "MixerX trata o microfone em tempo real (supressão de ruído por IA, gate, EQ, compressor e limiter) e envia a voz por um microfone virtual (VB-Cable no Windows, criado pelo próprio MixerX no Linux).",
-    "category": "AudioVideo",
+    "category": "Music",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

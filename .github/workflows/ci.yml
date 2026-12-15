@@ -59,7 +59,7 @@ jobs:
       - name: 5. Bindings atualizados
         shell: bash
         run: |
-          cargo run -q -p mixerx --bin exportar_bindings
+          cargo run -q -p mixerx --features exportar-bindings --bin exportar_bindings
           git diff --exit-code -- web/src/bindings
 
       - name: 6. TypeScript e Biome
