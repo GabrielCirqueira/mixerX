@@ -107,7 +107,7 @@ function Linha({
 }
 
 /** Como o MixerX está agora: áudio, perfil, voz, monitor. */
-function Situacao() {
+export function Situacao() {
   const status = useStatusMotor()
   const atual = usePresetAtual()
   const voz = useVozAtual()

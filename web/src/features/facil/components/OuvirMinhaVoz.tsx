@@ -67,7 +67,7 @@ export function OuvirMinhaVoz() {
         padding: 18,
         borderRadius: 18,
         background: ouvindo
-          ? 'linear-gradient(135deg, rgba(47,224,138,0.16), rgba(17,17,20,1) 60%)'
+          ? 'linear-gradient(135deg, rgba(45,186,132,0.16), rgba(22,23,23,1) 60%)'
           : cores.cartao,
         border: `1px solid ${ouvindo ? cores.sinal : cores.bordaForte}`,
       }}
@@ -79,8 +79,8 @@ export function OuvirMinhaVoz() {
           borderRadius: 14,
           display: 'grid',
           placeItems: 'center',
-          background: ouvindo ? cores.sinal : cores.controle,
-          color: ouvindo ? '#03140b' : cores.textoSuave,
+          background: ouvindo ? cores.marca : cores.controle,
+          color: ouvindo ? '#ffffff' : cores.textoSuave,
           flexShrink: 0,
         }}
       >

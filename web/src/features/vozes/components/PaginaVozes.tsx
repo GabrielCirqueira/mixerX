@@ -38,7 +38,7 @@ function CartaoVoz({
           background: ativa ? cores.sinalSuave : cores.controle,
           border: `1px solid ${ativa ? cores.sinal : cores.borda}`,
           boxShadow: ativa
-            ? `0 0 0 1px ${cores.sinal} inset, 0 0 24px rgba(47,224,138,0.12)`
+            ? `0 0 0 1px ${cores.sinal} inset, 0 0 24px rgba(45,186,132,0.12)`
             : 'none',
           transition: 'background 120ms, border-color 120ms',
         }}
@@ -50,8 +50,8 @@ function CartaoVoz({
             width: 36,
             height: 36,
             borderRadius: 10,
-            background: ativa ? cores.sinal : cores.controleRealce,
-            color: ativa ? '#000' : cores.textoSuave,
+            background: ativa ? cores.marca : cores.controleRealce,
+            color: ativa ? '#ffffff' : cores.textoSuave,
           }}
         >
           <Icone size={18} />

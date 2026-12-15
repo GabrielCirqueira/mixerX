@@ -29,7 +29,7 @@ function barra(
   ctx.fillStyle = cores.controle
   ctx.fillRect(x, topo, largura, altura)
   const gradiente = ctx.createLinearGradient(0, topo + altura, 0, topo)
-  gradiente.addColorStop(0, '#1a8f58')
+  gradiente.addColorStop(0, '#007e51')
   gradiente.addColorStop(fracao(-18), cores.sinal)
   gradiente.addColorStop(fracao(-6), cores.alerta)
   gradiente.addColorStop(fracao(-3), cores.perigo)

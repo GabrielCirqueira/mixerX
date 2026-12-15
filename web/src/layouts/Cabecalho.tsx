@@ -3,32 +3,9 @@ import { useBypassGeral, useMudo, useStatusMotor } from '../features/motor/hooks
 import { SeletorPreset } from '../features/presets/components/SeletorPreset'
 import { Botao } from '../shared/components/Botao'
 import { Dica } from '../shared/components/Dica'
+import { MarcaMixerX } from '../shared/components/Logo'
 import { cores } from '../theme/sistema'
 import { IndicadorStatus } from './IndicadorStatus'
-
-function Marca() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <rect width="28" height="28" rx="8" fill={cores.cartao} stroke={cores.bordaForte} />
-        {[6, 10, 14, 18, 22].map((x, i) => (
-          <rect
-            key={x}
-            x={x - 1}
-            y={14 - [3, 6, 9, 6, 3][i]}
-            width="2"
-            height={[3, 6, 9, 6, 3][i] * 2}
-            rx="1"
-            fill={cores.sinal}
-          />
-        ))}
-      </svg>
-      <span style={{ fontSize: 16, fontWeight: 750, letterSpacing: -0.3 }}>
-        Mixer<span style={{ color: cores.sinal }}>X</span>
-      </span>
-    </div>
-  )
-}
 
 /** Marca, preset, status, bypass geral e configurações. */
 export function Cabecalho({
@@ -56,11 +33,11 @@ export function Cabecalho({
         gap: 16,
         padding: '12px 20px',
         borderBottom: `1px solid ${cores.borda}`,
-        background: 'rgba(0,0,0,0.85)',
+        background: cores.fundo,
         backdropFilter: 'blur(12px)',
       }}
     >
-      <Marca />
+      <MarcaMixerX compacta={compacto} />
       <div style={{ width: 1, height: 24, background: cores.borda }} />
       <SeletorPreset />
       <div style={{ flex: 1 }} />

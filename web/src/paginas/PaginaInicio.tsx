@@ -5,6 +5,7 @@ import { useStatusMotor } from '../features/motor/hooks/useMotor'
 import { usePresetAtual } from '../features/presets/hooks/usePresets'
 import { infoVoz } from '../features/vozes/catalogo'
 import { useVozAtual } from '../features/vozes/hooks/useVozes'
+import { Situacao } from '../layouts/PainelAgora'
 import { type Pagina as PaginaId, useNavegacao } from '../layouts/navegacao'
 import { cores } from '../theme/sistema'
 import { Caixa, Pagina } from './Pagina'
@@ -20,9 +21,11 @@ function Atalho({
   return (
     <button
       type="button"
-      className="mx-foco"
+      className="mx-foco mx-cartao-clicavel mx-c3"
       onClick={() => ir(pagina)}
       style={{
+        transition: 'background 140ms, border-color 140ms, transform 140ms',
+        minHeight: 132,
         display: 'flex',
         flexDirection: 'column',
         gap: 8,
@@ -98,14 +101,13 @@ export function PaginaInicio() {
           : 'O áudio não está rodando. Veja em “Áudio e fones” qual microfone e saída estão escolhidos.'
       }
     >
-      <OuvirMinhaVoz />
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 12,
-        }}
-      >
+      <div className="mx-bento">
+        <div className="mx-c8">
+          <OuvirMinhaVoz />
+        </div>
+        <div className="mx-c4">
+          <Situacao />
+        </div>
         <Atalho
           icone={Wand2}
           titulo="Perfil"
@@ -134,24 +136,26 @@ export function PaginaInicio() {
           texto="Grave 10 segundos e compare a voz original com a tratada."
           pagina="teste"
         />
+        <div className="mx-c12">
+          <Caixa titulo="Como usar no Discord">
+            <Passo
+              numero={1}
+              titulo="Escolha um perfil"
+              texto="Em “Perfis”, clique no que mais parece com o seu caso. Na dúvida, use “Padrão”."
+            />
+            <Passo
+              numero={2}
+              titulo="Ouça e ajuste"
+              texto="Clique em “Ouvir minha voz” e fale. Se algo incomodar, mexa em “Ajustes da voz”."
+            />
+            <Passo
+              numero={3}
+              titulo="No Discord"
+              texto="Configurações → Voz e vídeo → Dispositivo de entrada: “CABLE Output”. Desligue a supressão de ruído do Discord."
+            />
+          </Caixa>
+        </div>
       </div>
-      <Caixa titulo="Como usar no Discord">
-        <Passo
-          numero={1}
-          titulo="Escolha um perfil"
-          texto="Em “Perfis”, clique no que mais parece com o seu caso. Na dúvida, use “Padrão”."
-        />
-        <Passo
-          numero={2}
-          titulo="Ouça e ajuste"
-          texto="Clique em “Ouvir minha voz” e fale. Se algo incomodar, mexa em “Ajustes da voz”."
-        />
-        <Passo
-          numero={3}
-          titulo="No Discord"
-          texto="Configurações → Voz e vídeo → Dispositivo de entrada: “CABLE Output”. Desligue a supressão de ruído do Discord."
-        />
-      </Caixa>
     </Pagina>
   )
 }

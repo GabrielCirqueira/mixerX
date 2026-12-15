@@ -19,6 +19,7 @@ import { BannerAudio } from './BannerAudio'
 import { Cabecalho } from './Cabecalho'
 import { MenuLateral } from './MenuLateral'
 import { PainelAgora } from './PainelAgora'
+import { Rodape } from './Rodape'
 import { type Pagina, ProvedorNavegacao, useNavegacao } from './navegacao'
 
 function Conteudo({ pagina }: { pagina: Pagina }) {
@@ -89,6 +90,7 @@ function Estrutura() {
       {!painelFixo && agoraAberto && (
         <PainelAgora flutuante aoFechar={() => setAgoraAberto(false)} />
       )}
+      <Rodape />
       <AvisoBandeja />
     </div>
   )

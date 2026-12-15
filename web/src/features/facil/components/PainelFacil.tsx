@@ -85,7 +85,7 @@ function MedidorVolume() {
     const x = (db: number) => ((Math.max(-60, Math.min(0, db)) + 60) / 60) * largura
     ctx.fillStyle = cores.controle
     ctx.fillRect(0, 0, largura, altura)
-    ctx.fillStyle = 'rgba(47,224,138,0.18)'
+    ctx.fillStyle = 'rgba(45,186,132,0.18)'
     ctx.fillRect(x(-24), 0, x(-12) - x(-24), altura)
     const nivel = telemetria.current?.entrada.nivelDb ?? -60
     // O pico medido é o bruto do microfone; o que segue para os efeitos já passou pela

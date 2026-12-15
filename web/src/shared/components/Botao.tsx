@@ -10,13 +10,13 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const estilos: Record<Variante, { fundo: string; texto: string; borda: string }> = {
-  primario: { fundo: cores.sinal, texto: '#03140b', borda: cores.sinal },
+  primario: { fundo: cores.marca, texto: '#ffffff', borda: cores.marca },
   secundario: { fundo: cores.controle, texto: cores.texto, borda: cores.bordaForte },
   perigo: { fundo: cores.perigoSuave, texto: cores.perigo, borda: 'rgba(255,77,97,0.4)' },
   fantasma: { fundo: 'transparent', texto: cores.textoSuave, borda: 'transparent' },
 }
 
-/** Botão do MixerX (preto, com variantes de destaque). */
+/** Botão do MixerX (padrão CirqueiraX: verde da marca no principal, grafite nos demais). */
 export function Botao({
   variante = 'secundario',
   icone,
@@ -29,7 +29,7 @@ export function Botao({
   return (
     <button
       type="button"
-      className="mx-foco mx-botao"
+      className={`mx-foco mx-botao mx-botao-${variante}`}
       {...resto}
       style={{
         display: 'inline-flex',
@@ -39,7 +39,7 @@ export function Botao({
         height: compacto ? 30 : 36,
         padding: children ? (compacto ? '0 10px' : '0 14px') : 0,
         width: children ? undefined : compacto ? 30 : 36,
-        borderRadius: 9,
+        borderRadius: 10,
         fontSize: 13,
         fontWeight: 600,
         cursor: resto.disabled ? 'not-allowed' : 'pointer',

@@ -6,6 +6,12 @@ import { App } from './App'
 import { OverlayMudo } from './layouts/OverlayMudo'
 import { Notificacoes } from './shared/components/Notificacoes'
 import { sistema } from './theme/sistema'
+import '@fontsource/lato/400.css'
+import '@fontsource/lato/700.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
+import '@fontsource/poppins/800.css'
 import './index.css'
 
 const clienteConsultas = new QueryClient({

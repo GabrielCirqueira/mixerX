@@ -85,7 +85,7 @@ export function Dica({
               fontSize: 12.5,
               lineHeight: 1.55,
               color: cores.texto,
-              background: '#1b1d22',
+              background: '#1f2221',
               border: `1px solid ${cores.bordaForte}`,
               boxShadow: '0 14px 34px rgba(0,0,0,0.65)',
               pointerEvents: 'none',

@@ -1,22 +1,31 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
 
 /**
- * Paleta do MixerX: preto puro, superfícies em grafite e verde de sinal como destaque.
+ * Paleta do MixerX, a mesma do CirqueiraX: tema escuro grafite (#121315 / #161717), cinzas
+ * levemente esverdeados e o verde da marca (#009966; claro #2dba84 para destaques no escuro).
  * Âmbar e vermelho só aparecem para alerta e para a zona quente dos medidores.
  */
 export const cores = {
-  fundo: '#000000',
-  painel: '#0a0a0c',
-  cartao: '#111114',
-  controle: '#18181d',
-  controleRealce: '#202027',
-  borda: '#1f1f26',
-  bordaForte: '#2c2c35',
-  texto: '#f4f4f6',
-  textoSuave: '#9b9ba8',
-  textoApagado: '#5f5f6b',
-  sinal: '#2fe08a',
-  sinalSuave: 'rgba(47, 224, 138, 0.14)',
+  fundo: '#121315',
+  painel: '#161717',
+  cartao: '#1b1d1c',
+  controle: '#212423',
+  controleRealce: '#292d2b',
+  borda: '#252927',
+  bordaForte: '#323735',
+  texto: '#f9fbfa',
+  textoSuave: '#a4aca8',
+  textoApagado: '#6c7470',
+  /** Verde claro da marca: estados ligados, medidores e destaques. */
+  sinal: '#2dba84',
+  sinalSuave: 'rgba(45, 186, 132, 0.14)',
+  /** Verde da marca: botões principais. */
+  marca: '#009966',
+  marcaHover: '#007e51',
+  /** Fundo do símbolo do X. */
+  marcaFundo: '#141816',
+  /** Verde-água da peça esquerda do X. */
+  marcaAgua: '#00ba9c',
   alerta: '#f6b93b',
   alertaSuave: 'rgba(246, 185, 59, 0.14)',
   perigo: '#ff4d61',
@@ -25,7 +34,8 @@ export const cores = {
 } as const
 
 export const fontes = {
-  corpo: '"Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif',
+  corpo: '"Lato", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif',
+  titulo: '"Poppins", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
   numeros: '"JetBrains Mono", "Cascadia Mono", "SF Mono", Consolas, monospace',
 } as const
 
@@ -50,12 +60,13 @@ const config = defineConfig({
     },
     '*::-webkit-scrollbar-track': { background: 'transparent' },
     'input, textarea': { userSelect: 'text' },
+    'h1, h2, h3, h4': { fontFamily: fontes.titulo, letterSpacing: '-0.01em' },
   },
   theme: {
     tokens: {
       fonts: {
         body: { value: fontes.corpo },
-        heading: { value: fontes.corpo },
+        heading: { value: fontes.titulo },
         mono: { value: fontes.numeros },
       },
     },

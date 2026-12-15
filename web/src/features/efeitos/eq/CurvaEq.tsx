@@ -14,7 +14,7 @@ const G_MAX = 18
 const ESPECTRO_MIN = -90
 const ESPECTRO_MAX = -10
 const GRADE_HZ = [50, 100, 200, 500, 1000, 2000, 5000, 10000]
-const CORES_BANDAS = ['#2fe08a', '#5ad1ff', '#a98bff', '#ff8bd1', '#f6b93b', '#ff7a59']
+const CORES_BANDAS = ['#2dba84', '#5ad1ff', '#a98bff', '#ff8bd1', '#f6b93b', '#ff7a59']
 
 const xDe = (hz: number) => Math.log(hz / F_MIN) / Math.log(F_MAX / F_MIN)
 const hzDe = (x: number) => F_MIN * (F_MAX / F_MIN) ** limitar(x, 0, 1)
@@ -48,8 +48,8 @@ export function CurvaEq({ config, aoMudarBanda }: Props) {
     const eixo = frequencias.data
     if (!bandas || !eixo || bandas.length === 0) return
     const gradiente = ctx.createLinearGradient(0, 0, 0, altura)
-    gradiente.addColorStop(0, 'rgba(47, 224, 138, 0.35)')
-    gradiente.addColorStop(1, 'rgba(47, 224, 138, 0.02)')
+    gradiente.addColorStop(0, 'rgba(45,186,132, 0.35)')
+    gradiente.addColorStop(1, 'rgba(45,186,132, 0.02)')
     ctx.beginPath()
     ctx.moveTo(0, altura)
     bandas.forEach((db, i) => {

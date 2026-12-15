@@ -4,11 +4,11 @@
 }
 
 ::selection {
-  background: rgba(47, 224, 138, 0.3);
+  background: rgba(0, 153, 102, 0.35);
 }
 
 .mx-foco:focus-visible {
-  outline: 2px solid #2fe08a;
+  outline: 2px solid #2dba84;
   outline-offset: 2px;
 }
 
@@ -35,8 +35,34 @@ body {
   animation: mx-pulso 1.8s ease-in-out infinite;
 }
 
+.mx-botao {
+  transition: background 140ms ease, border-color 140ms ease, filter 140ms ease, transform 80ms ease;
+}
+
 .mx-botao:not(:disabled):hover {
   filter: brightness(1.15);
+}
+
+.mx-botao-primario:not(:disabled):hover {
+  filter: none;
+  background: #007e51 !important;
+  border-color: #007e51 !important;
+}
+
+.mx-botao:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+/* Todo elemento clicável reage ao passar o mouse (padrão CirqueiraX). */
+button:not(.mx-botao):not(:disabled) {
+  transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms
+    ease;
+}
+
+button[aria-pressed="false"]:not(:disabled):hover,
+nav button:not([aria-current="page"]):hover {
+  background: #292d2b !important;
+  border-color: #3a3f3d !important;
 }
 
 @keyframes mx-girar {
@@ -47,4 +73,49 @@ body {
 
 .mx-girar {
   animation: mx-girar 1.2s linear infinite;
+}
+
+/* Grade "bento" de 12 colunas (padrão CirqueiraX): vira 1 coluna em telas estreitas. */
+.mx-bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mx-bento > .mx-c3 {
+  grid-column: span 3;
+}
+
+.mx-bento > .mx-c4 {
+  grid-column: span 4;
+}
+
+.mx-bento > .mx-c6 {
+  grid-column: span 6;
+}
+
+.mx-bento > .mx-c8 {
+  grid-column: span 8;
+}
+
+.mx-bento > .mx-c12 {
+  grid-column: span 12;
+}
+
+@media (max-width: 1500px) {
+  .mx-bento > .mx-c3 {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 1180px) {
+  .mx-bento > * {
+    grid-column: span 12 !important;
+  }
+}
+
+.mx-cartao-clicavel:hover {
+  border-color: #3a3f3d !important;
+  background: #1b1d1c !important;
+  transform: translateY(-1px);
 }
