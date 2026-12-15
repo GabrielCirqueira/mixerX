@@ -45,3 +45,5 @@
 | M31 | Instalação de verdade no Windows (sem modo dev) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M32 | Quebra de linha LF no checkout do Windows (CI) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M33 | Política do cargo-deny na CI (`bans` e `advisories`) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M34 | Processadores DSP estéreo para o áudio dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M35 | Presets de saída (perfis dos fones) com 10 perfis de fábrica | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |

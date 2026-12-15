@@ -1,0 +1,12 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000008",
+  "nome": "Volume máximo (+22 dB)",
+  "bypass_geral": false,
+  "efeitos": {
+    "volume_extra": { "ativo": true, "ganho_db": 22.0 },
+    "compressor": { "ativo": true, "limiar_db": -20.0, "razao": 6.0, "ataque_ms": 3.0, "release_ms": 120.0, "compensacao_db": 4.0 },
+    "limiter": { "ativo": true, "teto_db": -0.2, "release_ms": 40.0 }
+  }
+}
+

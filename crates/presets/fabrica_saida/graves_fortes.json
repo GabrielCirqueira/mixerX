@@ -1,0 +1,11 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000002",
+  "nome": "Graves fortes",
+  "bypass_geral": false,
+  "efeitos": {
+    "graves": { "ativo": true, "ganho_db": 8.0, "frequencia_hz": 85.0, "pegada_pct": 30.0, "corte_sub_grave": true },
+    "agudos": { "ativo": true, "ganho_db": 2.5, "frequencia_hz": 7500.0 }
+  }
+}
+

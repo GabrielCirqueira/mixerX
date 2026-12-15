@@ -1,0 +1,27 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000005",
+  "nome": "Jogos (ouvir passos)",
+  "bypass_geral": false,
+  "efeitos": {
+    "graves": { "ativo": true, "ganho_db": -4.0, "frequencia_hz": 110.0, "pegada_pct": 0.0, "corte_sub_grave": true },
+    "agudos": { "ativo": true, "ganho_db": 4.5, "frequencia_hz": 4000.0 },
+    "eq": {
+      "ativo": true,
+      "bandas": [
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 31.0, "ganho_db": -5.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 63.0, "ganho_db": -4.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 125.0, "ganho_db": -2.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 250.0, "ganho_db": 0.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 500.0, "ganho_db": 1.5, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 1000.0, "ganho_db": 4.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 2000.0, "ganho_db": 6.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 4000.0, "ganho_db": 5.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 8000.0, "ganho_db": 2.0, "q": 1.1 },
+        { "ativa": true, "tipo": "sino", "frequencia_hz": 16000.0, "ganho_db": 0.0, "q": 1.1 }
+      ]
+    },
+    "compressor": { "ativo": true, "limiar_db": -24.0, "razao": 5.0, "ataque_ms": 4.0, "release_ms": 140.0, "compensacao_db": 6.0 }
+  }
+}
+

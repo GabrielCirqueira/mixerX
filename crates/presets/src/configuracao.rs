@@ -112,6 +112,16 @@ impl Default for PreferenciasVoz {
 }
 
 #[cfg_attr(feature = "specta", derive(specta::Type))]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PreferenciasSaida {
+    pub ativo: bool,
+    pub dispositivo_fonte: Option<String>,
+    pub dispositivo_fones: Option<String>,
+    pub preset_ativo: Option<PresetId>,
+}
+
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ConfiguracaoApp {
@@ -124,6 +134,7 @@ pub struct ConfiguracaoApp {
     pub monitor: PreferenciasMonitor,
     pub fallback_entrada: FallbackEntrada,
     pub voz: PreferenciasVoz,
+    pub saida_fones: PreferenciasSaida,
 }
 
 impl Default for ConfiguracaoApp {
@@ -138,6 +149,7 @@ impl Default for ConfiguracaoApp {
             monitor: PreferenciasMonitor::default(),
             fallback_entrada: FallbackEntrada::default(),
             voz: PreferenciasVoz::default(),
+            saida_fones: PreferenciasSaida::default(),
         }
     }
 }

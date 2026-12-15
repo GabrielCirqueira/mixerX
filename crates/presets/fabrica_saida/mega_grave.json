@@ -1,0 +1,12 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000003",
+  "nome": "Mega grave",
+  "bypass_geral": false,
+  "efeitos": {
+    "graves": { "ativo": true, "ganho_db": 13.5, "frequencia_hz": 75.0, "pegada_pct": 55.0, "corte_sub_grave": true },
+    "agudos": { "ativo": true, "ganho_db": 3.0, "frequencia_hz": 8000.0 },
+    "compressor": { "ativo": true, "limiar_db": -14.0, "razao": 3.5, "ataque_ms": 12.0, "release_ms": 160.0, "compensacao_db": 2.5 }
+  }
+}
+

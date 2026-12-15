@@ -1,0 +1,13 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000010",
+  "nome": "Volume estourado",
+  "bypass_geral": false,
+  "efeitos": {
+    "volume_extra": { "ativo": true, "ganho_db": 12.0 },
+    "graves": { "ativo": true, "ganho_db": 15.0, "frequencia_hz": 95.0, "pegada_pct": 85.0, "corte_sub_grave": false },
+    "estourado": { "ativo": true, "modo": "agressivo", "drive_db": 30.0, "mistura_pct": 100.0, "teto_db": 0.0 },
+    "limiter": { "ativo": true, "teto_db": 0.0, "release_ms": 25.0 }
+  }
+}
+

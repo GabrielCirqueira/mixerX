@@ -5,6 +5,7 @@ pub mod filtros;
 pub mod medicao;
 pub mod processador;
 pub mod ruido;
+pub mod saida;
 pub mod sinal;
 pub mod suavizacao;
 #[cfg(any(test, feature = "testes"))]

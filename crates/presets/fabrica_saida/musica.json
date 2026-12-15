@@ -1,0 +1,12 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000004",
+  "nome": "Música e imersão",
+  "bypass_geral": false,
+  "efeitos": {
+    "graves": { "ativo": true, "ganho_db": 5.0, "frequencia_hz": 90.0, "pegada_pct": 20.0, "corte_sub_grave": true },
+    "agudos": { "ativo": true, "ganho_db": 3.5, "frequencia_hz": 9000.0 },
+    "espacial": { "ativo": true, "largura_pct": 125.0, "balanco_pct": 0.0 }
+  }
+}
+

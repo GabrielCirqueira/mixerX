@@ -148,3 +148,23 @@
 - **Arquivos**: `deny.toml`, `Cargo.toml`, `app/Cargo.toml`, `crates/*/Cargo.toml`
 
 ---
+
+### ✅ Melhoria 34 — Processadores DSP estéreo para o áudio dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O crate `dsp` só possuía processadores mono voltados à voz do microfone; para tratar o áudio que sai nos fones era necessário processamento estéreo real sem perder imagem espacial.
+- **Solução**: Criado `dsp::saida` com processadores estéreo sem alocação na thread de áudio e parâmetros suavizados: `ReforcoGraves` (prateleira + harmônicos graves + corte sub-sônico de 25 Hz), `ClarezaAgudos`, `EqualizadorSaida` de 10 bandas (31 Hz a 16 kHz) + cálculo da curva combinada em frequência, `CompressorEstereo` linkado entre L/R, `Estourado` (modos `Quente` e `Agressivo` com drive, mistura e teto), `EspacialEstereo` (abertura Mid/Side 0–200 % e balanço L/R), `GanhoEstereo` (volume extra até +36 dB e volume mestre) e `LimiterEstereo`.
+- **Arquivos**: `crates/dsp/src/lib.rs`, `crates/dsp/src/saida.rs`, `crates/dsp/src/saida/{graves.rs, agudos.rs, equalizador.rs, compressor.rs, estourado.rs, espacial.rs, limiter.rs}`
+
+---
+
+### ✅ Melhoria 35 — Presets de saída (perfis dos fones) com 10 perfis de fábrica
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O crate `presets` só guardava perfis de voz do microfone; o mixer de saída precisava de perfis próprios (criar, editar, duplicar, exportar) sem misturar com os de voz.
+- **Solução**: Criado `presets::saida` com `PresetSaida`/`EfeitosSaida` (graves, agudos, EQ de 10 bandas, compressor, estourado, espacial, ganho e limiter), `ArmazenamentoSaida` (pasta `presets_saida`, exportação `.mixerx-audio.json`, perfis de fábrica somente leitura), `SalvamentoAutomaticoSaida` e `PreferenciasSaida` na configuração do app. Dez perfis de fábrica em JSON: Padrão, Música, Cinema, Graves fortes, Mega grave, Volume extra, Volume máximo, Estourado quente, Estourado extremo e Jogos (ouvir passos). Teste valida que todos carregam e respeitam os limites.
+- **Arquivos**: `crates/presets/src/saida.rs`, `crates/presets/src/saida/{efeitos.rs, armazenamento.rs, fabrica.rs}`, `crates/presets/fabrica_saida/*.json`, `crates/presets/src/configuracao.rs`, `crates/presets/src/lib.rs`
+
+---
