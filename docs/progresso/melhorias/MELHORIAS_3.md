@@ -154,3 +154,13 @@
 - **Arquivos**: crates/dispositivos/src/configuracao.rs, crates/dispositivos/src/roteamento.rs, app/tauri.conf.json
 
 ---
+
+### ✅ Melhoria 56 — CI: clippy map_unwrap_or e benchmark com --noplot
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Linux: map(..).unwrap_or_default() em cabo_linux.rs (map_unwrap_or). Benchmarks: 'cargo bench -p dsp -- --noplot' repassava --noplot também aos testes da lib, que não reconhecem a opção.
+- **Solução**: map_or_else no pactl_em_ingles. O CI passa a rodar só o benchmark do Criterion: cargo bench -p dsp --bench processamento -- --noplot. Conferi que ele compila localmente com --no-run.
+- **Arquivos**: .github/workflows/ci.yml, crates/dispositivos/src/cabo_linux.rs
+
+---

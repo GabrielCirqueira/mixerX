@@ -159,8 +159,10 @@ fn pactl_em_ingles(tipo: &str) -> String {
         .env("LC_ALL", "C")
         .args(["list", tipo])
         .output()
-        .map(|saida| String::from_utf8_lossy(&saida.stdout).into_owned())
-        .unwrap_or_default()
+        .map_or_else(
+            |_erro| String::new(),
+            |saida| String::from_utf8_lossy(&saida.stdout).into_owned(),
+        )
 }
 
 /// Nomes de saídas e entradas cuja porta ativa está desconectada (HDMI sem monitor, fone sem plugue).
