@@ -44,6 +44,29 @@ export const commands = {
 	exportarTesteMic: (options?: InvokeOptions) => __TAURI_INVOKE<null>("exportar_teste_mic", undefined, options),
 	vozAtual: (options?: InvokeOptions) => __TAURI_INVOKE<PreferenciasVoz_Serialize>("voz_atual", undefined, options),
 	definirVoz: (preferencias: PreferenciasVoz_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PreferenciasVoz_Serialize>("definir_voz", { preferencias }, options),
+	listarFontesSom: (options?: InvokeOptions) => __TAURI_INVOKE<Dispositivo[]>("listar_fontes_som", undefined, options),
+	listarFonesSaida: (options?: InvokeOptions) => __TAURI_INVOKE<Dispositivo[]>("listar_fones_saida", undefined, options),
+	statusSaida: (options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("status_saida", undefined, options),
+	iniciarSaida: (options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("iniciar_saida", undefined, options),
+	pararSaida: (options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("parar_saida", undefined, options),
+	escolherFonteSom: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("escolher_fonte_som", { id }, options),
+	escolherFones: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("escolher_fones", { id }, options),
+	abrirCanalSaida: (canal: Channel<PacoteSaida>, options?: InvokeOptions) => __TAURI_INVOKE<null>("abrir_canal_saida", { canal }, options),
+	ajustarSaida: (efeitos: EfeitosSaida_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("ajustar_saida", { efeitos }, options),
+	definirBypassSaida: (bypass: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("definir_bypass_saida", { bypass }, options),
+	efeitosSaidaPadrao: (options?: InvokeOptions) => __TAURI_INVOKE<EfeitosSaida_Serialize>("efeitos_saida_padrao", undefined, options),
+	perfisProntosSaida: (options?: InvokeOptions) => __TAURI_INVOKE<PresetSaida_Serialize[]>("perfis_prontos_saida", undefined, options),
+	listarPresetsSaida: (options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset[]>("listar_presets_saida", undefined, options),
+	presetSaidaAtual: (options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("preset_saida_atual", undefined, options),
+	aplicarPresetSaida: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("aplicar_preset_saida", { id }, options),
+	salvarPresetSaida: (options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("salvar_preset_saida", undefined, options),
+	salvarPresetSaidaComo: (nome: string, options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("salvar_preset_saida_como", { nome }, options),
+	renomearPresetSaida: (id: PresetId, nome: string, options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("renomear_preset_saida", { id, nome }, options),
+	duplicarPresetSaida: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset>("duplicar_preset_saida", { id }, options),
+	apagarPresetSaida: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<PresetSaidaAtual_Serialize>("apagar_preset_saida", { id }, options),
+	importarPresetSaida: (options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset>("importar_preset_saida", undefined, options),
+	exportarPresetSaida: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<null>("exportar_preset_saida", { id }, options),
+	respostaTomSaida: (eq: ConfigEqSaida_Deserialize, graves: ConfigGravesSaida_Deserialize, agudos: ConfigAgudosSaida_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<RespostaEq>("resposta_tom_saida", { eq, graves, agudos }, options),
 	definirMudo: (mudo: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StatusMotor_Serialize>("definir_mudo", { mudo }, options),
 	confirmarAvisoBandeja: (options?: InvokeOptions) => __TAURI_INVOKE<null>("confirmar_aviso_bandeja", undefined, options),
 	sairDoApp: (options?: InvokeOptions) => __TAURI_INVOKE<null>("sair_do_app", undefined, options),
@@ -57,6 +80,8 @@ export const events = {
 	motorAlerta: makeEvent<MotorAlerta, MotorAlerta>("motor:alerta"),
 	motorEstado: makeEvent<MotorEstado_Serialize, MotorEstado_Deserialize>("motor:estado"),
 	presetAlterado: makeEvent<PresetAlterado_Serialize, PresetAlterado_Deserialize>("preset:alterado"),
+	presetSaidaAlterado: makeEvent<PresetSaidaAlterado_Serialize, PresetSaidaAlterado_Deserialize>("saida:preset-alterado"),
+	saidaEstado: makeEvent<SaidaEstado_Serialize, SaidaEstado_Deserialize>("saida:estado"),
 	testePronto: makeEvent<TesteMicPronto_Serialize, TesteMicPronto_Deserialize>("teste:pronto"),
 };
 
@@ -139,6 +164,20 @@ export type Atalhos_Serialize = {
 
 export type CodigoErro = "motor" | "dispositivo" | "cabo_virtual_ausente" | "plataforma_nao_suportada" | "preset" | "preset_somente_leitura" | "preset_nao_encontrado" | "cancelado" | "interno";
 
+export type ConfigAgudosSaida = ConfigAgudosSaida_Serialize | ConfigAgudosSaida_Deserialize;
+
+export type ConfigAgudosSaida_Deserialize = {
+	ativo?: boolean,
+	ganho_db?: number | null,
+	frequencia_hz?: number | null,
+};
+
+export type ConfigAgudosSaida_Serialize = {
+	ativo: boolean,
+	ganho_db: number | null,
+	frequencia_hz: number | null,
+};
+
 export type ConfigBandaEq = ConfigBandaEq_Serialize | ConfigBandaEq_Deserialize;
 
 export type ConfigBandaEq_Deserialize = {
@@ -158,6 +197,26 @@ export type ConfigBandaEq_Serialize = {
 };
 
 export type ConfigCompressor = ConfigCompressor_Serialize | ConfigCompressor_Deserialize;
+
+export type ConfigCompressorSaida = ConfigCompressorSaida_Serialize | ConfigCompressorSaida_Deserialize;
+
+export type ConfigCompressorSaida_Deserialize = {
+	ativo?: boolean,
+	limiar_db?: number | null,
+	razao?: number | null,
+	ataque_ms?: number | null,
+	release_ms?: number | null,
+	compensacao_db?: number | null,
+};
+
+export type ConfigCompressorSaida_Serialize = {
+	ativo: boolean,
+	limiar_db: number | null,
+	razao: number | null,
+	ataque_ms: number | null,
+	release_ms: number | null,
+	compensacao_db: number | null,
+};
 
 export type ConfigCompressor_Deserialize = {
 	ativo?: boolean,
@@ -201,6 +260,18 @@ export type ConfigDeEsser_Serialize = {
 
 export type ConfigEq = ConfigEq_Serialize | ConfigEq_Deserialize;
 
+export type ConfigEqSaida = ConfigEqSaida_Serialize | ConfigEqSaida_Deserialize;
+
+export type ConfigEqSaida_Deserialize = {
+	ativo?: boolean,
+	bandas?: [ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize],
+};
+
+export type ConfigEqSaida_Serialize = {
+	ativo: boolean,
+	bandas: [ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize],
+};
+
 export type ConfigEq_Deserialize = {
 	ativo?: boolean,
 	bandas?: [ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize, ConfigBandaEq_Deserialize],
@@ -209,6 +280,38 @@ export type ConfigEq_Deserialize = {
 export type ConfigEq_Serialize = {
 	ativo: boolean,
 	bandas: [ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize, ConfigBandaEq_Serialize],
+};
+
+export type ConfigEspacialSaida = ConfigEspacialSaida_Serialize | ConfigEspacialSaida_Deserialize;
+
+export type ConfigEspacialSaida_Deserialize = {
+	ativo?: boolean,
+	largura_pct?: number | null,
+	balanco_pct?: number | null,
+};
+
+export type ConfigEspacialSaida_Serialize = {
+	ativo: boolean,
+	largura_pct: number | null,
+	balanco_pct: number | null,
+};
+
+export type ConfigEstouradoSaida = ConfigEstouradoSaida_Serialize | ConfigEstouradoSaida_Deserialize;
+
+export type ConfigEstouradoSaida_Deserialize = {
+	ativo?: boolean,
+	modo?: ModoEstouradoConfig,
+	drive_db?: number | null,
+	mistura_pct?: number | null,
+	teto_db?: number | null,
+};
+
+export type ConfigEstouradoSaida_Serialize = {
+	ativo: boolean,
+	modo: ModoEstouradoConfig,
+	drive_db: number | null,
+	mistura_pct: number | null,
+	teto_db: number | null,
 };
 
 export type ConfigGanho = ConfigGanho_Serialize | ConfigGanho_Deserialize;
@@ -243,7 +346,39 @@ export type ConfigGate_Serialize = {
 	lookahead_ms: number | null,
 };
 
+export type ConfigGravesSaida = ConfigGravesSaida_Serialize | ConfigGravesSaida_Deserialize;
+
+export type ConfigGravesSaida_Deserialize = {
+	ativo?: boolean,
+	ganho_db?: number | null,
+	frequencia_hz?: number | null,
+	pegada_pct?: number | null,
+	corte_sub_grave?: boolean,
+};
+
+export type ConfigGravesSaida_Serialize = {
+	ativo: boolean,
+	ganho_db: number | null,
+	frequencia_hz: number | null,
+	pegada_pct: number | null,
+	corte_sub_grave: boolean,
+};
+
 export type ConfigLimiter = ConfigLimiter_Serialize | ConfigLimiter_Deserialize;
+
+export type ConfigLimiterSaida = ConfigLimiterSaida_Serialize | ConfigLimiterSaida_Deserialize;
+
+export type ConfigLimiterSaida_Deserialize = {
+	ativo?: boolean,
+	teto_db?: number | null,
+	release_ms?: number | null,
+};
+
+export type ConfigLimiterSaida_Serialize = {
+	ativo: boolean,
+	teto_db: number | null,
+	release_ms: number | null,
+};
 
 export type ConfigLimiter_Deserialize = {
 	teto_db?: number | null,
@@ -309,6 +444,7 @@ export type ConfiguracaoApp_Deserialize = {
 	monitor?: PreferenciasMonitor_Deserialize,
 	fallback_entrada?: FallbackEntrada,
 	voz?: PreferenciasVoz_Deserialize,
+	saida_fones?: PreferenciasSaida_Deserialize,
 };
 
 export type ConfiguracaoApp_Serialize = {
@@ -321,6 +457,7 @@ export type ConfiguracaoApp_Serialize = {
 	monitor: PreferenciasMonitor_Serialize,
 	fallback_entrada: FallbackEntrada,
 	voz: PreferenciasVoz_Serialize,
+	saida_fones: PreferenciasSaida_Serialize,
 };
 
 export type DeteccaoConfig = "pico" | "rms";
@@ -372,12 +509,40 @@ export type EfeitosPreset_Serialize = {
 	limiter: ConfigLimiter_Serialize,
 };
 
+export type EfeitosSaida = EfeitosSaida_Serialize | EfeitosSaida_Deserialize;
+
+export type EfeitosSaida_Deserialize = {
+	volume_extra?: ConfigGanho_Deserialize,
+	graves?: ConfigGravesSaida_Deserialize,
+	agudos?: ConfigAgudosSaida_Deserialize,
+	eq?: ConfigEqSaida_Deserialize,
+	compressor?: ConfigCompressorSaida_Deserialize,
+	estourado?: ConfigEstouradoSaida_Deserialize,
+	espacial?: ConfigEspacialSaida_Deserialize,
+	volume_mestre?: ConfigGanho_Deserialize,
+	limiter?: ConfigLimiterSaida_Deserialize,
+};
+
+export type EfeitosSaida_Serialize = {
+	volume_extra: ConfigGanho_Serialize,
+	graves: ConfigGravesSaida_Serialize,
+	agudos: ConfigAgudosSaida_Serialize,
+	eq: ConfigEqSaida_Serialize,
+	compressor: ConfigCompressorSaida_Serialize,
+	estourado: ConfigEstouradoSaida_Serialize,
+	espacial: ConfigEspacialSaida_Serialize,
+	volume_mestre: ConfigGanho_Serialize,
+	limiter: ConfigLimiterSaida_Serialize,
+};
+
 export type ErroComando = {
 	codigo: CodigoErro,
 	mensagem: string,
 };
 
 export type EstadoMotor = { tipo: "parado" } | { tipo: "iniciando" } | { tipo: "rodando" } | { tipo: "reconectando"; tentativas: number; motivo: string } | { tipo: "falhou"; motivo: string };
+
+export type EstadoSaida = { tipo: "parado" } | { tipo: "rodando" } | { tipo: "falhou"; motivo: string };
 
 export type EstadoTeste = EstadoTeste_Serialize | EstadoTeste_Deserialize;
 
@@ -419,6 +584,8 @@ export type Medidor = {
 	picoDb: number | null,
 };
 
+export type ModoEstouradoConfig = "quente" | "agressivo";
+
 export type MotorAlerta = {
 	tipo: TipoAlerta,
 	mensagem: string,
@@ -431,6 +598,16 @@ export type MotorEstado_Deserialize = StatusMotor_Deserialize;
 export type MotorEstado_Serialize = StatusMotor_Serialize;
 
 export type OrigemPreset = "fabrica" | "usuario";
+
+export type PacoteSaida = {
+	esquerdo: Medidor,
+	direito: Medidor,
+	reducaoCompressorDb: number | null,
+	reducaoLimiterDb: number | null,
+	cargaCpu: number | null,
+	latenciaMs: number | null,
+	underruns: number,
+};
 
 export type PacoteTelemetria = {
 	entrada: Medidor,
@@ -481,6 +658,22 @@ export type PreferenciasMonitor_Serialize = {
 	volume_db: number,
 };
 
+export type PreferenciasSaida = PreferenciasSaida_Serialize | PreferenciasSaida_Deserialize;
+
+export type PreferenciasSaida_Deserialize = {
+	ativo?: boolean,
+	dispositivo_fonte?: string | null,
+	dispositivo_fones?: string | null,
+	preset_ativo?: PresetId | null,
+};
+
+export type PreferenciasSaida_Serialize = {
+	ativo: boolean,
+	dispositivo_fonte: string | null,
+	dispositivo_fones: string | null,
+	preset_ativo: PresetId | null,
+};
+
 export type PreferenciasVoz = PreferenciasVoz_Serialize | PreferenciasVoz_Deserialize;
 
 export type PreferenciasVoz_Deserialize = {
@@ -516,6 +709,48 @@ export type PresetAtual_Serialize = {
 };
 
 export type PresetId = string;
+
+export type PresetSaida = PresetSaida_Serialize | PresetSaida_Deserialize;
+
+export type PresetSaidaAlterado = PresetSaidaAlterado_Serialize | PresetSaidaAlterado_Deserialize;
+
+export type PresetSaidaAlterado_Deserialize = PresetSaidaAtual_Deserialize;
+
+export type PresetSaidaAlterado_Serialize = PresetSaidaAtual_Serialize;
+
+export type PresetSaidaAtual = PresetSaidaAtual_Serialize | PresetSaidaAtual_Deserialize;
+
+export type PresetSaidaAtual_Deserialize = {
+	preset: PresetSaida_Deserialize,
+	origem: OrigemPreset,
+	alterado: boolean,
+};
+
+export type PresetSaidaAtual_Serialize = {
+	preset: PresetSaida_Serialize,
+	origem: OrigemPreset,
+	alterado: boolean,
+};
+
+export type PresetSaida_Deserialize = {
+	versao: number,
+	id: PresetId,
+	nome: string,
+	criado_em_ms?: number,
+	alterado_em_ms?: number,
+	bypass_geral?: boolean,
+	efeitos?: EfeitosSaida_Deserialize,
+};
+
+export type PresetSaida_Serialize = {
+	versao: number,
+	id: PresetId,
+	nome: string,
+	criado_em_ms: number,
+	alterado_em_ms: number,
+	bypass_geral: boolean,
+	efeitos: EfeitosSaida_Serialize,
+};
 
 export type Preset_Deserialize = {
 	versao: number,
@@ -553,6 +788,12 @@ export type ResumoPreset = {
 	origem: OrigemPreset,
 	alterado_em_ms: number,
 };
+
+export type SaidaEstado = SaidaEstado_Serialize | SaidaEstado_Deserialize;
+
+export type SaidaEstado_Deserialize = StatusSaida_Deserialize;
+
+export type SaidaEstado_Serialize = StatusSaida_Serialize;
 
 export type StatusCaboVirtual = StatusCaboVirtual_Serialize | StatusCaboVirtual_Deserialize;
 
@@ -604,6 +845,22 @@ export type StatusMotor_Serialize = {
 	bypass: boolean,
 	supressaoRuidoDisponivel: boolean,
 	mudo: boolean,
+};
+
+export type StatusSaida = StatusSaida_Serialize | StatusSaida_Deserialize;
+
+export type StatusSaida_Deserialize = {
+	estado: EstadoSaida,
+	fonte?: Dispositivo | null,
+	fones?: Dispositivo | null,
+	bypass: boolean,
+};
+
+export type StatusSaida_Serialize = {
+	estado: EstadoSaida,
+	fonte: Dispositivo | null,
+	fones: Dispositivo | null,
+	bypass: boolean,
 };
 
 export type TesteMicPronto = TesteMicPronto_Serialize | TesteMicPronto_Deserialize;

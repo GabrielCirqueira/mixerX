@@ -211,3 +211,13 @@
 - **Arquivos**: `app/src/comandos/saida.rs`, `app/src/comandos.rs`, `app/src/eventos.rs`, `app/src/saida/telemetria.rs`, `app/src/telemetria.rs`, `app/src/lib.rs`
 
 ---
+
+### ✅ Melhoria 40 — Bindings TypeScript do mixer dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O frontend não conhecia os comandos, eventos e tipos do mixer dos fones; o `make bindings` não roda nesta máquina (faltam as bibliotecas do webkit2gtk).
+- **Solução**: Escritos à mão, no mesmo formato do tauri-specta (ordem alfabética, variantes `_Serialize`/`_Deserialize`): 23 comandos, eventos `saidaEstado` e `presetSaidaAlterado`, `EfeitosSaida` com EQ de 10 bandas, `PresetSaida`, `PresetSaidaAtual`, `StatusSaida`, `PacoteSaida` e `PreferenciasSaida` em `ConfiguracaoApp`. Rodar `make bindings` localmente deve regenerar o arquivo; qualquer diferença vem do gerador.
+- **Arquivos**: `web/src/bindings/index.ts`
+
+---

@@ -9,6 +9,7 @@
 > Os detalhes de cada melhoria estão nos arquivos paginados desta pasta:
 > - **M1–M20** → [MELHORIAS_1.md](MELHORIAS_1.md)
 > - **M21–M40** → [MELHORIAS_2.md](MELHORIAS_2.md)
+> - **M41+** → [MELHORIAS_3.md](MELHORIAS_3.md)
 
 | ID | Melhoria / Tarefa | Status | Data | Detalhes |
 |---|---|---|---|---|
@@ -51,3 +52,4 @@
 | M37 | Motor estéreo lock-free do áudio dos fones (cadeia, ponte e telemetria) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M38 | Serviço e sessão de perfis do mixer dos fones no app | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M39 | Comandos Tauri, eventos e medidores do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M40 | Bindings TypeScript do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
