@@ -104,3 +104,13 @@
 - **Arquivos**: web/src/features/saida/components/PainelRoteamento.tsx
 
 ---
+
+### ✅ Melhoria 51 — CI verde: clippy dos testes e formatação
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O CI (Windows e Linux) falhava no clippy com -D warnings: float_cmp em testes de dsp/sinal.rs e motor/protecao.rs e duration_suboptimal_units nos testes de app/src/vigia.rs.
+- **Solução**: Dois #[allow(clippy::float_cmp)] com motivo nos testes de comparação exata e Duration::from_mins/from_hours no vigia. Rodei localmente o que o CI roda: fmt, clippy --workspace --all-targets, testes, bindings e validate do web.
+- **Arquivos**: crates/dsp/src/sinal.rs, crates/motor/src/protecao.rs, app/src/vigia.rs
+
+---

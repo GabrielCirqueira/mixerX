@@ -75,6 +75,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "valores exatos: o sinal limpo não pode ser alterado"
+    )]
     fn e_finito_e_sanear_detectam_e_limpam_anomalias() {
         let limpo = [0.0_f32, -1.0, 0.75, 1.0e-20];
         assert!(e_finito(&limpo));

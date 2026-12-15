@@ -172,7 +172,7 @@ mod testes {
         assert_eq!(vigia.reconectando(), Some(1));
         vigia.encerrar(t1 + Duration::from_secs(2));
         assert_eq!(vigia.reconectando(), None);
-        assert!(!vigia.hora_de_tentar(t1 + Duration::from_secs(60)));
+        assert!(!vigia.hora_de_tentar(t1 + Duration::from_mins(1)));
     }
 
     #[test]
@@ -184,7 +184,7 @@ mod testes {
             !vigia.voltou_de_suspensao(t0 + Duration::from_secs(1), p0 + Duration::from_secs(1))
         );
         let t1 = t0 + Duration::from_millis(1_033);
-        assert!(vigia.voltou_de_suspensao(t1, p0 + Duration::from_secs(7_200)));
+        assert!(vigia.voltou_de_suspensao(t1, p0 + Duration::from_hours(2)));
     }
 
     #[test]

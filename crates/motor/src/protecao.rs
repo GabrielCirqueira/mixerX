@@ -60,6 +60,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "valores exatos: o sinal limpo não pode ser alterado"
+    )]
     fn sinal_normal_passa_intacto() {
         let mut protecao = ProtecaoEntrada::new(BLOCO_S);
         let original = seno(0.5);
