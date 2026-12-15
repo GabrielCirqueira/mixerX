@@ -19,7 +19,9 @@ pub mod monitoramento;
 #[cfg(windows)]
 mod wasapi;
 
-pub use cabo_virtual::{detectar_cabo_virtual, e_cabo_virtual, localizar_cabo_virtual};
+pub use cabo_virtual::{
+    detectar_cabo_virtual, e_cabo_multicanal, e_cabo_virtual, localizar_cabo_virtual,
+};
 pub use configuracao::{escolher_configuracao, ConfiguracaoEscolhida, Preferencia};
 pub use cpu::{ativar_flush_to_zero, esta_flush_to_zero_ativo, GuardaFlushToZero};
 pub use erro::ErroDispositivo;

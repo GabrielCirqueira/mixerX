@@ -8,7 +8,7 @@ use std::fmt::{Display, Formatter, Result as ResultadoFmt};
 
 use serde::{Deserialize, Serialize};
 
-use crate::cabo_virtual::sem_cabos_virtuais;
+use crate::cabo_virtual::{sem_cabo_multicanal, sem_cabos_virtuais};
 use crate::erro::ErroDispositivo;
 #[cfg(windows)]
 use crate::wasapi;
@@ -178,8 +178,10 @@ pub fn listar_entradas() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
 /// # Erros
 ///
 /// Os mesmos de [`listar_entradas`].
+///
+/// A entrada de 16 canais do VB-Cable fica de fora (ver [`crate::e_cabo_multicanal`]).
 pub fn listar_saidas() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
-    listar(TipoDispositivo::Saida)
+    listar(TipoDispositivo::Saida).map(sem_cabo_multicanal)
 }
 
 /// Nome do backend de áudio usado pelo MixerX nesta plataforma.

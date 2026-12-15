@@ -16,6 +16,8 @@ const PREFIXO_ENTRADA_DO_CABO: &str = "cable output";
 const PREFIXO_CABOS_EXTRAS: &str = "cable-";
 /// Marca presente no nome de todo dispositivo virtual da VB-Audio.
 const MARCA_VB_AUDIO: &str = "vb-audio";
+/// Marca da entrada multicanal do cabo (`CABLE In 16ch`).
+const MARCA_MULTICANAL: &str = "16ch";
 
 /// Indica se o nome pertence a um dispositivo virtual da VB-Audio.
 #[must_use]
@@ -25,6 +27,24 @@ pub fn e_cabo_virtual(nome: &str) -> bool {
         || nome.starts_with(PREFIXO_SAIDA_DO_CABO)
         || nome.starts_with(PREFIXO_ENTRADA_DO_CABO)
         || nome.starts_with(PREFIXO_CABOS_EXTRAS)
+}
+
+/// Indica se é a entrada de 16 canais do VB-Cable (`CABLE In 16ch`).
+///
+/// Ela chega ao Discord pelo mesmo `CABLE Output`, mas acumula segundos de buffer com o
+/// áudio estéreo/mono do MixerX: a voz chegava 2–4 s atrasada. O MixerX nunca a usa.
+#[must_use]
+pub fn e_cabo_multicanal(nome: &str) -> bool {
+    let nome = nome.to_lowercase();
+    nome.contains(MARCA_MULTICANAL) && e_cabo_virtual(&nome)
+}
+
+/// Remove a entrada multicanal do VB-Cable de uma lista de saídas.
+pub(crate) fn sem_cabo_multicanal(saidas: Vec<InfoDispositivo>) -> Vec<InfoDispositivo> {
+    saidas
+        .into_iter()
+        .filter(|saida| !e_cabo_multicanal(&saida.nome))
+        .collect()
 }
 
 /// Escolhe, entre as saídas, a que corresponde ao `CABLE Input` do VB-Cable.
@@ -39,7 +59,7 @@ pub fn localizar_cabo_virtual(
 ) -> Result<InfoDispositivo, ErroDispositivo> {
     let (principais, demais): (Vec<_>, Vec<_>) = saidas
         .into_iter()
-        .filter(|saida| e_cabo_virtual(&saida.nome))
+        .filter(|saida| e_cabo_virtual(&saida.nome) && !e_cabo_multicanal(&saida.nome))
         .partition(|saida| saida.nome.to_lowercase().starts_with(PREFIXO_SAIDA_DO_CABO));
     principais
         .into_iter()
@@ -99,6 +119,20 @@ mod tests {
         ];
         let cabo = localizar_cabo_virtual(saidas).unwrap();
         assert_eq!(cabo.nome, "CABLE Input (VB-Audio Virtual Cable)");
+    }
+
+    #[test]
+    fn nunca_escolhe_o_cabo_de_16_canais() {
+        let saidas = vec![
+            saida("CABLE In 16ch (VB-Audio Virtual Cable)"),
+            saida("CABLE Input (VB-Audio Virtual Cable)"),
+        ];
+        let cabo = localizar_cabo_virtual(saidas.clone()).unwrap();
+        assert_eq!(cabo.nome, "CABLE Input (VB-Audio Virtual Cable)");
+        let lista = sem_cabo_multicanal(saidas);
+        assert_eq!(lista.len(), 1);
+        assert!(e_cabo_multicanal("CABLE In 16ch (VB-Audio Virtual Cable)"));
+        assert!(!e_cabo_multicanal("Alto-falantes 16ch (Realtek)"));
     }
 
     #[test]
