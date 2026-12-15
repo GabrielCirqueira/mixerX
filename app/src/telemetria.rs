@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::io::Result as IoResult;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime};
@@ -278,9 +279,42 @@ impl Diagnostico {
     }
 }
 
+/// Marcador (só em modo dev): enquanto `diagnostico/AUTO` existir, o app grava trechos de
+/// 10 s em sequência e guarda cada um numa subpasta, para análise dos cortes na voz.
+const MARCADOR_AUTO: &str = "AUTO";
+
+/// Modo dev com o marcador presente: começa outra gravação se nenhuma está em andamento.
+#[cfg(debug_assertions)]
+fn gravar_continuamente(estado: &EstadoApp, ultimo: &mut Option<Instant>, agora: Instant) {
+    let marcador = estado
+        .armazenamento
+        .raiz()
+        .join("diagnostico")
+        .join(MARCADOR_AUTO);
+    if !marcador.exists() {
+        return;
+    }
+    if ultimo.is_some_and(|inicio| agora.duration_since(inicio) < Duration::from_millis(10_500)) {
+        return;
+    }
+    *ultimo = Some(agora);
+    if let Err(erro) = travar(&estado.audio).iniciar_teste() {
+        warn!(mensagem = %erro.mensagem, "diagnostico.auto.nao_iniciou");
+    }
+}
+
 /// Guarda a última gravação do teste em `diagnostico/` na pasta de dados, para análise.
+/// Com o marcador de gravação contínua, cada trecho vai para uma subpasta própria.
 fn guardar_diagnostico(estado: &EstadoApp) {
-    let pasta = estado.armazenamento.raiz().join("diagnostico");
+    let base = estado.armazenamento.raiz().join("diagnostico");
+    let pasta = if base.join(MARCADOR_AUTO).exists() {
+        let segundos = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        base.join(format!("trecho-{segundos}"))
+    } else {
+        base.clone()
+    };
     if let Err(erro) = fs::create_dir_all(&pasta) {
         warn!(%erro, "diagnostico.pasta.nao_criada");
         return;
@@ -288,6 +322,31 @@ fn guardar_diagnostico(estado: &EstadoApp) {
     match travar(&estado.audio).exportar_teste(&pasta) {
         Ok(()) => info!(pasta = %pasta.display(), "diagnostico.gravacao.salva"),
         Err(erro) => warn!(mensagem = %erro.mensagem, "diagnostico.gravacao.nao_salva"),
+    }
+    apagar_trechos_antigos(&base);
+}
+
+/// Mantém só os 18 trechos mais recentes (3 minutos) da gravação contínua.
+fn apagar_trechos_antigos(base: &Path) {
+    let Ok(entradas) = fs::read_dir(base) else {
+        return;
+    };
+    let mut trechos: Vec<PathBuf> = entradas
+        .filter_map(Result::ok)
+        .map(|entrada| entrada.path())
+        .filter(|caminho| {
+            caminho
+                .file_name()
+                .and_then(|nome| nome.to_str())
+                .is_some_and(|nome| nome.starts_with("trecho-"))
+        })
+        .collect();
+    trechos.sort();
+    let excesso = trechos.len().saturating_sub(18);
+    for antigo in trechos.iter().take(excesso) {
+        if let Err(erro) = fs::remove_dir_all(antigo) {
+            warn!(%erro, "diagnostico.trecho.nao_apagado");
+        }
     }
 }
 
@@ -297,6 +356,8 @@ fn laco(app: &AppHandle) {
     let mut microfonia = ProtecaoMicrofonia::default();
     let mut vigilancia = Vigilancia::default();
     let mut anterior = Instant::now();
+    #[cfg(debug_assertions)]
+    let mut ultimo_auto: Option<Instant> = None;
     loop {
         thread::sleep(PERIODO);
         let estado = app.state::<EstadoApp>();
@@ -304,6 +365,8 @@ fn laco(app: &AppHandle) {
             break;
         }
         let agora = Instant::now();
+        #[cfg(debug_assertions)]
+        gravar_continuamente(&estado, &mut ultimo_auto, agora);
         let amostragem = travar(&estado.audio).amostrar();
         tratar_falhas(app, &estado, &amostragem, agora);
         if amostragem.teste_concluido {

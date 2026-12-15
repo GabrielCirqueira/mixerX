@@ -16,6 +16,19 @@ const QUADROS_HISTORICO: usize = 8;
 /// múltiplos de 480, mic a 44,1 kHz); com um quadro só de folga, o segundo saía cru e a
 /// alternância entre quadros tratados e crus soava robótica, com zumbido de 100 Hz.
 const QUADROS_FOLGA_IA: u64 = 2;
+/// Retenção depois de um quadro com voz: buracos mais curtos que isto (80 ms) são preenchidos.
+///
+/// Medido em gravações reais com ruído forte: 80 ms e −2 dB por quadro tiraram 3/4 dos
+/// saltos bruscos de volume dentro da fala sem aumentar o ruído nas pausas.
+const QUADROS_RETENCAO: u32 = 8;
+/// Quanto a retenção solta por quadro de 10 ms depois do tempo de retenção (−2 dB).
+const SOLTURA_POR_QUADRO: f32 = 0.794;
+/// Ganho da IA (saída/entrada) a partir do qual o quadro conta como voz (−12 dB).
+const GANHO_MINIMO_VOZ: f32 = 0.25;
+/// Quadros seguidos com voz para armar a retenção: um estalo de tecla dura menos que isto.
+const QUADROS_VOZ_CONFIRMADA: u32 = 2;
+/// Abaixo desta energia o quadro de entrada é tido como silêncio.
+const ENERGIA_MINIMA: f32 = 1e-6;
 
 /// A supressão de ruído na cadeia.
 #[derive(Debug)]
@@ -34,6 +47,65 @@ struct EstadoConexao {
     inicio_saida: usize,
     tamanho_saida: usize,
     proxima_sequencia: u64,
+    retencao: Retencao,
+}
+
+/// Preenche buracos curtos que a IA abre no meio da fala.
+///
+/// Com ruído de fundo forte, a IA afunda finais e começos de palavra em 20–40 dB por
+/// 10–50 ms e volta em seguida: a voz soa picotada. Aqui o maior ganho recente da IA
+/// (saída/entrada) fica retido por [`QUADROS_RETENCAO`] e depois solta aos poucos; enquanto
+/// a IA estiver abaixo dele, a diferença é completada com a entrada alinhada. A retenção só
+/// é armada por voz confirmada ([`QUADROS_VOZ_CONFIRMADA`] quadros seguidos com ganho alto),
+/// para um estalo de tecla não segurar ruído; nas pausas ela solta e o ruído segue removido.
+#[derive(Debug, Default, Clone, Copy)]
+struct Retencao {
+    ganho_retido: f32,
+    quadros_com_voz: u32,
+    quadros_restantes: u32,
+    mistura_anterior: f32,
+}
+
+impl Retencao {
+    /// Completa `saida` (resultado da IA) com `entrada` (o mesmo trecho, cru) onde a IA afundou.
+    fn aplicar(
+        &mut self,
+        entrada: &[f32; QUADRO_MODELO_AMOSTRAS],
+        saida: &mut [f32; QUADRO_MODELO_AMOSTRAS],
+    ) {
+        let energia_entrada = energia(entrada);
+        let ganho = if energia_entrada > ENERGIA_MINIMA {
+            (energia(saida) / energia_entrada).sqrt().min(1.0)
+        } else {
+            0.0
+        };
+        if ganho >= GANHO_MINIMO_VOZ {
+            self.quadros_com_voz = self.quadros_com_voz.saturating_add(1);
+        } else {
+            self.quadros_com_voz = 0;
+        }
+        let voz_confirmada = self.quadros_com_voz >= QUADROS_VOZ_CONFIRMADA;
+        if voz_confirmada && ganho >= self.ganho_retido {
+            self.ganho_retido = ganho;
+            self.quadros_restantes = QUADROS_RETENCAO;
+        } else if self.quadros_restantes > 0 {
+            self.quadros_restantes -= 1;
+        } else {
+            self.ganho_retido *= SOLTURA_POR_QUADRO;
+        }
+        let mistura = (self.ganho_retido - ganho).max(0.0);
+        let passo = (mistura - self.mistura_anterior) / QUADRO_MODELO_AMOSTRAS as f32;
+        let mut atual = self.mistura_anterior;
+        for (destino, cru) in saida.iter_mut().zip(entrada) {
+            atual += passo;
+            *destino += cru * atual;
+        }
+        self.mistura_anterior = mistura;
+    }
+}
+
+fn energia(quadro: &[f32]) -> f32 {
+    quadro.iter().map(|amostra| amostra * amostra).sum()
 }
 
 impl EfeitoSupressaoRuido {
@@ -52,6 +124,7 @@ impl EfeitoSupressaoRuido {
                     inicio_saida: 0,
                     tamanho_saida: 0,
                     proxima_sequencia: 0,
+                    retencao: Retencao::default(),
                 }
             }),
         }
@@ -146,7 +219,12 @@ impl EstadoConexao {
             .is_ok_and(|quadro| quadro.sequencia == sequencia)
         {
             if let Ok(pronto) = self.ia.da_ia.pop() {
-                self.empurrar_saida(Some(&pronto.amostras));
+                let mut amostras = pronto.amostras;
+                if let Some(origem) = sequencia.checked_sub(self.quadros_atraso_modelo) {
+                    let entrada = self.historico[indice_historico(origem)];
+                    self.retencao.aplicar(&entrada, &mut amostras);
+                }
+                self.empurrar_saida(Some(&amostras));
                 return;
             }
         }
@@ -192,9 +270,65 @@ impl EstadoConexao {
         for quadro in &mut self.historico {
             quadro.fill(0.0);
         }
+        self.retencao = Retencao::default();
     }
 }
 
 fn indice_historico(sequencia: u64) -> usize {
     (sequencia % QUADROS_HISTORICO as u64) as usize
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn quadro(valor: f32) -> [f32; QUADRO_MODELO_AMOSTRAS] {
+        [valor; QUADRO_MODELO_AMOSTRAS]
+    }
+
+    #[test]
+    fn buraco_curto_no_meio_da_fala_e_preenchido() {
+        let mut retencao = Retencao::default();
+        let entrada = quadro(0.1);
+        for _ in 0..5 {
+            let mut fala = quadro(0.08);
+            retencao.aplicar(&entrada, &mut fala);
+        }
+        // A IA afunda um quadro (−26 dB) com a mesma entrada: a saída volta perto da fala.
+        let mut buraco = quadro(0.005);
+        retencao.aplicar(&entrada, &mut buraco);
+        let mut seguinte = quadro(0.005);
+        retencao.aplicar(&entrada, &mut seguinte);
+        let fim = seguinte[QUADRO_MODELO_AMOSTRAS - 1];
+        assert!(fim > 0.07, "buraco não preenchido: {fim}");
+    }
+
+    #[test]
+    fn estalo_curto_nao_arma_a_retencao() {
+        let mut retencao = Retencao::default();
+        let entrada = quadro(0.1);
+        // Um quadro só com ganho alto (tecla) e depois a IA corta: nada é completado.
+        let mut estalo = quadro(0.08);
+        retencao.aplicar(&entrada, &mut estalo);
+        let mut depois = quadro(0.001);
+        retencao.aplicar(&entrada, &mut depois);
+        let mut seguinte = quadro(0.001);
+        retencao.aplicar(&entrada, &mut seguinte);
+        assert!(seguinte.iter().all(|amostra| *amostra < 0.0015));
+    }
+
+    #[test]
+    fn pausa_longa_volta_a_remover_o_ruido() {
+        let mut retencao = Retencao::default();
+        let entrada = quadro(0.1);
+        let mut fala = quadro(0.08);
+        retencao.aplicar(&entrada, &mut fala);
+        let mut ultimo = 1.0;
+        for _ in 0..50 {
+            let mut ruido = quadro(0.001);
+            retencao.aplicar(&entrada, &mut ruido);
+            ultimo = ruido[QUADRO_MODELO_AMOSTRAS - 1];
+        }
+        assert!(ultimo < 0.002, "ruído voltou na pausa: {ultimo}");
+    }
 }

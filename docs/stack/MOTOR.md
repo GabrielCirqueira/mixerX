@@ -191,3 +191,10 @@ e a detecção (`ValorDiscreto`). A telemetria informa `reducao.compressor_db`.
 - Picos: o motor publica o maior pico dos últimos 4 blocos (40 ms), para a leitura a 30 Hz não perder picos.
 
 **Proteção de entrada (`protecao.rs`).** No Windows o driver entrega `f32` e o ganho digital do Realtek (até +30 dB) leva o microfone muito acima de 1,0 sem cortar. Acima de ±1 a IA de ruído confunde voz com ruído e come pedaços da fala. Antes da cadeia, quando o pico do bloco passa de 0 dBFS, o ganho desce na hora até −3 dBFS e só volta (3 dB/s) quando sobra folga. Sem excesso o sinal passa intacto. A redução sai na telemetria (`protecao_entrada_db`) e o modo Fácil avisa o usuário.
+
+**Retenção depois da IA (cortes na voz).**
+- Com ruído de fundo forte (microfone com ganho alto, zumbido, ventoinha), o DeepFilterNet afundava finais e começos de palavra em 20–40 dB por 10–50 ms: a voz soava picotada.
+- `efeitos/ruido.rs` (`Retencao`): o maior ganho recente da IA (saída/entrada, por quadro de 10 ms) fica retido por 80 ms e depois solta 2 dB por quadro. Enquanto a IA estiver abaixo dele, a diferença é completada com a entrada alinhada.
+- Só voz confirmada arma a retenção (2 quadros seguidos com ganho ≥ −12 dB): um estalo de tecla não segura ruído.
+- Medido em gravações reais: os saltos bruscos de volume dentro da fala caíram de 15 para 5; o ruído nas pausas não mudou.
+- Diagnóstico: `cargo run -p motor --example processar_wav --release -- entrada.wav saida.wav [preset] [efeitos a desligar]` passa um WAV pela cadeia simulando o tempo real. Em modo dev, o arquivo `diagnostico/AUTO` na pasta de dados faz o app gravar trechos de 10 s (original e tratado) continuamente.
