@@ -129,6 +129,20 @@ pub fn listar_saidas() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     listar(TipoDispositivo::Saida).map(sem_cabo_multicanal)
 }
 
+pub fn listar_fontes_do_sistema() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
+    fontes_do_sistema()
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+fn fontes_do_sistema() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
+    nativo::listar_fontes_sistema().map(sem_cabo_multicanal)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn fontes_do_sistema() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
+    Err(ErroDispositivo::PlataformaNaoSuportada)
+}
+
 #[must_use]
 pub fn backend_padrao() -> &'static str {
     #[cfg(windows)]

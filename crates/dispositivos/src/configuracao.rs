@@ -64,6 +64,19 @@ pub fn escolher_configuracao(
         })
 }
 
+pub fn escolher_configuracao_fonte_sistema(
+    dispositivo: &InfoDispositivo,
+) -> Result<ConfiguracaoEscolhida, ErroDispositivo> {
+    #[cfg(windows)]
+    {
+        crate::nativo::configuracao_fonte_sistema(&dispositivo.id)
+    }
+    #[cfg(not(windows))]
+    {
+        escolher_configuracao(dispositivo, Preferencia::SAIDA)
+    }
+}
+
 fn candidata(
     faixa: &FaixaConfiguracao,
     preferencia: Preferencia,

@@ -36,9 +36,95 @@ where
     escritos
 }
 
+pub fn separar_estereo<T>(
+    intercalado: &[T],
+    canais: usize,
+    esquerda: &mut [f32],
+    direita: &mut [f32],
+) -> usize
+where
+    T: Sample + ToSample<f32>,
+{
+    if canais == 0 {
+        return 0;
+    }
+    let destinos = esquerda.iter_mut().zip(direita.iter_mut());
+    let mut escritos = 0;
+    for (quadro, (destino_e, destino_d)) in intercalado.chunks_exact(canais).zip(destinos) {
+        let primeiro = quadro.first().map_or(0.0, |&a| a.to_sample::<f32>());
+        let segundo = quadro.get(1).map_or(primeiro, |&a| a.to_sample::<f32>());
+        *destino_e = primeiro;
+        *destino_d = segundo;
+        escritos += 1;
+    }
+    escritos
+}
+
+pub fn juntar_estereo<T>(
+    esquerda: &[f32],
+    direita: &[f32],
+    canais: usize,
+    intercalado: &mut [T],
+) -> usize
+where
+    T: Sample + FromSample<f32>,
+{
+    if canais == 0 {
+        return 0;
+    }
+    let mut escritos = 0;
+    for (quadro, (&amostra_e, &amostra_d)) in intercalado
+        .chunks_exact_mut(canais)
+        .zip(esquerda.iter().zip(direita))
+    {
+        let e = amostra_e.clamp(-1.0, 1.0);
+        let d = amostra_d.clamp(-1.0, 1.0);
+        match quadro {
+            [unico] => *unico = T::from_sample(0.5 * (e + d)),
+            [primeiro, segundo, resto @ ..] => {
+                *primeiro = T::from_sample(e);
+                *segundo = T::from_sample(d);
+                resto.fill(T::from_sample(0.0));
+            }
+            [] => {}
+        }
+        escritos += 1;
+    }
+    escritos
+}
+
 #[cfg(test)]
+#[allow(clippy::float_cmp, reason = "valores exatos representáveis em f32")]
 mod tests {
     use super::*;
+
+    #[test]
+    fn estereo_e_separado_e_juntado_sem_perder_os_canais() {
+        let mut esquerda = [0.0_f32; 2];
+        let mut direita = [0.0_f32; 2];
+        let escritos =
+            separar_estereo(&[0.5_f32, -0.5, 0.25, 0.75], 2, &mut esquerda, &mut direita);
+        assert_eq!(escritos, 2);
+        assert_eq!(esquerda, [0.5, 0.25]);
+        assert_eq!(direita, [-0.5, 0.75]);
+        let mut volta = [0.0_f32; 4];
+        assert_eq!(juntar_estereo(&esquerda, &direita, 2, &mut volta), 2);
+        assert_eq!(volta, [0.5, -0.5, 0.25, 0.75]);
+    }
+
+    #[test]
+    fn mono_vira_dois_canais_iguais_e_canais_extras_ficam_mudos() {
+        let mut esquerda = [0.0_f32; 2];
+        let mut direita = [0.0_f32; 2];
+        separar_estereo(&[0.3_f32, -0.2], 1, &mut esquerda, &mut direita);
+        assert_eq!(esquerda, direita);
+        let mut seis = [9.0_f32; 6];
+        juntar_estereo(&[0.4], &[0.2], 6, &mut seis);
+        assert_eq!(seis, [0.4, 0.2, 0.0, 0.0, 0.0, 0.0]);
+        let mut um = [0.0_f32; 1];
+        juntar_estereo(&[0.4], &[0.2], 1, &mut um);
+        assert!((um[0] - 0.3).abs() < 1.0e-6);
+    }
 
     #[test]
     fn estereo_vira_mono_pela_media() {

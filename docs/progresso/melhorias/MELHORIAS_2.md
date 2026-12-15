@@ -168,3 +168,14 @@
 - **Arquivos**: `crates/presets/src/saida.rs`, `crates/presets/src/saida/{efeitos.rs, armazenamento.rs, fabrica.rs}`, `crates/presets/fabrica_saida/*.json`, `crates/presets/src/configuracao.rs`, `crates/presets/src/lib.rs`
 
 ---
+
+### ✅ Melhoria 36 — Captura do som do sistema e saída estéreo nos fones (dispositivos)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O crate `dispositivos` só abria entrada e saída mono; para o mixer dos fones era preciso capturar o áudio do sistema em estéreo e tocar nos fones sem perder o canal direito.
+- **Como reproduzir**: Linux (PulseAudio/PipeWire) e Windows (WASAPI loopback); abrir a fonte do sistema e a saída dos fones com 44,1 e 48 kHz.
+- **Solução**: Adicionados `listar_fontes_do_sistema`, `abrir_fonte_sistema` (captura estéreo: monitor do sink no Linux, loopback da saída no Windows) e `abrir_saida_estereo`, além de `separar_estereo`/`juntar_estereo` em `conversao`. No Linux, `garantir_saida_do_sistema` cria o sink virtual "MixerX Áudio (som do sistema)", que nunca é escolhido como cabo do microfone. Testes cobrem ida e volta estéreo, mono e canais extras mudos.
+- **Arquivos**: `crates/dispositivos/src/{cabo_linux.rs, cabo_virtual.rs, configuracao.rs, conversao.rs, fluxo.rs, listagem.rs, nativo.rs, lib.rs}`
+
+---

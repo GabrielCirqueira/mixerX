@@ -1,5 +1,5 @@
 #[cfg(target_os = "linux")]
-use crate::cabo_linux::garantir_cabo_virtual;
+use crate::cabo_linux::{garantir_cabo_virtual, garantir_saida_do_sistema as garantir_saida_linux};
 use crate::erro::ErroDispositivo;
 use crate::listagem::{listar_saidas, InfoDispositivo};
 
@@ -9,6 +9,7 @@ const PREFIXO_CABOS_EXTRAS: &str = "cable-";
 const MARCA_VB_AUDIO: &str = "vb-audio";
 const MARCA_MIXERX: &str = "mixerx";
 const MARCA_MULTICANAL: &str = "16ch";
+const MARCA_SOM_DO_SISTEMA: &str = "som do sistema";
 
 #[must_use]
 pub fn e_cabo_virtual(nome: &str) -> bool {
@@ -18,6 +19,11 @@ pub fn e_cabo_virtual(nome: &str) -> bool {
         || nome.starts_with(PREFIXO_SAIDA_DO_CABO)
         || nome.starts_with(PREFIXO_ENTRADA_DO_CABO)
         || nome.starts_with(PREFIXO_CABOS_EXTRAS)
+}
+
+#[must_use]
+pub fn e_saida_do_som_do_sistema(nome: &str) -> bool {
+    nome.to_lowercase().contains(MARCA_SOM_DO_SISTEMA)
 }
 
 #[must_use]
@@ -38,7 +44,11 @@ pub fn localizar_cabo_virtual(
 ) -> Result<InfoDispositivo, ErroDispositivo> {
     let (principais, demais): (Vec<_>, Vec<_>) = saidas
         .into_iter()
-        .filter(|saida| e_cabo_virtual(&saida.nome) && !e_cabo_multicanal(&saida.nome))
+        .filter(|saida| {
+            e_cabo_virtual(&saida.nome)
+                && !e_cabo_multicanal(&saida.nome)
+                && !e_saida_do_som_do_sistema(&saida.nome)
+        })
         .partition(|saida| saida.nome.to_lowercase().starts_with(PREFIXO_SAIDA_DO_CABO));
     principais
         .into_iter()
@@ -53,6 +63,12 @@ pub fn detectar_cabo_virtual() -> Result<InfoDispositivo, ErroDispositivo> {
         garantir_cabo_virtual()?;
     }
     localizar_cabo_virtual(listar_saidas()?)
+}
+
+pub fn garantir_saida_do_sistema() -> Result<(), ErroDispositivo> {
+    #[cfg(target_os = "linux")]
+    garantir_saida_linux()?;
+    Ok(())
 }
 
 pub(crate) fn sem_cabos_virtuais(dispositivos: Vec<InfoDispositivo>) -> Vec<InfoDispositivo> {
@@ -111,6 +127,20 @@ mod tests {
         assert_eq!(lista.len(), 1);
         assert!(e_cabo_multicanal("CABLE In 16ch (VB-Audio Virtual Cable)"));
         assert!(!e_cabo_multicanal("Alto-falantes 16ch (Realtek)"));
+    }
+
+    #[test]
+    fn saida_do_som_do_sistema_nunca_e_escolhida_como_cabo_do_microfone() {
+        let saidas = vec![
+            saida("MixerX Áudio (som do sistema)"),
+            saida("MixerX (saída para o Discord)"),
+        ];
+        let cabo = localizar_cabo_virtual(saidas).unwrap();
+        assert_eq!(cabo.nome, "MixerX (saída para o Discord)");
+        assert!(e_saida_do_som_do_sistema("MixerX Áudio (som do sistema)"));
+        assert!(!e_saida_do_som_do_sistema(
+            "CABLE Input (VB-Audio Virtual Cable)"
+        ));
     }
 
     #[test]

@@ -17,14 +17,19 @@ pub mod monitoramento;
 mod nativo;
 
 pub use cabo_virtual::{
-    detectar_cabo_virtual, e_cabo_multicanal, e_cabo_virtual, localizar_cabo_virtual,
+    detectar_cabo_virtual, e_cabo_multicanal, e_cabo_virtual, e_saida_do_som_do_sistema,
+    garantir_saida_do_sistema, localizar_cabo_virtual,
 };
-pub use configuracao::{escolher_configuracao, ConfiguracaoEscolhida, Preferencia};
+pub use configuracao::{
+    escolher_configuracao, escolher_configuracao_fonte_sistema, ConfiguracaoEscolhida, Preferencia,
+};
 pub use cpu::{ativar_flush_to_zero, esta_flush_to_zero_ativo, GuardaFlushToZero};
 pub use erro::ErroDispositivo;
-pub use fluxo::{abrir_entrada, abrir_saida, FalhaFluxo, FluxoAtivo};
+pub use fluxo::{
+    abrir_entrada, abrir_fonte_sistema, abrir_saida, abrir_saida_estereo, FalhaFluxo, FluxoAtivo,
+};
 pub use listagem::{
-    backend_padrao, listar_entradas, listar_saidas, FaixaConfiguracao, FormatoAmostra,
-    IdDispositivo, InfoDispositivo, TipoDispositivo,
+    backend_padrao, listar_entradas, listar_fontes_do_sistema, listar_saidas, FaixaConfiguracao,
+    FormatoAmostra, IdDispositivo, InfoDispositivo, TipoDispositivo,
 };
 pub use monitoramento::presente;

@@ -74,3 +74,47 @@ where
         Err(ErroDispositivo::PlataformaNaoSuportada)
     }
 }
+
+pub fn abrir_fonte_sistema<F, E>(
+    id: &IdDispositivo,
+    configuracao: ConfiguracaoEscolhida,
+    ao_receber: F,
+    ao_falhar: E,
+) -> Result<FluxoAtivo, ErroDispositivo>
+where
+    F: FnMut(&[f32], &[f32]) + Send + 'static,
+    E: FnMut(FalhaFluxo) + Send + 'static,
+{
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        let fluxo = nativo::abrir_fonte_sistema(id, configuracao, ao_receber, ao_falhar)?;
+        Ok(FluxoAtivo { _fluxo: fluxo })
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = (id, configuracao, ao_receber, ao_falhar);
+        Err(ErroDispositivo::PlataformaNaoSuportada)
+    }
+}
+
+pub fn abrir_saida_estereo<F, E>(
+    id: &IdDispositivo,
+    configuracao: ConfiguracaoEscolhida,
+    ao_pedir: F,
+    ao_falhar: E,
+) -> Result<FluxoAtivo, ErroDispositivo>
+where
+    F: FnMut(&mut [f32], &mut [f32]) + Send + 'static,
+    E: FnMut(FalhaFluxo) + Send + 'static,
+{
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        let fluxo = nativo::abrir_saida_estereo(id, configuracao, ao_pedir, ao_falhar)?;
+        Ok(FluxoAtivo { _fluxo: fluxo })
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = (id, configuracao, ao_pedir, ao_falhar);
+        Err(ErroDispositivo::PlataformaNaoSuportada)
+    }
+}

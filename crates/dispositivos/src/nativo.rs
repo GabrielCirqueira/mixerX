@@ -7,7 +7,7 @@ use dasp_sample::ToSample;
 use tracing::debug;
 
 use crate::configuracao::ConfiguracaoEscolhida;
-use crate::conversao::{espalhar_mono, misturar_para_mono};
+use crate::conversao::{espalhar_mono, juntar_estereo, misturar_para_mono, separar_estereo};
 use crate::erro::ErroDispositivo;
 use crate::fluxo::{FalhaFluxo, QUADROS_MAXIMOS_POR_CHAMADA};
 use crate::listagem::{
@@ -30,6 +30,12 @@ fn e_monitor_de_saida(id_sistema: Option<&str>) -> bool {
     cfg!(target_os = "linux") && id_sistema.is_some_and(|id| id.ends_with(".monitor"))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Monitores {
+    Esconder,
+    Somente,
+}
+
 struct Bruto {
     dispositivo: Device,
     id_sistema: Option<String>,
@@ -39,6 +45,13 @@ struct Bruto {
 }
 
 fn enumerar(tipo: TipoDispositivo) -> Result<Vec<(Device, InfoDispositivo)>, ErroDispositivo> {
+    enumerar_com(tipo, Monitores::Esconder)
+}
+
+fn enumerar_com(
+    tipo: TipoDispositivo,
+    monitores: Monitores,
+) -> Result<Vec<(Device, InfoDispositivo)>, ErroDispositivo> {
     let host = host()?;
     let (dispositivos, padrao) = match tipo {
         TipoDispositivo::Entrada => (host.input_devices(), host.default_input_device()),
@@ -46,7 +59,7 @@ fn enumerar(tipo: TipoDispositivo) -> Result<Vec<(Device, InfoDispositivo)>, Err
     };
     let brutos: Vec<Bruto> = dispositivos
         .map_err(ErroDispositivo::FalhaAoListar)?
-        .filter_map(|dispositivo| descrever(dispositivo, tipo, padrao.as_ref()))
+        .filter_map(|dispositivo| descrever(dispositivo, tipo, monitores, padrao.as_ref()))
         .collect();
     let ids = resolver_ids(
         brutos
@@ -63,6 +76,51 @@ fn enumerar(tipo: TipoDispositivo) -> Result<Vec<(Device, InfoDispositivo)>, Err
         .collect())
 }
 
+pub(crate) fn listar_fontes_sistema() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
+    let (tipo, monitores) = if cfg!(windows) {
+        (TipoDispositivo::Saida, Monitores::Esconder)
+    } else {
+        (TipoDispositivo::Entrada, Monitores::Somente)
+    };
+    Ok(enumerar_com(tipo, monitores)?
+        .into_iter()
+        .map(|(_, info)| info)
+        .collect())
+}
+
+fn buscar_fonte_sistema(id: &IdDispositivo) -> Result<(Device, String), ErroDispositivo> {
+    let (tipo, monitores) = if cfg!(windows) {
+        (TipoDispositivo::Saida, Monitores::Esconder)
+    } else {
+        (TipoDispositivo::Entrada, Monitores::Somente)
+    };
+    enumerar_com(tipo, monitores)?
+        .into_iter()
+        .find(|(_, info)| &info.id == id)
+        .map(|(dispositivo, info)| (dispositivo, info.nome))
+        .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado { id: id.to_string() })
+}
+
+#[cfg(windows)]
+pub(crate) fn configuracao_fonte_sistema(
+    id: &IdDispositivo,
+) -> Result<ConfiguracaoEscolhida, ErroDispositivo> {
+    let (dispositivo, nome) = buscar_fonte_sistema(id)?;
+    let padrao = dispositivo.default_output_config().map_err(|causa| {
+        ErroDispositivo::FalhaAoAbrirFluxo {
+            nome: nome.clone(),
+            causa,
+        }
+    })?;
+    let formato = formato_de(padrao.sample_format())
+        .ok_or(ErroDispositivo::NenhumaConfiguracaoCompativel { nome })?;
+    Ok(ConfiguracaoEscolhida {
+        taxa_hz: padrao.sample_rate(),
+        canais: padrao.channels(),
+        formato,
+    })
+}
+
 pub(crate) fn listar(tipo: TipoDispositivo) -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     Ok(enumerar(tipo)?.into_iter().map(|(_, info)| info).collect())
 }
@@ -75,10 +133,20 @@ fn buscar(id: &IdDispositivo, tipo: TipoDispositivo) -> Result<(Device, String),
         .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado { id: id.to_string() })
 }
 
-fn descrever(dispositivo: Device, tipo: TipoDispositivo, padrao: Option<&Device>) -> Option<Bruto> {
+fn descrever(
+    dispositivo: Device,
+    tipo: TipoDispositivo,
+    monitores: Monitores,
+    padrao: Option<&Device>,
+) -> Option<Bruto> {
     let id_sistema = dispositivo.id().ok().map(|id| id.to_string());
-    if tipo == TipoDispositivo::Entrada && e_monitor_de_saida(id_sistema.as_deref()) {
-        return None;
+    if tipo == TipoDispositivo::Entrada {
+        let monitor = e_monitor_de_saida(id_sistema.as_deref());
+        if (monitores == Monitores::Esconder && monitor)
+            || (monitores == Monitores::Somente && !monitor)
+        {
+            return None;
+        }
     }
     let nome = match dispositivo.description() {
         Ok(descricao) => descricao.name().to_owned(),
@@ -284,6 +352,134 @@ where
                 };
                 ao_pedir(bloco);
                 espalhar_mono(bloco, canais, fatia);
+            }
+        },
+        erro,
+        None,
+    )
+}
+
+pub(crate) fn abrir_fonte_sistema<F, E>(
+    id: &IdDispositivo,
+    configuracao: ConfiguracaoEscolhida,
+    ao_receber: F,
+    mut ao_falhar: E,
+) -> Result<Stream, ErroDispositivo>
+where
+    F: FnMut(&[f32], &[f32]) + Send + 'static,
+    E: FnMut(FalhaFluxo) + Send + 'static,
+{
+    let (dispositivo, nome) = buscar_fonte_sistema(id)?;
+    let erro = move |erro: cpal::Error| ao_falhar(falha_de(erro.kind()));
+    let resultado = match configuracao.formato {
+        FormatoAmostra::F32 => {
+            construir_captura_estereo::<f32, _, _>(&dispositivo, configuracao, ao_receber, erro)
+        }
+        FormatoAmostra::I32 => {
+            construir_captura_estereo::<i32, _, _>(&dispositivo, configuracao, ao_receber, erro)
+        }
+        FormatoAmostra::I16 => {
+            construir_captura_estereo::<i16, _, _>(&dispositivo, configuracao, ao_receber, erro)
+        }
+        FormatoAmostra::U16 => {
+            construir_captura_estereo::<u16, _, _>(&dispositivo, configuracao, ao_receber, erro)
+        }
+        FormatoAmostra::U8 => {
+            construir_captura_estereo::<u8, _, _>(&dispositivo, configuracao, ao_receber, erro)
+        }
+    };
+    iniciar(resultado, nome)
+}
+
+pub(crate) fn abrir_saida_estereo<F, E>(
+    id: &IdDispositivo,
+    configuracao: ConfiguracaoEscolhida,
+    ao_pedir: F,
+    mut ao_falhar: E,
+) -> Result<Stream, ErroDispositivo>
+where
+    F: FnMut(&mut [f32], &mut [f32]) + Send + 'static,
+    E: FnMut(FalhaFluxo) + Send + 'static,
+{
+    let (dispositivo, nome) = buscar(id, TipoDispositivo::Saida)?;
+    let erro = move |erro: cpal::Error| ao_falhar(falha_de(erro.kind()));
+    let resultado = match configuracao.formato {
+        FormatoAmostra::F32 => {
+            construir_saida_estereo::<f32, _, _>(&dispositivo, configuracao, ao_pedir, erro)
+        }
+        FormatoAmostra::I32 => {
+            construir_saida_estereo::<i32, _, _>(&dispositivo, configuracao, ao_pedir, erro)
+        }
+        FormatoAmostra::I16 => {
+            construir_saida_estereo::<i16, _, _>(&dispositivo, configuracao, ao_pedir, erro)
+        }
+        FormatoAmostra::U16 => {
+            construir_saida_estereo::<u16, _, _>(&dispositivo, configuracao, ao_pedir, erro)
+        }
+        FormatoAmostra::U8 => {
+            construir_saida_estereo::<u8, _, _>(&dispositivo, configuracao, ao_pedir, erro)
+        }
+    };
+    iniciar(resultado, nome)
+}
+
+fn construir_captura_estereo<T, F, E>(
+    dispositivo: &Device,
+    configuracao: ConfiguracaoEscolhida,
+    mut ao_receber: F,
+    erro: E,
+) -> Result<Stream, cpal::Error>
+where
+    T: SizedSample + ToSample<f32>,
+    F: FnMut(&[f32], &[f32]) + Send + 'static,
+    E: FnMut(cpal::Error) + Send + 'static,
+{
+    let canais = usize::from(configuracao.canais);
+    let mut esquerda = vec![0.0_f32; QUADROS_MAXIMOS_POR_CHAMADA];
+    let mut direita = vec![0.0_f32; QUADROS_MAXIMOS_POR_CHAMADA];
+    dispositivo.build_input_stream::<T, _, _>(
+        configuracao_cpal(configuracao),
+        move |intercalado: &[T], _| {
+            for fatia in intercalado.chunks(QUADROS_MAXIMOS_POR_CHAMADA * canais.max(1)) {
+                let quadros = separar_estereo(fatia, canais, &mut esquerda, &mut direita);
+                if let (Some(bloco_e), Some(bloco_d)) =
+                    (esquerda.get(..quadros), direita.get(..quadros))
+                {
+                    ao_receber(bloco_e, bloco_d);
+                }
+            }
+        },
+        erro,
+        None,
+    )
+}
+
+fn construir_saida_estereo<T, F, E>(
+    dispositivo: &Device,
+    configuracao: ConfiguracaoEscolhida,
+    mut ao_pedir: F,
+    erro: E,
+) -> Result<Stream, cpal::Error>
+where
+    T: SizedSample + FromSample<f32>,
+    F: FnMut(&mut [f32], &mut [f32]) + Send + 'static,
+    E: FnMut(cpal::Error) + Send + 'static,
+{
+    let canais = usize::from(configuracao.canais);
+    let mut esquerda = vec![0.0_f32; QUADROS_MAXIMOS_POR_CHAMADA];
+    let mut direita = vec![0.0_f32; QUADROS_MAXIMOS_POR_CHAMADA];
+    dispositivo.build_output_stream::<T, _, _>(
+        configuracao_cpal(configuracao),
+        move |intercalado: &mut [T], _| {
+            for fatia in intercalado.chunks_mut(QUADROS_MAXIMOS_POR_CHAMADA * canais.max(1)) {
+                let quadros = fatia.len() / canais.max(1);
+                let (Some(bloco_e), Some(bloco_d)) =
+                    (esquerda.get_mut(..quadros), direita.get_mut(..quadros))
+                else {
+                    return;
+                };
+                ao_pedir(bloco_e, bloco_d);
+                juntar_estereo(bloco_e, bloco_d, canais, fatia);
             }
         },
         erro,

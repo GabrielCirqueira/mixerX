@@ -6,6 +6,7 @@ use crate::erro::ErroDispositivo;
 
 const NOME_SAIDA: &str = "mixerx_saida";
 const NOME_MICROFONE: &str = "mixerx_microfone";
+const NOME_SAIDA_SISTEMA: &str = "mixerx_audio";
 
 fn pactl(argumentos: &[&str]) -> Result<Output, ErroDispositivo> {
     Command::new("pactl")
@@ -60,5 +61,20 @@ pub(crate) fn garantir_cabo_virtual() -> Result<(), ErroDispositivo> {
         ])?;
         info!("cabo_linux.microfone.criado");
     }
+    Ok(())
+}
+
+pub(crate) fn garantir_saida_do_sistema() -> Result<(), ErroDispositivo> {
+    if existe("sinks", NOME_SAIDA_SISTEMA)? {
+        return Ok(());
+    }
+    let nome = format!("sink_name={NOME_SAIDA_SISTEMA}");
+    carregar(&[
+        "load-module",
+        "module-null-sink",
+        &nome,
+        "sink_properties='device.description=\"MixerX Áudio (som do sistema)\"'",
+    ])?;
+    info!("cabo_linux.saida_sistema.criada");
     Ok(())
 }
