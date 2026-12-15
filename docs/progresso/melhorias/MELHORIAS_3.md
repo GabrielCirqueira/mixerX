@@ -34,3 +34,13 @@
 - **Arquivos**: `web/src/features/saida/components/{CartaoControles,ControlesEqSaida,CurvaTom,CadeiaSaida}.tsx`, `web/src/features/efeitos/components/CartaoEfeito.tsx`
 
 ---
+
+### ✅ Melhoria 44 — Medidores L/R e painel de rota do mixer dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O usuário precisava ligar o mixer, escolher de onde vem o som e para onde vai, e ver o nível de cada fone.
+- **Solução**: `PainelRoteamento` liga e desliga o mixer, escolhe fonte e fones, mostra o motivo se falhar e explica o roteamento no Linux (saída do sistema em “MixerX Áudio (som do sistema)”) e no Windows (segundo cabo virtual). `MedidoresSaida` e `ReducoesSaida` desenham nível, pico e redução do compressor e do limitador em canvas, lendo o canal por `ref` (sem `useState` a 60 fps).
+- **Arquivos**: `web/src/features/saida/components/{PainelRoteamento,MedidoresSaida}.tsx`
+
+---
