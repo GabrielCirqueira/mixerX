@@ -2,6 +2,24 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] — 2026-12-15
+
+### Novidades
+- **Linux:** o MixerX agora roda no Linux (PulseAudio ou PipeWire). Ele cria sozinho o microfone virtual **MixerX Microfone** para usar no Discord; não precisa de VB-Cable. Pacotes `.deb` e AppImage.
+- **Perfis prontos:** 9 perfis (Padrão, Discord e jogos, Headset, Notebook, Teclado barulhento, Microfone muito ruidoso, Sala silenciosa, Live e gravação, Voz suave). Mexeu em algo, vira "Personalizado" e pode ser salvo com o seu nome.
+- **Vozes divertidas:** 16 efeitos de voz (Esquilo, Robô, Demônio, Caverna, Rádio antigo, Telefone…) com controle de intensidade, por cima do perfil.
+- **Ouvir minha voz:** escute a voz tratada nos fones enquanto ajusta, com comparação "Com MixerX" × "Sem nada".
+- **Modo Fácil:** 5 passos em português simples, com ajuste automático do volume do microfone.
+- **Nova interface:** menu lateral com páginas (Início, Perfis, Ajustes da voz, Vozes, Testar meu mic, Áudio e fones, Configurações), painel "Agora" com tudo o que está configurado e o que foi mudado, explicação ao passar o mouse em cada controle e controles deslizantes no lugar dos botões giratórios.
+- **Visual da família CirqueiraX:** novas cores, fontes Poppins e Lato, logo nova e layout que se adapta ao tamanho da janela.
+
+### Correções
+- A voz falhava no meio das frases com ruído de fundo forte: a supressão de ruído agora segura a voz por 80 ms em vez de apagar finais e começos de palavra.
+- A voz chegava ao Discord com 2–4 s de atraso quando a saída era o "CABLE In 16ch" do VB-Cable: essa entrada não é mais usada.
+- Microfone chegando estourado do Windows: o MixerX abaixa sozinho antes de tratar e avisa na tela.
+- Microfonia (som dos fones voltando para o microfone) desliga o monitor sozinho.
+- Interface travando enquanto o app conferia os dispositivos.
+
 ## [1.0.0] — 2026-12-13
 
 Primeira versão completa (tópicos 1 a 20 do roadmap).

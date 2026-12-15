@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 use crate::configuracao::ConfiguracaoEscolhida;
 use crate::erro::ErroDispositivo;
 use crate::listagem::IdDispositivo;
-#[cfg(windows)]
-use crate::wasapi;
+#[cfg(any(windows, target_os = "linux"))]
+use crate::nativo;
 
 /// Maior número de quadros entregues ao motor por chamada; blocos maiores são fatiados.
 pub const QUADROS_MAXIMOS_POR_CHAMADA: usize = 8_192;
@@ -31,7 +31,7 @@ pub enum FalhaFluxo {
 
 /// Fluxo de áudio aberto; o áudio para quando este valor é solto.
 pub struct FluxoAtivo {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     _fluxo: cpal::Stream,
 }
 
@@ -62,12 +62,12 @@ where
     F: FnMut(&[f32]) + Send + 'static,
     E: FnMut(FalhaFluxo) + Send + 'static,
 {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        let fluxo = wasapi::abrir_entrada(id, configuracao, ao_receber, ao_falhar)?;
+        let fluxo = nativo::abrir_entrada(id, configuracao, ao_receber, ao_falhar)?;
         Ok(FluxoAtivo { _fluxo: fluxo })
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = (id, configuracao, ao_receber, ao_falhar);
         Err(ErroDispositivo::PlataformaNaoSuportada)
@@ -91,12 +91,12 @@ where
     F: FnMut(&mut [f32]) + Send + 'static,
     E: FnMut(FalhaFluxo) + Send + 'static,
 {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        let fluxo = wasapi::abrir_saida(id, configuracao, ao_pedir, ao_falhar)?;
+        let fluxo = nativo::abrir_saida(id, configuracao, ao_pedir, ao_falhar)?;
         Ok(FluxoAtivo { _fluxo: fluxo })
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = (id, configuracao, ao_pedir, ao_falhar);
         Err(ErroDispositivo::PlataformaNaoSuportada)

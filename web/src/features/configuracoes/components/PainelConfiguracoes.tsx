@@ -88,10 +88,15 @@ export function ConteudoConfiguracoes() {
   const preferencias: ReadonlyArray<{ chave: Preferencia; texto: string; detalhe: string }> = [
     {
       chave: 'iniciar_com_windows',
-      texto: 'Iniciar com o Windows',
-      detalhe: 'O mic já sai tratado ao ligar o PC',
+      texto: 'Iniciar junto com o sistema',
+      detalhe:
+        'Ao ligar o PC, o MixerX abre escondido na bandeja (perto do relógio) e a voz já sai tratada, sempre ativa',
     },
-    { chave: 'iniciar_minimizado', texto: 'Iniciar minimizado', detalhe: 'Abre direto na bandeja' },
+    {
+      chave: 'iniciar_minimizado',
+      texto: 'Abrir sempre minimizado',
+      detalhe: 'Também quando você abre o MixerX pelo atalho: vai direto para a bandeja',
+    },
     {
       chave: 'fechar_para_bandeja',
       texto: 'Fechar para a bandeja',
@@ -127,7 +132,7 @@ export function ConteudoConfiguracoes() {
           valor={configuracao.data?.fallback_entrada ?? 'esperar_escolhido'}
           opcoes={[
             { valor: 'esperar_escolhido', texto: 'Ficar mudo e esperar' },
-            { valor: 'usar_padrao', texto: 'Usar o padrão do Windows' },
+            { valor: 'usar_padrao', texto: 'Usar o microfone padrão do sistema' },
           ]}
           aoMudar={(fallback_entrada) => {
             if (configuracao.data) salvar.mutate({ ...configuracao.data, fallback_entrada })

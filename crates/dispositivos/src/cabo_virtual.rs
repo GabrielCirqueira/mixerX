@@ -1,4 +1,5 @@
-//! Reconhecimento do VB-Cable (VB-Audio Virtual Cable).
+//! Reconhecimento do cabo virtual: VB-Cable (VB-Audio Virtual Cable) no Windows e os
+//! dispositivos virtuais que o próprio MixerX cria no Linux (ver `cabo_linux`).
 //!
 //! O cabo aparece duas vezes no Windows: como **saída** `CABLE Input`, onde o
 //! MixerX escreve o áudio tratado, e como **entrada** `CABLE Output`, que o Discord
@@ -16,6 +17,8 @@ const PREFIXO_ENTRADA_DO_CABO: &str = "cable output";
 const PREFIXO_CABOS_EXTRAS: &str = "cable-";
 /// Marca presente no nome de todo dispositivo virtual da VB-Audio.
 const MARCA_VB_AUDIO: &str = "vb-audio";
+/// Marca dos dispositivos virtuais criados pelo MixerX no Linux.
+const MARCA_MIXERX: &str = "mixerx";
 /// Marca da entrada multicanal do cabo (`CABLE In 16ch`).
 const MARCA_MULTICANAL: &str = "16ch";
 
@@ -24,6 +27,7 @@ const MARCA_MULTICANAL: &str = "16ch";
 pub fn e_cabo_virtual(nome: &str) -> bool {
     let nome = nome.to_lowercase();
     nome.contains(MARCA_VB_AUDIO)
+        || nome.contains(MARCA_MIXERX)
         || nome.starts_with(PREFIXO_SAIDA_DO_CABO)
         || nome.starts_with(PREFIXO_ENTRADA_DO_CABO)
         || nome.starts_with(PREFIXO_CABOS_EXTRAS)
@@ -75,6 +79,10 @@ pub fn localizar_cabo_virtual(
 /// Retorna [`ErroDispositivo::CaboVirtualAusente`] se o VB-Cable não estiver instalado,
 /// ou o erro de [`listar_saidas`] se a enumeração falhar.
 pub fn detectar_cabo_virtual() -> Result<InfoDispositivo, ErroDispositivo> {
+    #[cfg(target_os = "linux")]
+    if localizar_cabo_virtual(listar_saidas()?).is_err() {
+        crate::cabo_linux::garantir_cabo_virtual()?;
+    }
     localizar_cabo_virtual(listar_saidas()?)
 }
 
@@ -108,6 +116,8 @@ mod tests {
         assert!(e_cabo_virtual("CABLE-A Input (VB-Audio Cable A)"));
         assert!(!e_cabo_virtual("Microfone (Blue Yeti)"));
         assert!(!e_cabo_virtual("Fones de ouvido (Realtek(R) Audio)"));
+        assert!(e_cabo_virtual("MixerX (saída para o Discord)"));
+        assert!(e_cabo_virtual("MixerX Microfone"));
     }
 
     #[test]

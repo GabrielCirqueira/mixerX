@@ -69,7 +69,7 @@ export function Cabecalho({
           </Botao>
         </Dica>
       )}
-      <Dica texto="Configurações: iniciar com o Windows, atalhos de teclado, bandeja e aviso de mudo.">
+      <Dica texto="Configurações: iniciar com o sistema, atalhos de teclado, bandeja e aviso de mudo.">
         <Botao
           variante="fantasma"
           aria-label="Configurações"

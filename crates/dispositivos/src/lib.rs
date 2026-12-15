@@ -1,4 +1,5 @@
-//! Camada de infraestrutura de dispositivos de áudio (`cpal` / WASAPI / VB-Cable) e CPU.
+//! Camada de infraestrutura de dispositivos de áudio (`cpal` / WASAPI no Windows, PulseAudio
+//! no Linux / cabo virtual) e CPU.
 //!
 //! Este é o único crate do workspace autorizado a conter blocos `unsafe` isolados
 //! para controle de registradores de áudio da CPU e integração com APIs nativas.
@@ -16,8 +17,10 @@ mod erro;
 pub mod fluxo;
 pub mod listagem;
 pub mod monitoramento;
-#[cfg(windows)]
-mod wasapi;
+#[cfg(target_os = "linux")]
+mod cabo_linux;
+#[cfg(any(windows, target_os = "linux"))]
+mod nativo;
 
 pub use cabo_virtual::{
     detectar_cabo_virtual, e_cabo_multicanal, e_cabo_virtual, localizar_cabo_virtual,

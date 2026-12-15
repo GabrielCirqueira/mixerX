@@ -1,4 +1,6 @@
-//! Consulta ao host WASAPI do `cpal` e abertura de fluxos (só compila no Windows).
+//! Consulta ao host nativo do `cpal` e abertura de fluxos.
+//!
+//! Windows: WASAPI. Linux: PulseAudio (atende também o PipeWire pelo `pipewire-pulse`).
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{
@@ -17,9 +19,25 @@ use crate::listagem::{
     TipoDispositivo,
 };
 
-/// Abre o host WASAPI explicitamente (nunca o "padrão" do `cpal`).
+/// Abre o host nativo explicitamente (nunca o "padrão" do `cpal`).
 fn host() -> Result<Host, ErroDispositivo> {
-    cpal::host_from_id(HostId::Wasapi).map_err(ErroDispositivo::HostIndisponivel)
+    #[cfg(windows)]
+    let id = HostId::Wasapi;
+    #[cfg(target_os = "linux")]
+    let id = HostId::PulseAudio;
+    cpal::host_from_id(id).map_err(ErroDispositivo::HostIndisponivel)
+}
+
+/// Linux: quadros por período pedidos ao PulseAudio (10 ms a 48 kHz).
+///
+/// Com o tamanho "padrão" o servidor de som usa buffers de até 2 s: a voz chegaria ao
+/// Discord segundos atrasada.
+#[cfg(target_os = "linux")]
+const QUADROS_POR_PERIODO_LINUX: u32 = 480;
+
+/// Linux: a fonte "monitor" de cada saída (o que toca nela) não é um microfone.
+fn e_monitor_de_saida(id_sistema: Option<&str>) -> bool {
+    cfg!(target_os = "linux") && id_sistema.is_some_and(|id| id.ends_with(".monitor"))
 }
 
 /// Dados brutos de um dispositivo antes de resolver o id estável.
@@ -73,6 +91,10 @@ fn buscar(id: &IdDispositivo, tipo: TipoDispositivo) -> Result<(Device, String),
 
 /// Descreve um dispositivo; devolve `None` se ele sumir durante a consulta.
 fn descrever(dispositivo: Device, tipo: TipoDispositivo, padrao: Option<&Device>) -> Option<Bruto> {
+    let id_sistema = dispositivo.id().ok().map(|id| id.to_string());
+    if tipo == TipoDispositivo::Entrada && e_monitor_de_saida(id_sistema.as_deref()) {
+        return None;
+    }
     let nome = match dispositivo.description() {
         Ok(descricao) => descricao.name().to_owned(),
         Err(erro) => {
@@ -91,7 +113,7 @@ fn descrever(dispositivo: Device, tipo: TipoDispositivo, padrao: Option<&Device>
         Vec::new()
     });
     Some(Bruto {
-        id_sistema: dispositivo.id().ok().map(|id| id.to_string()),
+        id_sistema,
         padrao: padrao == Some(&dispositivo),
         capacidades: faixas.iter().filter_map(faixa_de).collect(),
         nome,
@@ -141,7 +163,10 @@ fn configuracao_cpal(configuracao: ConfiguracaoEscolhida) -> StreamConfig {
     StreamConfig {
         channels: configuracao.canais,
         sample_rate: configuracao.taxa_hz,
+        #[cfg(windows)]
         buffer_size: BufferSize::Default,
+        #[cfg(target_os = "linux")]
+        buffer_size: BufferSize::Fixed(QUADROS_POR_PERIODO_LINUX),
     }
 }
 

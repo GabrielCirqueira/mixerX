@@ -153,7 +153,7 @@ export function PainelTesteMic() {
         <Selecao
           rotulo="Fones"
           valor={atual?.dispositivo?.id ?? ''}
-          vazio="Saída padrão do Windows"
+          vazio="Saída padrão do sistema"
           opcoes={fones.map((d) => ({ valor: d.id, texto: d.nome }))}
           aoMudar={(id) => ajustar({ dispositivo: id })}
         />

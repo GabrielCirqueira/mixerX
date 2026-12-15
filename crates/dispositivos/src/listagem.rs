@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::cabo_virtual::{sem_cabo_multicanal, sem_cabos_virtuais};
 use crate::erro::ErroDispositivo;
-#[cfg(windows)]
-use crate::wasapi;
+#[cfg(any(windows, target_os = "linux"))]
+use crate::nativo;
 
 /// Taxas de amostragem comuns testadas contra as faixas de cada dispositivo.
 const TAXAS_CONHECIDAS_HZ: [u32; 11] = [
@@ -190,26 +190,29 @@ pub fn backend_padrao() -> &'static str {
     #[cfg(windows)]
     let nome = cpal::HostId::Wasapi.name();
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    let nome = cpal::HostId::PulseAudio.name();
+
+    #[cfg(not(any(windows, target_os = "linux")))]
     let nome = "indisponivel";
 
     nome
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn listar(tipo: TipoDispositivo) -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
-    wasapi::listar(tipo)
+    nativo::listar(tipo)
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn listar(_tipo: TipoDispositivo) -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
     Err(ErroDispositivo::PlataformaNaoSuportada)
 }
 
 /// Resolve o id de cada dispositivo: o id do sistema quando existe, senão `nome#indice`.
 #[cfg_attr(
-    not(windows),
-    allow(dead_code, reason = "usado só pelo host WASAPI e pelos testes")
+    not(any(windows, target_os = "linux")),
+    allow(dead_code, reason = "usado só pelos hosts nativos e pelos testes")
 )]
 pub(crate) fn resolver_ids<'a>(
     dispositivos: impl IntoIterator<Item = (Option<String>, &'a str)>,

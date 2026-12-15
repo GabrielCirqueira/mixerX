@@ -20,7 +20,7 @@ BINDINGS      := $(WEB_DIR)/src/bindings/index.ts
 	dev dev-web build build-web clean \
 	test test-all bench \
 	fmt fmt-check clippy lint-web fix check \
-	doc progresso push bindings bindings-check
+	doc progresso push release bindings bindings-check
 
 help: ## Listar todos os comandos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -115,6 +115,9 @@ progresso: ## Sincronizar ROADMAP.md com docs/progresso/
 	python3 $(PROGRESSO_PY)
 
 COMMIT_WIZARD_FLAGS ?=
+
+release: ## Nova versão: make release VERSAO=1.2.0 (muda as versões, commit e tag; a CI publica)
+	./scripts/release.sh $(VERSAO)
 
 push: ## Adicionar alterações, rodar commit-wizard e enviar para origin main
 	git add .

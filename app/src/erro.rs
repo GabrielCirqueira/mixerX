@@ -69,7 +69,7 @@ impl From<ErroDispositivo> for ErroComando {
         let codigo = match erro {
             ErroDispositivo::CaboVirtualAusente => CodigoErro::CaboVirtualAusente,
             ErroDispositivo::PlataformaNaoSuportada => CodigoErro::PlataformaNaoSuportada,
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             ErroDispositivo::HostIndisponivel(_)
             | ErroDispositivo::FalhaAoAbrirFluxo { .. }
             | ErroDispositivo::FalhaAoListar(_) => CodigoErro::Dispositivo,
