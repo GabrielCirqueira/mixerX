@@ -28,5 +28,6 @@ Cada efeito da cadeia de áudio ou recurso visível ao usuário possui um arquiv
 | [COMPRESSOR.md](COMPRESSOR.md) | Compressor de voz com joelho suave, detecção RMS/pico e compensação automática |
 | [EQ_PARAMETRICO.md](EQ_PARAMETRICO.md) | Equalizador paramétrico de 6 bandas com gráfico de resposta |
 | [DE_ESSER.md](DE_ESSER.md) | De-esser por EQ dinâmico: reduz só os agudos quando há sibilância |
+| [MIXER_FONES.md](MIXER_FONES.md) | Mixer estéreo do som dos fones: graves, EQ de 10 bandas, volume extra, estourado e perfis |
 | [PRESETS.md](PRESETS.md) | Salvamento, carregamento, importação/exportação e migração de versão |
 | [VOZES.md](VOZES.md) | 16 vozes divertidas (tom, personagens, lugares e aparelhos) aplicadas depois do perfil |

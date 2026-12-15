@@ -64,3 +64,13 @@
 - **Arquivos**: `web/src/features/saida/components/PaginaSomFones.tsx`, `web/src/layouts/{navegacao,LayoutPrincipal}.tsx`, `web/src/paginas/PaginaInicio.tsx`
 
 ---
+
+### ✅ Melhoria 47 — Documentação do mixer dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: A funcionalidade nova não tinha documento no catálogo.
+- **Solução**: Criado `docs/funcionalidades/MIXER_FONES.md` (rota, cadeia, parâmetros, perfis de fábrica, comandos e testes) e linha no catálogo.
+- **Arquivos**: `docs/funcionalidades/MIXER_FONES.md`, `docs/funcionalidades/README.md`
+
+---
