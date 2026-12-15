@@ -70,3 +70,4 @@
 | M55 | CI: clippy do Windows e build dos pacotes Linux | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M56 | CI: clippy map_unwrap_or e benchmark com --noplot | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M57 | Seleção de fonte e fones passa a aparecer na lista | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M58 | Som dos fones: a saída do mixer não vai mais para a própria entrada | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |

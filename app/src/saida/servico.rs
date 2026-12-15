@@ -5,8 +5,8 @@ use std::sync::Arc;
 use dispositivos::{
     desviar_sistema, detectar_cabo_virtual, e_cabo_virtual, e_saida_do_som_do_sistema,
     escolher_configuracao, escolher_configuracao_fonte_sistema, garantir_saida_do_sistema,
-    listar_fontes_do_sistema, listar_saidas, reproducoes_do_sistema, DesvioSistema,
-    ErroDispositivo, FalhaFluxo, InfoDispositivo, Preferencia,
+    listar_fontes_do_sistema, listar_saidas, DesvioSistema, ErroDispositivo, FalhaFluxo,
+    InfoDispositivo, Preferencia,
 };
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{
@@ -149,7 +149,6 @@ impl ServicoSaida {
         preset: &PresetSaida,
     ) -> Result<(), ErroComando> {
         self.parar_fluxos();
-        let reproducoes = reproducoes_do_sistema();
         let fonte = escolher_fonte(fonte)?;
         let fones = escolher_fones(fones)?;
         if fonte.id == fones.id {
@@ -195,7 +194,7 @@ impl ServicoSaida {
             }),
         })?;
         if e_saida_do_som_do_sistema(&fonte.nome) {
-            self.desvio = desviar_sistema(&reproducoes);
+            self.desvio = desviar_sistema();
         }
         self.controle = controle;
         self.falhas = vec![leitor_fonte, leitor_fones];

@@ -34,4 +34,4 @@ pub use listagem::{
     FormatoAmostra, IdDispositivo, InfoDispositivo, TipoDispositivo,
 };
 pub use monitoramento::presente;
-pub use roteamento::{desviar_sistema, reproducoes_do_sistema, DesvioSistema};
+pub use roteamento::{desviar_sistema, DesvioSistema};

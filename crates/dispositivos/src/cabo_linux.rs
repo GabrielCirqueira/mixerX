@@ -1,4 +1,5 @@
-use std::process::{Command, Output};
+use std::process::{self, Command, Output};
+use std::slice;
 
 use tracing::{info, warn};
 
@@ -123,22 +124,49 @@ fn mover(ids: &[String], sink: &str) {
     }
 }
 
-/// Reproduções em andamento agora (programas tocando som).
-pub(crate) fn reproducoes_atuais() -> Vec<String> {
-    ids_de_reproducoes(None)
+/// Uma reprodução de som em andamento (um programa tocando).
+#[derive(Debug, Clone)]
+pub(crate) struct Reproducao {
+    id: String,
+    sink: String,
+    processo: Option<String>,
+}
+
+fn reproducoes_atuais() -> Vec<Reproducao> {
+    let texto = pactl_em_ingles("sink-inputs");
+    texto
+        .split("\n\n")
+        .filter_map(|bloco| {
+            let id = valor(bloco, "Sink Input #")?.to_owned();
+            let sink = valor(bloco, "Sink:")?.to_owned();
+            let processo = valor(bloco, "application.process.id =")
+                .map(|pid| pid.trim_matches('"').to_owned());
+            Some(Reproducao { id, sink, processo })
+        })
+        .collect()
 }
 
 /// Faz o som do sistema passar pela saída virtual do MixerX.
 ///
+/// Os fluxos do próprio MixerX ficam onde estavam: mandá-los para a saída virtual
+/// faria o som dos fones voltar para a entrada do mixer e ficar mudo.
 /// Devolve a saída que estava em uso, para `devolver_som_do_sistema`.
-pub(crate) fn desviar_som_do_sistema(reproducoes: &[String]) -> Option<String> {
-    let atual = saida_padrao();
-    let anterior = atual.filter(|nome| nome != NOME_SAIDA_SISTEMA);
+pub(crate) fn desviar_som_do_sistema() -> Option<String> {
+    let atuais = reproducoes_atuais();
+    let anterior = saida_padrao().filter(|nome| nome != NOME_SAIDA_SISTEMA);
     if let Err(erro) = carregar(&["set-default-sink", NOME_SAIDA_SISTEMA]) {
         warn!(?erro, "cabo_linux.desvio.falhou");
         return None;
     }
-    mover(reproducoes, NOME_SAIDA_SISTEMA);
+    let meu_processo = process::id().to_string();
+    for reproducao in &atuais {
+        let destino = if reproducao.processo.as_deref() == Some(meu_processo.as_str()) {
+            reproducao.sink.as_str()
+        } else {
+            NOME_SAIDA_SISTEMA
+        };
+        mover(slice::from_ref(&reproducao.id), destino);
+    }
     info!(anterior = anterior.as_deref(), "cabo_linux.desvio.ativo");
     anterior
 }

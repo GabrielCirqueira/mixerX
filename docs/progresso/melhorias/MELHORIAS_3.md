@@ -174,3 +174,13 @@
 - **Arquivos**: app/src/saida/servico.rs, app/src/saida/operacoes.rs, web/src/bindings/index.ts, web/src/features/saida/components/PainelRoteamento.tsx
 
 ---
+
+### ✅ Melhoria 58 — Som dos fones: a saída do mixer não vai mais para a própria entrada
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Ao mudar a saída padrão para a saída virtual, o sistema arrastava também o fluxo que o MixerX toca nos fones. O som processado voltava para a entrada do mixer e nada saía no fone (silêncio). Achado rodando o serviço de verdade e olhando o pactl.
+- **Solução**: O desvio lê as reproduções com o PID de cada uma (pactl em inglês) e deixa os fluxos do próprio processo na saída em que já estavam; só os dos outros programas vão para a saída virtual. Verificado: Spotify foi para a saída virtual e o fluxo do mixer ficou no fone USB.
+- **Arquivos**: crates/dispositivos/src/cabo_linux.rs, crates/dispositivos/src/roteamento.rs, crates/dispositivos/src/lib.rs, app/src/saida/servico.rs
+
+---
