@@ -137,3 +137,14 @@
 - **Arquivos**: `.gitattributes`
 
 ---
+
+### ✅ Melhoria 33 — Política do cargo-deny na CI (`bans` e `advisories`)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Após passar por formatação, Clippy e testes no Windows, o passo `4. Dependências` (`cargo deny check`) falhou por dois motivos: (1) `wildcards = "deny"` recusava as dependências internas por `path` (sem `publish = false`) e a dependência Git `deep_filter` sem campo `version`; (2) o aviso `RUSTSEC-2026-0217` em `tract-nnef 0.19.16` (fixado pelo `deep_filter v0.5.6`), referente a leitura de modelos NNEF externos malformados.
+- **Como reproduzir**: Rodar `cargo deny check` na raiz do workspace.
+- **Solução**: Definido `publish = false` nos crates internos do workspace, `version = "0.5.6"` na entrada Git do `deep_filter`, `allow-wildcard-paths = true` em `[bans]` e exceção justificada para `RUSTSEC-2026-0217` em `[advisories]` (o MixerX só carrega o modelo oficial embutido com `include_bytes!`, nunca arquivos externos), além de limpar licenças não utilizadas em `deny.toml`.
+- **Arquivos**: `deny.toml`, `Cargo.toml`, `app/Cargo.toml`, `crates/*/Cargo.toml`
+
+---

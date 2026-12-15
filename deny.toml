@@ -1,4 +1,12 @@
-# Política de dependências (cargo-deny). A CI completa entra no tópico 20.
+# Política de dependências (cargo-deny).
+
+[advisories]
+ignore = [
+    # tract-nnef 0.19.16 vem fixado pelo deep_filter v0.5.6 (ADR 003). O MixerX carrega apenas
+    # o modelo oficial DeepFilterNet3 embutido em tempo de compilação (include_bytes!), nunca
+    # arquivos NNEF externos ou fornecidos pelo usuário.
+    { id = "RUSTSEC-2026-0217", reason = "tract-nnef 0.19.16 fixado por deep_filter v0.5.6; apenas modelo oficial embutido é carregado" },
+]
 
 [licenses]
 allow = [
@@ -10,16 +18,15 @@ allow = [
     "ISC",
     "Zlib",
     "Unicode-3.0",
-    "Unicode-DFS-2016",
     "CC0-1.0",
     "MPL-2.0",
-    "BSL-1.0",
 ]
 confidence-threshold = 0.9
 
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"
