@@ -179,3 +179,14 @@
 - **Arquivos**: `crates/dispositivos/src/{cabo_linux.rs, cabo_virtual.rs, configuracao.rs, conversao.rs, fluxo.rs, listagem.rs, nativo.rs, lib.rs}`
 
 ---
+
+### ✅ Melhoria 37 — Motor estéreo lock-free do áudio dos fones (cadeia, ponte e telemetria)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O motor só processava o microfone em mono; faltava uma cadeia estéreo para o som do sistema, com troca de perfil sem estalo e sem alocar no callback.
+- **Como reproduzir**: Captura a 44,1 kHz tocando em fones a 48 kHz (relógios diferentes) com troca de perfil a cada 100 blocos.
+- **Solução**: Criado `motor::saida`: `CadeiaSaida` (volume extra → graves → EQ → agudos → compressor → estourado → espacial → volume mestre → limiter, com bypass), `MotorSaida`/`ControleSaida` que trocam o perfil inteiro por `triple_buffer` (sem fila que possa encher e perder o último ajuste) e publicam medidores L/R, redução de compressor/limiter, CPU e underruns. A ponte estéreo (`criar_ponte_estereo`) reaproveita duas pontes mono em passo travado (mesma deriva, mesma reamostragem), sem duplicar lógica. Teste `saida_nao_aloca` roda ponte + motor com `assert_no_alloc` trocando perfil; testes de sinal cobrem padrão transparente, +12 dB com limiter, bypass e `NaN`.
+- **Arquivos**: `crates/motor/src/saida.rs`, `crates/motor/src/saida/{cadeia.rs, motor.rs, ponte.rs}`, `crates/motor/src/montagem.rs`, `crates/motor/src/lib.rs`, `crates/motor/tests/saida_nao_aloca.rs`
+
+---

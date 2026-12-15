@@ -15,6 +15,7 @@ pub mod parametros;
 pub mod ponte;
 pub mod protecao;
 pub mod reamostragem;
+pub mod saida;
 pub mod telemetria;
 pub mod voz;
 
@@ -50,5 +51,9 @@ pub use ponte::{
 };
 pub use protecao::ProtecaoEntrada;
 pub use reamostragem::Reamostrador;
+pub use saida::{
+    criar_motor_saida, criar_ponte_estereo, AjusteSaida, CadeiaSaida, ControleSaida,
+    LadoEntradaEstereo, LadoSaidaEstereo, MotorSaida, TelemetriaSaida, PISO_MEDIDOR_SAIDA_DB,
+};
 pub use telemetria::{LeituraMedidor, MedidorBalistico, ReducaoGanho, TelemetriaAudio};
 pub use voz::{EfeitoVoz, ParametrosVoz};

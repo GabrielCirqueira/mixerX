@@ -178,18 +178,18 @@ fn estado(ativo: bool) -> Estado {
     }
 }
 
-fn db(valor: f32) -> Decibeis {
+pub(crate) fn db(valor: f32) -> Decibeis {
     let saturado = if valor.is_finite() { valor } else { 0.0 };
     Decibeis::try_from(saturado.clamp(Decibeis::MINIMO.valor(), Decibeis::MAXIMO.valor()))
         .unwrap_or(Decibeis::ZERO)
 }
 
-fn hz(valor: f32) -> Hertz {
+pub(crate) fn hz(valor: f32) -> Hertz {
     let saturado = if valor.is_finite() { valor } else { 1_000.0 };
     Hertz::try_from(saturado.clamp(1.0, 23_999.0)).unwrap_or(Hertz::LIMITE_AUDIVEL_INFERIOR)
 }
 
-fn ms(valor: f32) -> Milissegundos {
+pub(crate) fn ms(valor: f32) -> Milissegundos {
     let saturado = if valor.is_finite() {
         valor.max(0.0)
     } else {

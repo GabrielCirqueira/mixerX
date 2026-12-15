@@ -48,3 +48,4 @@
 | M34 | Processadores DSP estéreo para o áudio dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M35 | Presets de saída (perfis dos fones) com 10 perfis de fábrica | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M36 | Captura do som do sistema e saída estéreo nos fones (dispositivos) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M37 | Motor estéreo lock-free do áudio dos fones (cadeia, ponte e telemetria) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
