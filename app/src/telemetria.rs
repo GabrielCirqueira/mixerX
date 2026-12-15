@@ -305,6 +305,22 @@ fn apagar_trechos_antigos(base: &Path) {
     }
 }
 
+fn alertar_microfonia(app: &AppHandle, estado: &EstadoApp) {
+    travar(&estado.audio).desligar_monitor();
+    warn!("audio.microfonia.monitor_desligado");
+    emitir(
+        app,
+        &MotorAlerta {
+            tipo: TipoAlerta::Microfonia,
+            mensagem: "Microfonia: o som dos fones estava voltando para o microfone \
+                       (por isso a voz falhava). Desliguei o monitor. Use fones \
+                       fechados, abaixe o volume do monitor ou o nível do microfone \
+                       no Windows antes de ligar de novo."
+                .to_owned(),
+        },
+    );
+}
+
 fn laco(app: &AppHandle) {
     let mut balistica = Balistica::default();
     let mut diagnostico = Diagnostico::new(Instant::now());
@@ -332,19 +348,7 @@ fn laco(app: &AppHandle) {
         if let Some(telemetria) = amostragem.telemetria.as_ref() {
             diagnostico.observar(telemetria, amostragem.monitor.as_ref(), agora);
             if microfonia.observar(telemetria, amostragem.monitor.is_some()) {
-                travar(&estado.audio).desligar_monitor();
-                warn!("audio.microfonia.monitor_desligado");
-                emitir(
-                    app,
-                    &MotorAlerta {
-                        tipo: TipoAlerta::Microfonia,
-                        mensagem: "Microfonia: o som dos fones estava voltando para o microfone \
-                                   (por isso a voz falhava). Desliguei o monitor. Use fones \
-                                   fechados, abaixe o volume do monitor ou o nível do microfone \
-                                   no Windows antes de ligar de novo."
-                            .to_owned(),
-                    },
-                );
+                alertar_microfonia(app, &estado);
             }
             for alerta in vigilancia.alertas(telemetria, agora) {
                 emitir(app, &alerta);

@@ -40,6 +40,10 @@ use tracing_subscriber::{fmt, EnvFilter};
 
 pub const ARGUMENTO_MINIMIZADO: &str = "--minimizado";
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "lista declarativa de comandos e eventos; dividir só espalharia o registro"
+)]
 #[must_use]
 pub fn especificacao() -> Especificacao<Wry> {
     Especificacao::<Wry>::new()

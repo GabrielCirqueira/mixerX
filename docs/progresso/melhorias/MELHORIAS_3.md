@@ -74,3 +74,13 @@
 - **Arquivos**: `docs/funcionalidades/MIXER_FONES.md`, `docs/funcionalidades/README.md`
 
 ---
+
+### ✅ Melhoria 48 — Verificação real do app: bindings gerados e clippy do crate app
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O crate `app` nunca tinha sido compilado com o mixer dos fones, e os bindings eram escritos à mão.
+- **Solução**: Com as bibliotecas do webkit2gtk instaladas, `cargo check`, `clippy -D warnings` da lib e `cargo test -p mixerx --lib` (13 testes) passam. `make bindings` regenerou o arquivo: a única diferença funcional era o nome do evento (`saidaPresetAlterado`, que corrigi em `features/saida/api.ts`); o resto são comentários de documentação. Extraí `alertar_microfonia` de `laco` (passava de 60 linhas) e marquei `especificacao` com `#[allow]` e motivo (lista declarativa de comandos). `tsc` e `biome` passam.
+- **Arquivos**: `web/src/bindings/index.ts`, `web/src/features/saida/api.ts`, `app/src/telemetria.rs`, `app/src/lib.rs`
+
+---

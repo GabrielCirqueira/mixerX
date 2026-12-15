@@ -80,8 +80,8 @@ export const events = {
 	motorAlerta: makeEvent<MotorAlerta, MotorAlerta>("motor:alerta"),
 	motorEstado: makeEvent<MotorEstado_Serialize, MotorEstado_Deserialize>("motor:estado"),
 	presetAlterado: makeEvent<PresetAlterado_Serialize, PresetAlterado_Deserialize>("preset:alterado"),
-	presetSaidaAlterado: makeEvent<PresetSaidaAlterado_Serialize, PresetSaidaAlterado_Deserialize>("saida:preset-alterado"),
 	saidaEstado: makeEvent<SaidaEstado_Serialize, SaidaEstado_Deserialize>("saida:estado"),
+	saidaPresetAlterado: makeEvent<PresetSaidaAlterado_Serialize, PresetSaidaAlterado_Deserialize>("saida:preset-alterado"),
 	testePronto: makeEvent<TesteMicPronto_Serialize, TesteMicPronto_Deserialize>("teste:pronto"),
 };
 
@@ -542,7 +542,16 @@ export type ErroComando = {
 
 export type EstadoMotor = { tipo: "parado" } | { tipo: "iniciando" } | { tipo: "rodando" } | { tipo: "reconectando"; tentativas: number; motivo: string } | { tipo: "falhou"; motivo: string };
 
-export type EstadoSaida = { tipo: "parado" } | { tipo: "rodando" } | { tipo: "falhou"; motivo: string };
+/**  Estado do mixer dos fones. */
+export type EstadoSaida = 
+/**  Nenhum fluxo aberto. */
+{ tipo: "parado" } | 
+/**  Som do sistema passando pelos efeitos até os fones. */
+{ tipo: "rodando" } | 
+/**  A abertura ou o dispositivo falhou. */
+{ tipo: "falhou"; 
+/**  Explicação pronta para mostrar ao usuário. */
+motivo: string };
 
 export type EstadoTeste = EstadoTeste_Serialize | EstadoTeste_Deserialize;
 
@@ -599,13 +608,21 @@ export type MotorEstado_Serialize = StatusMotor_Serialize;
 
 export type OrigemPreset = "fabrica" | "usuario";
 
+/**  Medidores enviados à interface a cada leitura. */
 export type PacoteSaida = {
+	/**  Canal esquerdo. */
 	esquerdo: Medidor,
+	/**  Canal direito. */
 	direito: Medidor,
+	/**  Redução do compressor em dB (0 ou negativo). */
 	reducaoCompressorDb: number | null,
+	/**  Redução do limiter em dB (0 ou negativo). */
 	reducaoLimiterDb: number | null,
+	/**  Fração do tempo do bloco gasta processando. */
 	cargaCpu: number | null,
+	/**  Atraso estimado da ponte, em milissegundos. */
 	latenciaMs: number | null,
+	/**  Vezes em que a saída ficou sem amostras. */
 	underruns: number,
 };
 
@@ -718,17 +735,26 @@ export type PresetSaidaAlterado_Deserialize = PresetSaidaAtual_Deserialize;
 
 export type PresetSaidaAlterado_Serialize = PresetSaidaAtual_Serialize;
 
+/**  Perfil vigente dos fones com a origem e se há alteração ainda não salva. */
 export type PresetSaidaAtual = PresetSaidaAtual_Serialize | PresetSaidaAtual_Deserialize;
 
+/**  Perfil vigente dos fones com a origem e se há alteração ainda não salva. */
 export type PresetSaidaAtual_Deserialize = {
+	/**  Perfil com todos os efeitos. */
 	preset: PresetSaida_Deserialize,
+	/**  De fábrica (somente leitura) ou do usuário. */
 	origem: OrigemPreset,
+	/**  Há ajuste esperando o salvamento automático. */
 	alterado: boolean,
 };
 
+/**  Perfil vigente dos fones com a origem e se há alteração ainda não salva. */
 export type PresetSaidaAtual_Serialize = {
+	/**  Perfil com todos os efeitos. */
 	preset: PresetSaida_Serialize,
+	/**  De fábrica (somente leitura) ou do usuário. */
 	origem: OrigemPreset,
+	/**  Há ajuste esperando o salvamento automático. */
 	alterado: boolean,
 };
 
@@ -847,19 +873,30 @@ export type StatusMotor_Serialize = {
 	mudo: boolean,
 };
 
+/**  Retrato do mixer dos fones para a interface. */
 export type StatusSaida = StatusSaida_Serialize | StatusSaida_Deserialize;
 
+/**  Retrato do mixer dos fones para a interface. */
 export type StatusSaida_Deserialize = {
+	/**  Estado atual. */
 	estado: EstadoSaida,
+	/**  Fonte do som do sistema em uso. */
 	fonte?: Dispositivo | null,
+	/**  Fones em uso. */
 	fones?: Dispositivo | null,
+	/**  Efeitos contornados (o som passa limpo). */
 	bypass: boolean,
 };
 
+/**  Retrato do mixer dos fones para a interface. */
 export type StatusSaida_Serialize = {
+	/**  Estado atual. */
 	estado: EstadoSaida,
+	/**  Fonte do som do sistema em uso. */
 	fonte: Dispositivo | null,
+	/**  Fones em uso. */
 	fones: Dispositivo | null,
+	/**  Efeitos contornados (o som passa limpo). */
 	bypass: boolean,
 };
 

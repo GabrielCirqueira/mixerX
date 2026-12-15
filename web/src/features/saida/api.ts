@@ -42,7 +42,7 @@ export const apiPerfisSaida = {
 
 export const eventosSaida = {
   estado: events.saidaEstado,
-  presetAlterado: events.presetSaidaAlterado,
+  presetAlterado: events.saidaPresetAlterado,
 }
 
 export type {
