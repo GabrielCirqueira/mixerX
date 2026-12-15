@@ -126,3 +126,14 @@
 - **Arquivos**: `app/tauri.conf.json`, `app/Cargo.toml`, `Makefile`, `.github/workflows/ci.yml`
 
 ---
+
+### ✅ Melhoria 32 — Quebra de linha LF no checkout do Windows (CI)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O job `Verificar (Windows)` da CI falhava no passo `1. Formatação` (`cargo fmt --all -- --check`) com `Incorrect newline style` em todos os arquivos `.rs`, porque o runner `windows-latest` usa `core.autocrlf=true` e convertia os arquivos para `CRLF` no checkout, conflitando com `newline_style = "Unix"` do `rustfmt.toml` e `lineEnding: "lf"` do `biome.json`.
+- **Como reproduzir**: Fazer checkout do repositório sem `.gitattributes` no Windows (`core.autocrlf=true`) e rodar `cargo fmt --all -- --check`.
+- **Solução**: Criado `.gitattributes` na raiz com `* text=auto eol=lf` (e extensões binárias explícitas), garantindo fim de linha `LF` em qualquer sistema operacional e nos runners Windows do GitHub Actions.
+- **Arquivos**: `.gitattributes`
+
+---

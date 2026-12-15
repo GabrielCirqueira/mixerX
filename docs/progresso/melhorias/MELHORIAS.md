@@ -43,3 +43,4 @@
 | M29 | Versões e instaladores na aba Releases do GitHub | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M30 | CI da release v1.1.0 falhando | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M31 | Instalação de verdade no Windows (sem modo dev) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M32 | Quebra de linha LF no checkout do Windows (CI) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
