@@ -14,3 +14,13 @@
 - **Arquivos**: `web/src/features/saida/api.ts`, `web/src/features/saida/hooks/*`
 
 ---
+
+### ✅ Melhoria 42 — Definições e textos de ajuda dos controles do mixer
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Cada efeito do mixer precisava de faixas, unidades e uma explicação em português simples, separando o que aparece no modo Comum do que é só do Avançado.
+- **Solução**: `definicoes.ts` descreve os 9 cartões (volume extra, graves, clareza, EQ de 10 bandas, compressor, volume estourado, espacialidade, volume geral e limitador) com faixa, passo, unidade, dica e marcação `comum`, mais a descrição de cada um dos 10 perfis de fábrica.
+- **Arquivos**: `web/src/features/saida/definicoes.ts`
+
+---

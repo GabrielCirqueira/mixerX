@@ -54,3 +54,4 @@
 | M39 | Comandos Tauri, eventos e medidores do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M40 | Bindings TypeScript do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
 | M41 | API e hooks do mixer dos fones no frontend | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M42 | Definições e textos de ajuda dos controles do mixer | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
