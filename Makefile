@@ -28,13 +28,13 @@ install-web:
 	npm --prefix $(WEB_DIR) install
 
 dev:
-	npx --prefix $(WEB_DIR) tauri dev
+	$(WEB_DIR)/node_modules/.bin/tauri dev
 
 dev-web:
 	npm --prefix $(WEB_DIR) run dev
 
 build:
-	npx --prefix $(WEB_DIR) tauri build
+	$(WEB_DIR)/node_modules/.bin/tauri build
 
 build-web:
 	npm --prefix $(WEB_DIR) run build
