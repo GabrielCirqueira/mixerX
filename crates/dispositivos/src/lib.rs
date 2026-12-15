@@ -9,6 +9,8 @@
     reason = "Controle dos bits FTZ/DAZ do registrador MXCSR em x86_64 para a thread de áudio"
 )]
 
+#[cfg(target_os = "linux")]
+mod cabo_linux;
 pub mod cabo_virtual;
 pub mod configuracao;
 pub mod conversao;
@@ -17,8 +19,6 @@ mod erro;
 pub mod fluxo;
 pub mod listagem;
 pub mod monitoramento;
-#[cfg(target_os = "linux")]
-mod cabo_linux;
 #[cfg(any(windows, target_os = "linux"))]
 mod nativo;
 

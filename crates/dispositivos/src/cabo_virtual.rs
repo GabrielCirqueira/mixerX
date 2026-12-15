@@ -6,6 +6,8 @@
 //! escolhe como microfone. O MixerX só usa a saída e esconde a entrada da lista de
 //! microfones, para o usuário não criar um laço de áudio.
 
+#[cfg(target_os = "linux")]
+use crate::cabo_linux::garantir_cabo_virtual;
 use crate::erro::ErroDispositivo;
 use crate::listagem::{listar_saidas, InfoDispositivo};
 
@@ -81,7 +83,7 @@ pub fn localizar_cabo_virtual(
 pub fn detectar_cabo_virtual() -> Result<InfoDispositivo, ErroDispositivo> {
     #[cfg(target_os = "linux")]
     if localizar_cabo_virtual(listar_saidas()?).is_err() {
-        crate::cabo_linux::garantir_cabo_virtual()?;
+        garantir_cabo_virtual()?;
     }
     localizar_cabo_virtual(listar_saidas()?)
 }
@@ -150,7 +152,12 @@ mod tests {
         let erro =
             localizar_cabo_virtual(vec![saida("Alto-falantes (Realtek(R) Audio)")]).unwrap_err();
         assert!(matches!(erro, ErroDispositivo::CaboVirtualAusente));
-        assert!(erro.to_string().contains("VB-Cable"));
+        let esperado = if cfg!(target_os = "linux") {
+            "pactl"
+        } else {
+            "VB-Cable"
+        };
+        assert!(erro.to_string().contains(esperado));
     }
 
     #[test]

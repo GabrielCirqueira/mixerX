@@ -1,0 +1,118 @@
+# Melhorias — Página 2 (M21–M40)
+
+> Detalhamento das melhorias pontuais **M21** a **M40**.
+> Veja as regras de preenchimento em [README.md](README.md).
+
+---
+
+### ✅ Melhoria 21 — Gravação de diagnóstico da voz
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Problema**: Para achar a causa dos cortes era preciso comparar o som original com o tratado.
+- **Solução**: Ao terminar o "Testar meu mic", o MixerX salva `mixerx-original.wav` e `mixerx-com-mixerx.wav` em `diagnostico/` na pasta de dados. Em modo dev, o arquivo `diagnostico/AUTO` faz o app gravar trechos de 10 s continuamente (guarda os últimos 18). O exemplo `processar_wav` passa um WAV pela cadeia simulando o tempo real.
+- **Arquivos**: `app/src/telemetria.rs`, `app/src/ciclo_vida.rs`, `crates/motor/examples/processar_wav.rs`
+- **Commits**: 7c17d89, 23bf265
+
+---
+
+### ✅ Melhoria 22 — Layout mal distribuído e responsividade
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Problema**: Configurações espremida à esquerda, rótulos quebrando palavra por palavra, cartões com buracos e, em janela menor, texto uma letra por linha.
+- **Solução**: Rótulos dos controles numa linha com número de largura fixa; cartões em mosaico sem buracos; Configurações em cartões ocupando a largura; o menu vira só ícones em janelas médias e o painel "Agora" vira gaveta em janelas pequenas; botões do topo só com ícone quando falta espaço.
+- **Arquivos**: `web/src/shared/components/Mosaico.tsx`, `web/src/shared/hooks/useLarguraJanela.ts`, `Fader.tsx`, `OuvirMinhaVoz.tsx`, `PainelConfiguracoes.tsx`, `LayoutPrincipal.tsx`, `MenuLateral.tsx`, `PainelAgora.tsx`, `Cabecalho.tsx`
+- **Commits**: 16fe399
+
+---
+
+### ✅ Melhoria 23 — Visual da família CirqueiraX
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Problema**: Pedido de usar o mesmo design do CirqueiraX, com marca d'água "cirqueiraX" no rodapé.
+- **Solução**: Paleta do CirqueiraX (fundo #121315, painéis #161717, verde da marca #009966/#007e51/#2dba84), fontes Poppins e Lato embutidas, botões e cartões que reagem ao mouse, página Início em grade bento e rodapé com a versão e a marca d'água "cirqueiraX".
+- **Arquivos**: `web/src/theme/sistema.ts`, `web/src/index.css`, `web/src/main.tsx`, `web/src/shared/components/Botao.tsx`, `web/src/layouts/Rodape.tsx`, `web/src/paginas/PaginaInicio.tsx`
+- **Commits**: 3e95d32
+
+---
+
+### ✅ Melhoria 24 — Logo nova do MixerX
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Problema**: O ícone era o padrão (roxo e redondo); depois a primeira versão repetia o X do CirqueiraX. Pedido: algo de áudio no mesmo estilo.
+- **Solução**: Símbolo de barras de equalizador em losango no estilo do X do CirqueiraX (quadrado #141816, metade verde-água #00ba9c, metade branca, espelhadas no centro). Aplicado no topo do app, favicon, janela, barra de tarefas, bandeja e instalador.
+- **Arquivos**: `web/src/shared/components/Logo.tsx`, `web/public/favicon.svg`, `app/icons/*`
+- **Commits**: 3e95d32, 7c49426
+
+---
+
+### ✅ Melhoria 25 — Cortes no meio da fala
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Problema**: Em todos os perfis a voz falhava no meio das frases.
+- **Como reproduzir**: Microfone Realtek com ruído de fundo forte (−29 dB, ronco < 15 Hz e zumbido em 50/120 Hz); perfil Padrão; falar frases longas.
+- **Solução**: Gravações reais mostraram que só a supressão de ruído (DeepFilterNet) causava os cortes: finais e começos de palavra afundavam 20–40 dB por 10–50 ms. Depois da IA entrou uma retenção: o maior ganho recente da IA fica retido por 80 ms e solta 2 dB a cada 10 ms, completando o buraco com a entrada alinhada; só voz confirmada (2 quadros com ganho ≥ −12 dB) arma a retenção, para teclas não segurarem ruído. Medido: saltos bruscos na fala de 15 para 5, ruído nas pausas igual.
+- **Arquivos**: `crates/motor/src/efeitos/ruido.rs`, `docs/stack/MOTOR.md`
+- **Commits**: 23bf265
+
+---
+
+### ✅ Melhoria 26 — Voz chegando 2–4 s atrasada no Discord
+
+- **Status**: Concluído
+- **Data**: 14 de dezembro de 2026
+- **Problema**: No Discord a voz chegava 2 a 4 segundos depois da fala.
+- **Como reproduzir**: Saída do MixerX em "CABLE In 16ch (VB-Audio Virtual Cable)", Discord com microfone CABLE Output.
+- **Solução**: O MixerX em si leva ~100 ms. A saída estava na entrada de 16 canais do VB-Cable, que acumula segundos de buffer; ela tinha sido escolhida pelo botão "Parar de ouvir" (primeiro VB-Cable da lista). A entrada de 16 canais saiu da lista de saídas, uma escolha salva dela cai no CABLE Input, e o botão prefere sempre o CABLE Input.
+- **Arquivos**: `crates/dispositivos/src/cabo_virtual.rs`, `crates/dispositivos/src/listagem.rs`, `web/src/features/facil/components/OuvirMinhaVoz.tsx`
+- **Commits**: b2c7e4d, c532ed1
+
+---
+
+### ✅ Melhoria 27 — Iniciar junto com o sistema, minimizado
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Pedido de opção para iniciar com o sistema, minimizado, para ficar sempre ativo.
+- **Solução**: A opção já existia (autostart com o argumento de minimizado); os textos ficaram mais claros: "Iniciar junto com o sistema" (abre escondido na bandeja com a voz já tratada) e "Abrir sempre minimizado". Só vale de verdade com o MixerX instalado (em modo dev depende do terminal).
+- **Arquivos**: `web/src/features/configuracoes/components/PainelConfiguracoes.tsx`, `web/src/layouts/Cabecalho.tsx`
+- **Commits**: 409b179
+
+---
+
+### ✅ Melhoria 28 — Suporte a Linux
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O áudio só funcionava no Windows (WASAPI).
+- **Como reproduzir**: Linux com PulseAudio ou PipeWire.
+- **Solução**: Host PulseAudio da cpal (atende também o PipeWire), com buffer fixo de 10 ms para não acumular segundos de atraso; fontes "monitor" escondidas da lista de microfones. No lugar do VB-Cable o MixerX cria com o `pactl` a saída "MixerX (saída para o Discord)" e o microfone "MixerX Microfone". Pacotes `.deb` e AppImage e verificação no Linux na CI. Não foi compilado localmente (faltavam `libasound2-dev` e `pulseaudio-utils` no WSL); a compilação e os testes no Linux ficaram a cargo do job "Verificar (Linux)" da CI.
+- **Arquivos**: `crates/dispositivos/src/nativo.rs` (antes `wasapi.rs`), `cabo_linux.rs`, `cabo_virtual.rs`, `erro.rs`, `fluxo.rs`, `listagem.rs`, `crates/dispositivos/Cargo.toml`, `app/src/erro.rs`, `app/tauri.conf.json`, `.github/workflows/ci.yml`
+- **Commits**: 409b179
+
+---
+
+### ✅ Melhoria 29 — Versões e instaladores na aba Releases do GitHub
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Pedido de publicar as versões com os instaladores no GitHub, como na página de releases do Hydra.
+- **Solução**: Ao enviar uma tag `vX.Y.Z`, a CI verifica Windows e Linux, confere a versão, cria a release com as notas do CHANGELOG e instruções de instalação, gera em paralelo o instalador do Windows, o `.deb` e o AppImage, anexa tudo e publica. `make release VERSAO=X.Y.Z` troca a versão nos três arquivos, faz o commit e cria a tag. CHANGELOG ganhou a seção 1.1.0. Primeira versão publicada por esse fluxo: tag `v1.1.0`.
+- **Arquivos**: `.github/workflows/ci.yml`, `scripts/release.sh`, `Makefile`, `CHANGELOG.md`, `docs/ops/RELEASE.md`
+- **Commits**: 409b179, 08a72ac
+
+---
+### ✅ Melhoria 30 — CI da release v1.1.0 falhando
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: A tag `v1.1.0` não gerou a release: a verificação do Windows falhou na formatação (`cargo fmt`) e a do Linux no clippy (`absolute_paths`); dois testes também esperavam a mensagem do VB-Cable, que no Linux fala do `pactl`.
+- **Como reproduzir**: `cargo fmt --all -- --check` e `cargo clippy --workspace --all-targets -- -D warnings` num Linux com `libasound2-dev`.
+- **Solução**: Código formatado; `use` do `garantir_cabo_virtual` no lugar do caminho absoluto; `PulseAudio` e `PipeWire` aceitos na documentação (`clippy.toml`); os testes da mensagem de cabo ausente conferem o texto certo de cada sistema. Verificado aqui no Linux (clippy do workspace inteiro e 239 testes) e no alvo Windows.
+- **Arquivos**: `crates/dispositivos/src/cabo_linux.rs`, `cabo_virtual.rs`, `erro.rs`, `lib.rs`, `app/src/erro.rs`, `clippy.toml`
+
+---

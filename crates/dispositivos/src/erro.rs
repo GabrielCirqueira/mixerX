@@ -35,7 +35,10 @@ pub enum ErroDispositivo {
 
     /// O host WASAPI não pôde ser aberto.
     #[cfg(any(windows, target_os = "linux"))]
-    #[cfg_attr(windows, error("O sistema de áudio do Windows (WASAPI) não está disponível."))]
+    #[cfg_attr(
+        windows,
+        error("O sistema de áudio do Windows (WASAPI) não está disponível.")
+    )]
     #[cfg_attr(
         target_os = "linux",
         error("O servidor de som (PulseAudio ou PipeWire) não está disponível.")

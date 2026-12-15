@@ -8,6 +8,37 @@
 
 > Os detalhes de cada melhoria estão nos arquivos paginados desta pasta:
 > - **M1–M20** → [MELHORIAS_1.md](MELHORIAS_1.md)
+> - **M21–M40** → [MELHORIAS_2.md](MELHORIAS_2.md)
 
 | ID | Melhoria / Tarefa | Status | Data | Detalhes |
 |---|---|---|---|---|
+| M1 | Ambiente de desenvolvimento no Windows | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M2 | Microfones a 96 kHz (Realtek) e filtro anti-aliasing | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M3 | Cartão do noise gate quebrado e aviso do VB-Cable | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M4 | Interface travando (equalizador e barra de gravação) | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M5 | Voz robotizada, com zumbido e picotada | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M6 | Modo Fácil com explicações | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M7 | Ouvir a própria voz em tempo real | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M8 | Aviso quando o VB-Cable vira a saída padrão do Windows | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M9 | Explicação ao passar o mouse em todos os controles | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M10 | Controles deslizantes no lugar dos botões giratórios | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M11 | Salvar os próprios filtros | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M12 | Modo Fácil cortado e "Ouvir minha voz" só no Fácil | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M13 | Ajuste automático do volume do microfone | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M14 | Medição de falhas no áudio dos fones (monitor) | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M15 | Proteção contra microfonia | ✅ Concluído | 13/12/2026 | [ver](MELHORIAS_1.md) |
+| M16 | Proteção de entrada para microfone estourado | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_1.md) |
+| M17 | Perfis prontos e perfil "Personalizado" | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_1.md) |
+| M18 | Efeitos de voz (estilo Voicemod) | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_1.md) |
+| M19 | Menu lateral com páginas e painel "Agora" | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_1.md) |
+| M20 | Botão "Você está se ouvindo" não desligava | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_1.md) |
+| M21 | Gravação de diagnóstico da voz | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_2.md) |
+| M22 | Layout mal distribuído e responsividade | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_2.md) |
+| M23 | Visual da família CirqueiraX | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_2.md) |
+| M24 | Logo nova do MixerX | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_2.md) |
+| M25 | Cortes no meio da fala | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_2.md) |
+| M26 | Voz chegando 2–4 s atrasada no Discord | ✅ Concluído | 14/12/2026 | [ver](MELHORIAS_2.md) |
+| M27 | Iniciar junto com o sistema, minimizado | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M28 | Suporte a Linux | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M29 | Versões e instaladores na aba Releases do GitHub | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |
+| M30 | CI da release v1.1.0 falhando | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_2.md) |

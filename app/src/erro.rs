@@ -104,7 +104,12 @@ mod testes {
     fn erros_de_dominio_viram_codigos_estaveis() {
         let cabo = ErroComando::from(ErroDispositivo::CaboVirtualAusente);
         assert_eq!(cabo.codigo, CodigoErro::CaboVirtualAusente);
-        assert!(cabo.mensagem.contains("VB-Cable"));
+        let esperado = if cfg!(target_os = "linux") {
+            "pactl"
+        } else {
+            "VB-Cable"
+        };
+        assert!(cabo.mensagem.contains(esperado));
         let leitura = ErroComando::from(ErroPreset::SomenteLeitura {
             nome: "Padrão".to_owned(),
         });

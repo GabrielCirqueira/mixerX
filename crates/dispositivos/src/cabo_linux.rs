@@ -19,10 +19,13 @@ const NOME_SAIDA: &str = "mixerx_saida";
 const NOME_MICROFONE: &str = "mixerx_microfone";
 
 fn pactl(argumentos: &[&str]) -> Result<Output, ErroDispositivo> {
-    Command::new("pactl").args(argumentos).output().map_err(|erro| {
-        warn!(%erro, "cabo_linux.pactl.indisponivel");
-        ErroDispositivo::CaboVirtualAusente
-    })
+    Command::new("pactl")
+        .args(argumentos)
+        .output()
+        .map_err(|erro| {
+            warn!(%erro, "cabo_linux.pactl.indisponivel");
+            ErroDispositivo::CaboVirtualAusente
+        })
 }
 
 /// Os nomes curtos (`pactl list short sinks|sources`) contêm `nome`?
