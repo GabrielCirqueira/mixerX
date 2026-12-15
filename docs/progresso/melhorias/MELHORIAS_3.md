@@ -144,3 +144,13 @@
 - **Arquivos**: crates/dispositivos/src/cabo_linux.rs, crates/dispositivos/src/nativo.rs, app/src/saida/servico.rs
 
 ---
+
+### ✅ Melhoria 55 — CI: clippy do Windows e build dos pacotes Linux
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Windows: absolute_paths em dispositivos/configuracao.rs (caminho crate::nativo dentro de cfg(windows)). Pacotes Linux: o beforeBuildCommand 'npm run build' rodava na raiz do repositório, sem package.json, porque o Tauri usa uma pasta diferente conforme quem o chama (localmente web/, no CI a raiz).
+- **Solução**: use com cfg(windows) em configuracao.rs, cfg_attr nos pontos do roteamento que só o Linux usa, e beforeDevCommand/beforeBuildCommand com 'npm --prefix web run X || npm run X', que funciona nas duas pastas.
+- **Arquivos**: crates/dispositivos/src/configuracao.rs, crates/dispositivos/src/roteamento.rs, app/tauri.conf.json
+
+---

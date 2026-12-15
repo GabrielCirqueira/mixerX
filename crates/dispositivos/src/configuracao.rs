@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::erro::ErroDispositivo;
 use crate::listagem::{FaixaConfiguracao, FormatoAmostra, InfoDispositivo, TipoDispositivo};
+#[cfg(windows)]
+use crate::nativo::configuracao_fonte_sistema;
 
 const TAXA_PREFERIDA_HZ: u32 = 48_000;
 const TAXAS_PADRAO_HZ: [u32; 2] = [48_000, 44_100];
@@ -69,7 +71,7 @@ pub fn escolher_configuracao_fonte_sistema(
 ) -> Result<ConfiguracaoEscolhida, ErroDispositivo> {
     #[cfg(windows)]
     {
-        crate::nativo::configuracao_fonte_sistema(&dispositivo.id)
+        configuracao_fonte_sistema(&dispositivo.id)
     }
     #[cfg(not(windows))]
     {

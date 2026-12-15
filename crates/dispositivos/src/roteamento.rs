@@ -23,20 +23,25 @@ pub fn reproducoes_do_sistema() -> Vec<String> {
 ///
 /// Só o Linux faz isso sozinho; no Windows a escolha da saída padrão é do usuário.
 #[must_use]
+#[cfg_attr(
+    not(target_os = "linux"),
+    allow(unused_variables, reason = "só o Linux desvia o som sozinho")
+)]
 pub fn desviar_sistema(reproducoes: &[String]) -> Option<DesvioSistema> {
     #[cfg(target_os = "linux")]
     return Some(DesvioSistema {
         anterior: desviar_som_do_sistema(reproducoes),
     });
     #[cfg(not(target_os = "linux"))]
-    {
-        let _ = reproducoes;
-        None
-    }
+    None
 }
 
 impl DesvioSistema {
     /// Devolve o som à saída que o sistema usava antes.
+    #[cfg_attr(
+        not(target_os = "linux"),
+        allow(clippy::unused_self, reason = "só o Linux desvia o som sozinho")
+    )]
     pub fn desfazer(self) {
         #[cfg(target_os = "linux")]
         if let Some(anterior) = self.anterior {
