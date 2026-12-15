@@ -3,39 +3,37 @@ import { cores, fontes } from '../../theme/sistema'
 const PECA_ESQUERDA = '14,14 27,14 32,23 32,41 27,50 14,50 24,32'
 const PECA_DIREITA = '50,14 37,14 32,23 32,41 37,50 50,50 40,32'
 
-/** Onda sonora que atravessa o X (3 ciclos, mais alta no centro). */
-function caminhoOnda() {
-  const pontos: string[] = []
-  for (let i = 0; i <= 96; i++) {
-    const t = i / 96
-    const x = 8 + 48 * t
-    const envelope = Math.sin(Math.PI * t) ** 1.2
-    const y = 32 - 9 * envelope * Math.sin(2 * Math.PI * 3 * t)
-    pontos.push(`${x.toFixed(2)},${y.toFixed(2)}`)
-  }
-  return `M${pontos.join(' L')}`
+/** Barras de equalizador do lado esquerdo; o lado direito é o espelho (como o X do CirqueiraX). */
+const BARRAS_ESQUERDA = [
+  '14,29 19,26 19,38 14,35',
+  '21,23 26,20 26,44 21,41',
+  '28,16.4 32,14 32,50 28,47.6',
+]
+
+function espelhar(pontos: string) {
+  return pontos
+    .split(' ')
+    .map((par) => {
+      const [x, y] = par.split(',').map(Number)
+      return `${64 - (x ?? 0)},${y ?? 0}`
+    })
+    .join(' ')
 }
 
-const ONDA = caminhoOnda()
-
 /**
- * Símbolo do MixerX: o X do CirqueiraX (mesma geometria e cores) cortado por uma onda
- * sonora.
+ * Símbolo do MixerX: barras de equalizador em losango, no estilo do X do CirqueiraX
+ * (quadrado #141816, metade verde-água, metade branca, espelhadas no centro).
  */
 export function SimboloMixerX({ tamanho = 32 }: { tamanho?: number }) {
   return (
     <svg width={tamanho} height={tamanho} viewBox="0 0 64 64" aria-hidden="true">
       <rect width="64" height="64" rx="14" fill={cores.marcaFundo} />
-      <polygon points={PECA_ESQUERDA} fill={cores.marcaAgua} />
-      <polygon points={PECA_DIREITA} fill="#ffffff" />
-      <path
-        d={ONDA}
-        fill="none"
-        stroke={cores.marcaFundo}
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {BARRAS_ESQUERDA.map((pontos) => (
+        <g key={pontos}>
+          <polygon points={pontos} fill={cores.marcaAgua} />
+          <polygon points={espelhar(pontos)} fill="#ffffff" />
+        </g>
+      ))}
     </svg>
   )
 }
