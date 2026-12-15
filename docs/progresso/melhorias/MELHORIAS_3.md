@@ -44,3 +44,13 @@
 - **Arquivos**: `web/src/features/saida/components/{PainelRoteamento,MedidoresSaida}.tsx`
 
 ---
+
+### ✅ Melhoria 45 — Seletor e perfis prontos do mixer dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O mixer precisava de perfis: trocar, salvar, salvar como, renomear, duplicar, apagar, importar e exportar, além de atalhos para os de fábrica.
+- **Solução**: `SeletorPerfilSaida` oferece todas as ações de perfil (perfis de fábrica não são sobrescritos: só “Salvar como”) com diálogos de nome e de apagar; `PerfisProntosSaida` mostra os 10 perfis de fábrica como cartões de um clique (Padrão, Música, Cinema, Graves fortes, Mega grave, Volume extra, Volume máximo, Estourado quente, Volume estourado e Jogos).
+- **Arquivos**: `web/src/features/saida/components/{SeletorPerfilSaida,PerfisProntosSaida}.tsx`
+
+---
