@@ -15,6 +15,7 @@ pub mod listagem;
 pub mod monitoramento;
 #[cfg(any(windows, target_os = "linux"))]
 mod nativo;
+pub mod roteamento;
 
 pub use cabo_virtual::{
     detectar_cabo_virtual, e_cabo_multicanal, e_cabo_virtual, e_saida_do_som_do_sistema,
@@ -33,3 +34,4 @@ pub use listagem::{
     FormatoAmostra, IdDispositivo, InfoDispositivo, TipoDispositivo,
 };
 pub use monitoramento::presente;
+pub use roteamento::{desviar_sistema, reproducoes_do_sistema, DesvioSistema};

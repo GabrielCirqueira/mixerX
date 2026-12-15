@@ -3,9 +3,10 @@
 use std::sync::Arc;
 
 use dispositivos::{
-    detectar_cabo_virtual, e_cabo_virtual, e_saida_do_som_do_sistema, escolher_configuracao,
-    escolher_configuracao_fonte_sistema, garantir_saida_do_sistema, listar_fontes_do_sistema,
-    listar_saidas, ErroDispositivo, FalhaFluxo, InfoDispositivo, Preferencia,
+    desviar_sistema, detectar_cabo_virtual, e_cabo_virtual, e_saida_do_som_do_sistema,
+    escolher_configuracao, escolher_configuracao_fonte_sistema, garantir_saida_do_sistema,
+    listar_fontes_do_sistema, listar_saidas, reproducoes_do_sistema, DesvioSistema,
+    ErroDispositivo, FalhaFluxo, InfoDispositivo, Preferencia,
 };
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{
@@ -77,6 +78,7 @@ pub struct ServicoSaida {
     fones: Option<InfoDispositivo>,
     falhas: Vec<Consumer<FalhaFluxo>>,
     ajuste: AjusteSaida,
+    desvio: Option<DesvioSistema>,
 }
 
 impl ServicoSaida {
@@ -98,6 +100,7 @@ impl ServicoSaida {
             fones: None,
             falhas: Vec::new(),
             ajuste: AjusteSaida::default(),
+            desvio: None,
         })
     }
 
@@ -138,6 +141,7 @@ impl ServicoSaida {
         preset: &PresetSaida,
     ) -> Result<(), ErroComando> {
         self.parar_fluxos();
+        let reproducoes = reproducoes_do_sistema();
         let fonte = escolher_fonte(fonte)?;
         let fones = escolher_fones(fones)?;
         if fonte.id == fones.id {
@@ -182,6 +186,9 @@ impl ServicoSaida {
                 let _descartada = falhas_fones.push(falha);
             }),
         })?;
+        if e_saida_do_som_do_sistema(&fonte.nome) {
+            self.desvio = desviar_sistema(&reproducoes);
+        }
         self.controle = controle;
         self.falhas = vec![leitor_fonte, leitor_fones];
         self.fonte = Some(fonte);
@@ -198,6 +205,9 @@ impl ServicoSaida {
 
     fn parar_fluxos(&mut self) {
         self.fluxos.fechar_fones();
+        if let Some(desvio) = self.desvio.take() {
+            desvio.desfazer();
+        }
         self.falhas.clear();
         self.controle.desvincular_ponte();
     }

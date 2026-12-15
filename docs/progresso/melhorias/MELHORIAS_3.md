@@ -84,3 +84,13 @@
 - **Arquivos**: `web/src/bindings/index.ts`, `web/src/features/saida/api.ts`, `app/src/telemetria.rs`, `app/src/lib.rs`
 
 ---
+
+### ✅ Melhoria 49 — Som do sistema desviado sozinho para o mixer dos fones (Linux)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O mixer só processa o som que chega em 'MixerX Áudio (som do sistema)'. Com a saída padrão nos fones reais, os programas tocavam direto neles e as mudanças da página 'Som dos fones' quase não eram ouvidas.
+- **Solução**: Ao ligar o mixer no Linux, a saída padrão passa para a saída virtual do MixerX e os programas já tocando são movidos para ela. Ao desligar ou fechar o app, tudo volta para a saída anterior. Os fluxos do próprio MixerX ficam de fora, para não criar loop.
+- **Arquivos**: crates/dispositivos/src/cabo_linux.rs, crates/dispositivos/src/roteamento.rs, crates/dispositivos/src/lib.rs, app/src/saida/servico.rs
+
+---
