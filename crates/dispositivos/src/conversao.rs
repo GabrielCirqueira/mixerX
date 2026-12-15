@@ -80,7 +80,7 @@ where
         let e = amostra_e.clamp(-1.0, 1.0);
         let d = amostra_d.clamp(-1.0, 1.0);
         match quadro {
-            [unico] => *unico = T::from_sample(0.5 * (e + d)),
+            [unico] => *unico = T::from_sample(f32::midpoint(e, d)),
             [primeiro, segundo, resto @ ..] => {
                 *primeiro = T::from_sample(e);
                 *segundo = T::from_sample(d);

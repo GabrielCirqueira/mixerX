@@ -64,3 +64,4 @@
 | M49 | Som do sistema desviado sozinho para o mixer dos fones (Linux) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M50 | Aviso de 'nenhum som chegando' e texto de roteamento atualizado | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M51 | CI verde: clippy dos testes e formatação | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M52 | CI: clippy manual_midpoint | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |

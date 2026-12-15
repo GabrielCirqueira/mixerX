@@ -103,7 +103,7 @@ impl EspacialEstereo {
         for (amostra_e, amostra_d) in esquerda.iter_mut().zip(direita.iter_mut()) {
             let largura = self.largura.proximo();
             let balanco = self.balanco.proximo();
-            let meio = 0.5 * (*amostra_e + *amostra_d);
+            let meio = f32::midpoint(*amostra_e, *amostra_d);
             let lado = 0.5 * (*amostra_e - *amostra_d) * largura;
             let ganho_e = (1.0 - balanco).min(1.0);
             let ganho_d = (1.0 + balanco).min(1.0);

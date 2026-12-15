@@ -114,3 +114,13 @@
 - **Arquivos**: crates/dsp/src/sinal.rs, crates/motor/src/protecao.rs, app/src/vigia.rs
 
 ---
+
+### ✅ Melhoria 52 — CI: clippy manual_midpoint
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O clippy do CI (Rust mais novo que o local) recusou 0.5 * (a + b) por poder estourar: manual_midpoint em dispositivos/conversao.rs e dsp/saida/espacial.rs.
+- **Solução**: Troquei por f32::midpoint(a, b), com o mesmo resultado. Clippy do workspace e testes de dsp, dispositivos e motor passam.
+- **Arquivos**: crates/dispositivos/src/conversao.rs, crates/dsp/src/saida/espacial.rs
+
+---
