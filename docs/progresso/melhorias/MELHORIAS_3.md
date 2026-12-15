@@ -24,3 +24,13 @@
 - **Arquivos**: `web/src/features/saida/definicoes.ts`
 
 ---
+
+### ✅ Melhoria 43 — Cartões de controle, EQ de 10 bandas e curva de resposta dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Faltavam os controles do mixer: faders por efeito, equalizador gráfico de 10 bandas e uma visão da resposta de frequência combinada.
+- **Solução**: `CartaoControles` gera faders e opções a partir das definições, mostrando só os controles Comuns ou todos no modo Avançado; `ControlesEqSaida` traz as 10 bandas (ganho no Comum; tipo, frequência, Q e liga/desliga no Avançado); `CurvaTom` desenha a resposta somada de graves, EQ e agudos calculada pelo Rust (`resposta_tom_saida`); `CadeiaSaida` monta os cartões na ordem do sinal e envia cada mudança por `useAjustarSaida`. `CartaoEfeito` (da voz) agora aceita só os campos de que precisa, para ser reaproveitado.
+- **Arquivos**: `web/src/features/saida/components/{CartaoControles,ControlesEqSaida,CurvaTom,CadeiaSaida}.tsx`, `web/src/features/efeitos/components/CartaoEfeito.tsx`
+
+---

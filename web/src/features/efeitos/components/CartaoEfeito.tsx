@@ -5,7 +5,7 @@ import { cores } from '../../../theme/sistema'
 import type { DefEfeito } from '../definicoes'
 
 interface Props {
-  definicao: DefEfeito
+  definicao: Pick<DefEfeito, 'titulo' | 'descricao' | 'ajuda' | 'alternavel' | 'reducao'>
   ordem: number
   ativo: boolean
   aoAlternar: (ativo: boolean) => void
