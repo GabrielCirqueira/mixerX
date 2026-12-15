@@ -1,8 +1,9 @@
-import { ArrowRight, Mic2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowRight, Headphones, Mic2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { OuvirMinhaVoz } from '../features/facil/components/OuvirMinhaVoz'
 import { useStatusMotor } from '../features/motor/hooks/useMotor'
 import { usePresetAtual } from '../features/presets/hooks/usePresets'
+import { usePerfilSaidaAtual } from '../features/saida/hooks/usePerfisSaida'
 import { infoVoz } from '../features/vozes/catalogo'
 import { useVozAtual } from '../features/vozes/hooks/useVozes'
 import { Situacao } from '../layouts/PainelAgora'
@@ -88,6 +89,7 @@ export function PaginaInicio() {
   const status = useStatusMotor()
   const atual = usePresetAtual()
   const voz = useVozAtual()
+  const perfilFones = usePerfilSaidaAtual()
   const rodando = status.data?.estado.tipo === 'rodando'
   const nomeVoz = infoVoz(voz.data?.voz)
 
@@ -134,6 +136,13 @@ export function PaginaInicio() {
           valor="Antes × depois"
           texto="Grave 10 segundos e compare a voz original com a tratada."
           pagina="teste"
+        />
+        <Atalho
+          icone={Headphones}
+          titulo="Som dos fones"
+          valor={perfilFones.data?.preset.nome ?? 'Mixer'}
+          texto="Graves, equalizador, volume extra e estourado para o que você ouve."
+          pagina="somfones"
         />
         <div className="mx-c12">
           <Caixa titulo="Como usar no Discord">

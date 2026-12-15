@@ -1,4 +1,5 @@
 import {
+  Headphones,
   Home,
   type LucideIcon,
   Mic2,
@@ -17,6 +18,7 @@ export type Pagina =
   | 'vozes'
   | 'teste'
   | 'dispositivos'
+  | 'somfones'
   | 'configuracoes'
 
 export type ItemMenu = { pagina: Pagina; titulo: string; descricao: string; icone: LucideIcon }
@@ -52,6 +54,12 @@ export const PAGINAS: ItemMenu[] = [
     titulo: 'Áudio e fones',
     descricao: 'Microfone, saída e monitor nos fones',
     icone: Speaker,
+  },
+  {
+    pagina: 'somfones',
+    titulo: 'Som dos fones',
+    descricao: 'Mixer do que você ouve: graves, equalizador e volume',
+    icone: Headphones,
   },
   {
     pagina: 'configuracoes',

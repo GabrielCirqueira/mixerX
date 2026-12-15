@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAvisosDispositivo } from '../features/entrada/hooks/useDispositivos'
 import { useAlertasMotor } from '../features/motor/hooks/useMotor'
+import { PaginaSomFones } from '../features/saida/components/PaginaSomFones'
 import { PaginaInicio } from '../paginas/PaginaInicio'
 import {
   PaginaAjustes,
@@ -36,6 +37,8 @@ function Conteudo({ pagina }: { pagina: Pagina }) {
       return <PaginaTeste />
     case 'dispositivos':
       return <PaginaDispositivos />
+    case 'somfones':
+      return <PaginaSomFones />
     case 'configuracoes':
       return <PaginaConfiguracoes />
   }

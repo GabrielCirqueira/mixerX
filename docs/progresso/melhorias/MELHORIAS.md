@@ -58,3 +58,4 @@
 | M43 | Cartões de controle, EQ de 10 bandas e curva de resposta dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M44 | Medidores L/R e painel de rota do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M45 | Seletor e perfis prontos do mixer dos fones | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M46 | Página “Som dos fones” (Comum e Avançado) no menu e no Início | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |

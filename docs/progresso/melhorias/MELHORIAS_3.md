@@ -54,3 +54,13 @@
 - **Arquivos**: `web/src/features/saida/components/{SeletorPerfilSaida,PerfisProntosSaida}.tsx`
 
 ---
+
+### ✅ Melhoria 46 — Página “Som dos fones” (Comum e Avançado) no menu e no Início
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O mixer dos fones não tinha página: faltava juntar roteamento, medidores, perfis e efeitos, com as abas Comum e Avançado como na página de voz.
+- **Solução**: `PaginaSomFones` reúne ligar e rotear, níveis e comparação com o original (bypass), perfis e a cadeia de efeitos, com as opções **Comum** e **Avançado** (lembradas em `localStorage`). Entrou no menu lateral (ícone de fones) e ganhou um atalho no Início mostrando o perfil em uso. `tsc` e `biome` passam; o app não foi executado aqui.
+- **Arquivos**: `web/src/features/saida/components/PaginaSomFones.tsx`, `web/src/layouts/{navegacao,LayoutPrincipal}.tsx`, `web/src/paginas/PaginaInicio.tsx`
+
+---
