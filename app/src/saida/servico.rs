@@ -1,0 +1,317 @@
+//! Serviço que liga a captura do som do sistema ao motor estéreo e aos fones.
+
+use std::sync::Arc;
+
+use dispositivos::{
+    detectar_cabo_virtual, e_cabo_virtual, e_saida_do_som_do_sistema, escolher_configuracao,
+    escolher_configuracao_fonte_sistema, garantir_saida_do_sistema, listar_fontes_do_sistema,
+    listar_saidas, ErroDispositivo, FalhaFluxo, InfoDispositivo, Preferencia,
+};
+use dsp::{Amostras, TaxaAmostragem};
+use motor::{
+    criar_motor_saida, criar_ponte_estereo, AjusteSaida, ControleSaida, TelemetriaSaida,
+    TAMANHO_BLOCO_AMOSTRAS, TAXA_INTERNA,
+};
+use presets::PresetSaida;
+use rtrb::{Consumer, RingBuffer};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use tracing::{info, warn};
+
+use crate::ciclo_vida::Dispositivo;
+use crate::erro::{CodigoErro, ErroComando};
+use crate::fluxos::{GuardiaoFluxos, PedidoFones};
+
+const CAPACIDADE_FILA_FALHAS: usize = 32;
+const MENSAGEM_MESMO_DISPOSITIVO: &str = "A fonte do som e os fones não podem ser o mesmo \
+    dispositivo: o áudio ficaria em loop. Escolha um cabo virtual como fonte e os fones como destino.";
+const MENSAGEM_SEM_FONTE: &str = "Nenhuma fonte de som do sistema foi encontrada. No Linux o \
+    MixerX cria \"MixerX Áudio (som do sistema)\"; no Windows instale um segundo cabo virtual \
+    (VB-Cable A+B) e escolha-o como fonte.";
+
+/// Estado do mixer dos fones.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "tipo", rename_all = "snake_case")]
+pub enum EstadoSaida {
+    /// Nenhum fluxo aberto.
+    Parado,
+    /// Som do sistema passando pelos efeitos até os fones.
+    Rodando,
+    /// A abertura ou o dispositivo falhou.
+    Falhou {
+        /// Explicação pronta para mostrar ao usuário.
+        motivo: String,
+    },
+}
+
+/// Retrato do mixer dos fones para a interface.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusSaida {
+    /// Estado atual.
+    pub estado: EstadoSaida,
+    /// Fonte do som do sistema em uso.
+    pub fonte: Option<Dispositivo>,
+    /// Fones em uso.
+    pub fones: Option<Dispositivo>,
+    /// Efeitos contornados (o som passa limpo).
+    pub bypass: bool,
+}
+
+/// Resultado de uma leitura periódica do serviço.
+#[derive(Debug, Clone, Default)]
+pub struct AmostraSaida {
+    /// Medidores do áudio, quando o mixer está rodando.
+    pub telemetria: Option<TelemetriaSaida>,
+    /// Alguma das pontas do fluxo se desconectou.
+    pub desconectou: bool,
+}
+
+/// Dono dos fluxos e do controle do motor estéreo dos fones.
+#[derive(Debug)]
+pub struct ServicoSaida {
+    controle: ControleSaida,
+    fluxos: GuardiaoFluxos,
+    estado: EstadoSaida,
+    fonte: Option<InfoDispositivo>,
+    fones: Option<InfoDispositivo>,
+    falhas: Vec<Consumer<FalhaFluxo>>,
+    ajuste: AjusteSaida,
+}
+
+impl ServicoSaida {
+    /// Cria o serviço parado, com a thread que guarda os fluxos de áudio.
+    ///
+    /// # Erros
+    ///
+    /// Falha se a thread dos fluxos não puder ser criada.
+    pub fn new() -> Result<Self, ErroComando> {
+        let (_sem_uso, controle) =
+            criar_motor_saida(TAXA_INTERNA, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
+        let fluxos = GuardiaoFluxos::iniciar()
+            .map_err(|_erro| ErroComando::interno("Não foi possível criar a thread de áudio."))?;
+        Ok(Self {
+            controle,
+            fluxos,
+            estado: EstadoSaida::Parado,
+            fonte: None,
+            fones: None,
+            falhas: Vec::new(),
+            ajuste: AjusteSaida::default(),
+        })
+    }
+
+    /// Abre a captura do sistema e a saída dos fones com o perfil dado.
+    ///
+    /// # Erros
+    ///
+    /// Falha se os dispositivos não existirem, forem o mesmo aparelho ou não abrirem.
+    pub fn iniciar(
+        &mut self,
+        fonte: Option<&str>,
+        fones: Option<&str>,
+        preset: &PresetSaida,
+    ) -> Result<(), ErroComando> {
+        match self.abrir(fonte, fones, preset) {
+            Ok(()) => {
+                self.estado = EstadoSaida::Rodando;
+                info!(
+                    fonte = self.fonte.as_ref().map(|d| d.nome.as_str()),
+                    fones = self.fones.as_ref().map(|d| d.nome.as_str()),
+                    "saida.iniciada"
+                );
+                Ok(())
+            }
+            Err(erro) => {
+                self.estado = EstadoSaida::Falhou {
+                    motivo: erro.mensagem.clone(),
+                };
+                Err(erro)
+            }
+        }
+    }
+
+    fn abrir(
+        &mut self,
+        fonte: Option<&str>,
+        fones: Option<&str>,
+        preset: &PresetSaida,
+    ) -> Result<(), ErroComando> {
+        self.parar_fluxos();
+        let fonte = escolher_fonte(fonte)?;
+        let fones = escolher_fones(fones)?;
+        if fonte.id == fones.id {
+            return Err(ErroComando::novo(
+                CodigoErro::Dispositivo,
+                &MENSAGEM_MESMO_DISPOSITIVO,
+            ));
+        }
+        let config_fonte = escolher_configuracao_fonte_sistema(&fonte)?;
+        let config_fones = escolher_configuracao(&fones, Preferencia::SAIDA)?;
+        info!(
+            fonte_taxa = config_fonte.taxa_hz,
+            fonte_canais = config_fonte.canais,
+            fones_taxa = config_fones.taxa_hz,
+            fones_canais = config_fones.canais,
+            "saida.configuracao"
+        );
+        let taxa_fones = taxa(config_fones.taxa_hz);
+        let (mut lado_entrada, mut lado_saida, estatisticas) =
+            criar_ponte_estereo(taxa(config_fonte.taxa_hz), taxa_fones);
+        let (mut motor, mut controle) =
+            criar_motor_saida(taxa_fones, Amostras::new(TAMANHO_BLOCO_AMOSTRAS));
+        self.ajuste = ajuste_de(preset);
+        controle.aplicar(self.ajuste);
+        controle.vincular_ponte(Arc::clone(&estatisticas));
+        let (mut falhas_fonte, leitor_fonte) = RingBuffer::new(CAPACIDADE_FILA_FALHAS);
+        let (mut falhas_fones, leitor_fones) = RingBuffer::new(CAPACIDADE_FILA_FALHAS);
+        self.fluxos.abrir_fones(PedidoFones {
+            fonte: fonte.id.clone(),
+            config_fonte,
+            ao_receber: Box::new(move |esquerda, direita| lado_entrada.receber(esquerda, direita)),
+            falha_fonte: Box::new(move |falha| {
+                let _descartada = falhas_fonte.push(falha);
+            }),
+            fones: fones.id.clone(),
+            config_fones,
+            ao_pedir: Box::new(move |esquerda, direita| {
+                lado_saida.preencher(esquerda, direita);
+                motor.processar_bloco(esquerda, direita);
+            }),
+            falha_fones: Box::new(move |falha| {
+                let _descartada = falhas_fones.push(falha);
+            }),
+        })?;
+        self.controle = controle;
+        self.falhas = vec![leitor_fonte, leitor_fones];
+        self.fonte = Some(fonte);
+        self.fones = Some(fones);
+        Ok(())
+    }
+
+    /// Fecha os fluxos e deixa o mixer parado.
+    pub fn parar(&mut self) {
+        self.parar_fluxos();
+        self.estado = EstadoSaida::Parado;
+        info!("saida.parada");
+    }
+
+    fn parar_fluxos(&mut self) {
+        self.fluxos.fechar_fones();
+        self.falhas.clear();
+        self.controle.desvincular_ponte();
+    }
+
+    /// Entrega o perfil ao áudio; vale mesmo com o mixer parado, para a próxima partida.
+    pub fn aplicar_preset(&mut self, preset: &PresetSaida) {
+        self.ajuste = ajuste_de(preset);
+        self.controle.aplicar(self.ajuste);
+    }
+
+    /// Estado atual do serviço.
+    #[must_use]
+    pub fn estado(&self) -> &EstadoSaida {
+        &self.estado
+    }
+
+    /// Retrato do serviço para a interface.
+    #[must_use]
+    pub fn status(&self) -> StatusSaida {
+        StatusSaida {
+            estado: self.estado.clone(),
+            fonte: self.fonte.as_ref().map(Dispositivo::from),
+            fones: self.fones.as_ref().map(Dispositivo::from),
+            bypass: self.ajuste.contornar,
+        }
+    }
+
+    /// Lê medidores e falhas pendentes. Chamado pela thread de telemetria.
+    pub fn amostrar(&mut self) -> AmostraSaida {
+        let mut desconectou = false;
+        for leitor in &mut self.falhas {
+            while let Ok(falha) = leitor.pop() {
+                desconectou |= falha == FalhaFluxo::Desconectado;
+            }
+        }
+        let rodando = self.estado == EstadoSaida::Rodando;
+        AmostraSaida {
+            telemetria: rodando.then(|| self.controle.ler_telemetria()),
+            desconectou,
+        }
+    }
+
+    /// Marca a queda do dispositivo e fecha os fluxos.
+    pub fn marcar_falha(&mut self, motivo: String) {
+        self.parar_fluxos();
+        self.estado = EstadoSaida::Falhou { motivo };
+    }
+}
+
+fn ajuste_de(preset: &PresetSaida) -> AjusteSaida {
+    AjusteSaida {
+        efeitos: preset.efeitos,
+        contornar: preset.bypass_geral,
+    }
+}
+
+fn taxa(hz: u32) -> TaxaAmostragem {
+    TaxaAmostragem::try_from(hz).unwrap_or_else(|erro| {
+        warn!(%erro, "saida.taxa.desconhecida");
+        TAXA_INTERNA
+    })
+}
+
+/// Fontes de som do sistema que o usuário pode escolher.
+///
+/// # Erros
+///
+/// Falha se a lista de dispositivos do sistema não puder ser lida.
+pub fn listar_fontes() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
+    if let Err(erro) = garantir_saida_do_sistema() {
+        warn!(%erro, "saida.sistema.nao_criada");
+    }
+    listar_fontes_do_sistema()
+}
+
+/// Fones que o usuário pode escolher: saídas reais, sem cabos virtuais.
+///
+/// # Erros
+///
+/// Falha se a lista de dispositivos do sistema não puder ser lida.
+pub fn listar_fones() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
+    Ok(listar_saidas()?
+        .into_iter()
+        .filter(|saida| !e_cabo_virtual(&saida.nome) && !e_saida_do_som_do_sistema(&saida.nome))
+        .collect())
+}
+
+fn escolher_fonte(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> {
+    let fontes = listar_fontes()?;
+    if let Some(escolhida) = id.and_then(|id| fontes.iter().find(|d| d.id.as_str() == id)) {
+        return Ok(escolhida.clone());
+    }
+    let cabo_do_microfone = detectar_cabo_virtual().ok().map(|info| info.id);
+    fontes
+        .iter()
+        .find(|d| e_saida_do_som_do_sistema(&d.nome))
+        .or_else(|| {
+            fontes
+                .iter()
+                .find(|d| e_cabo_virtual(&d.nome) && Some(&d.id) != cabo_do_microfone.as_ref())
+        })
+        .cloned()
+        .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
+            id: MENSAGEM_SEM_FONTE.to_owned(),
+        })
+}
+
+fn escolher_fones(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> {
+    let fones = listar_fones()?;
+    id.and_then(|id| fones.iter().find(|d| d.id.as_str() == id))
+        .or_else(|| fones.iter().find(|d| d.padrao))
+        .or_else(|| fones.first())
+        .cloned()
+        .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
+            id: id.unwrap_or("fones").to_owned(),
+        })
+}

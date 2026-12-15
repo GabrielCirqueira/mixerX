@@ -8,6 +8,7 @@ pub mod eventos;
 pub mod fluxos;
 pub mod overlay;
 pub mod retorno;
+pub mod saida;
 pub mod sessao;
 pub mod sistema;
 pub mod telemetria;
@@ -19,13 +20,13 @@ use std::thread;
 
 use anyhow::{Context, Result};
 use comandos::{
-    ambiente, configuracoes, dispositivos, efeitos, motor, presets, sistema as sistema_cmd,
-    telemetria as canal, teste_mic, vozes,
+    ambiente, configuracoes, dispositivos, efeitos, motor, presets, saida as saida_cmd,
+    sistema as sistema_cmd, telemetria as canal, teste_mic, vozes,
 };
 use estado::{travar, EstadoApp};
 use eventos::{
     DispositivoDesconectado, DispositivoReconectado, JanelaParaBandeja, MotorAlerta, MotorEstado,
-    PresetAlterado, TesteMicPronto,
+    PresetAlterado, PresetSaidaAlterado, SaidaEstado, TesteMicPronto,
 };
 use tauri::{
     generate_context, App, AppHandle, Builder, CloseRequestApi, Manager, RunEvent, WindowEvent, Wry,
@@ -81,6 +82,29 @@ pub fn especificacao() -> Especificacao<Wry> {
             teste_mic::exportar_teste_mic,
             vozes::voz_atual,
             vozes::definir_voz,
+            saida_cmd::listar_fontes_som,
+            saida_cmd::listar_fones_saida,
+            saida_cmd::status_saida,
+            saida_cmd::iniciar_saida,
+            saida_cmd::parar_saida,
+            saida_cmd::escolher_fonte_som,
+            saida_cmd::escolher_fones,
+            saida_cmd::abrir_canal_saida,
+            saida_cmd::ajustar_saida,
+            saida_cmd::definir_bypass_saida,
+            saida_cmd::efeitos_saida_padrao,
+            saida_cmd::perfis_prontos_saida,
+            saida_cmd::listar_presets_saida,
+            saida_cmd::preset_saida_atual,
+            saida_cmd::aplicar_preset_saida,
+            saida_cmd::salvar_preset_saida,
+            saida_cmd::salvar_preset_saida_como,
+            saida_cmd::renomear_preset_saida,
+            saida_cmd::duplicar_preset_saida,
+            saida_cmd::apagar_preset_saida,
+            saida_cmd::importar_preset_saida,
+            saida_cmd::exportar_preset_saida,
+            saida_cmd::resposta_tom_saida,
             sistema_cmd::definir_mudo,
             sistema_cmd::confirmar_aviso_bandeja,
             sistema_cmd::sair_do_app,
@@ -93,6 +117,8 @@ pub fn especificacao() -> Especificacao<Wry> {
             MotorAlerta,
             TesteMicPronto,
             JanelaParaBandeja,
+            SaidaEstado,
+            PresetSaidaAlterado,
         ])
         .typ::<erro::ErroComando>()
         .dangerously_cast_bigints_to_number()
@@ -192,6 +218,8 @@ fn ligar_audio(app: &AppHandle) {
         }
     }
     emitir(app, &MotorEstado(estado.status_motor()));
+    estado.subir_saida();
+    emitir(app, &SaidaEstado(estado.status_saida()));
 }
 
 fn fechar_janela(app: &AppHandle, api: &CloseRequestApi) {

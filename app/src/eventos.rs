@@ -4,6 +4,8 @@ use tauri_specta::Event;
 
 use crate::ciclo_vida::{Direcao, StatusMotor};
 use crate::retorno::EstadoTeste;
+use crate::saida::servico::StatusSaida;
+use crate::saida::sessao::PresetSaidaAtual;
 use crate::sessao::PresetAtual;
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
@@ -57,3 +59,11 @@ pub struct TesteMicPronto(pub EstadoTeste);
 pub struct JanelaParaBandeja {
     pub primeira_vez: bool,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "saida:estado")]
+pub struct SaidaEstado(pub StatusSaida);
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
+#[tauri_specta(event_name = "saida:preset-alterado")]
+pub struct PresetSaidaAlterado(pub PresetSaidaAtual);

@@ -7,7 +7,8 @@ use std::time::{Instant, SystemTime};
 
 use motor::ServicoInferencia;
 use presets::{
-    Armazenamento, ConfiguracaoApp, FallbackEntrada, OrigemPreset, Preset, PresetId, ResumoPreset,
+    Armazenamento, ArmazenamentoSaida, ConfiguracaoApp, FallbackEntrada, OrigemPreset, Preset,
+    PresetId, ResumoPreset,
 };
 use tauri::ipc::Channel;
 use tracing::{info, warn};
@@ -15,6 +16,9 @@ use tracing::{info, warn};
 use crate::ciclo_vida::{ServicoAudio, StatusMotor};
 use crate::comandos::vozes::aplicar_voz;
 use crate::erro::ErroComando;
+use crate::saida::servico::ServicoSaida;
+use crate::saida::sessao::SessaoSaida;
+use crate::saida::telemetria::CanalSaida;
 use crate::sessao::{AjusteEfeito, PresetAtual, SessaoPresets};
 use crate::telemetria::PacoteTelemetria;
 use crate::vigia::Vigia;
@@ -65,6 +69,9 @@ pub struct EstadoApp {
     pub configuracao: Mutex<ConfiguracaoApp>,
     pub armazenamento: Armazenamento,
     pub canal: Mutex<CanalTelemetria>,
+    pub saida: Mutex<ServicoSaida>,
+    pub sessao_saida: Mutex<SessaoSaida>,
+    pub canal_saida: Mutex<CanalSaida>,
     pub encerrando: AtomicBool,
     pub thread_telemetria: Mutex<Option<JoinHandle<()>>>,
     pub vigia: Mutex<Vigia>,
@@ -82,6 +89,11 @@ impl EstadoApp {
             });
         let sessao =
             SessaoPresets::abrir(armazenamento.clone(), configuracao.preset_ativo.as_ref());
+        let armazenamento_saida = ArmazenamentoSaida::abrir(armazenamento.raiz())?;
+        let sessao_saida = SessaoSaida::abrir(
+            armazenamento_saida,
+            configuracao.saida_fones.preset_ativo.as_ref(),
+        );
         info!(raiz = %armazenamento.raiz().display(), preset = %sessao.preset().nome, "app.estado.aberto");
         Ok(Self {
             audio: Mutex::new(ServicoAudio::new()?),
@@ -89,6 +101,9 @@ impl EstadoApp {
             configuracao: Mutex::new(configuracao),
             armazenamento,
             canal: Mutex::new(CanalTelemetria::default()),
+            saida: Mutex::new(ServicoSaida::new()?),
+            sessao_saida: Mutex::new(sessao_saida),
+            canal_saida: Mutex::new(CanalSaida::default()),
             encerrando: AtomicBool::new(false),
             thread_telemetria: Mutex::new(None),
             vigia: Mutex::new(Vigia::new(Instant::now(), SystemTime::now())),
@@ -235,6 +250,10 @@ impl EstadoApp {
         if let Err(erro) = travar(&self.presets).salvar_pendente() {
             warn!(%erro, "presets.salvar_ao_sair.falhou");
         }
+        if let Err(erro) = travar(&self.sessao_saida).salvar_pendente() {
+            warn!(%erro, "saida.presets.salvar_ao_sair.falhou");
+        }
+        travar(&self.saida).parar();
         travar(&self.audio).parar();
         info!("app.encerrado");
     }

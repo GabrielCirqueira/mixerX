@@ -20,6 +20,7 @@ use crate::eventos::{
     DispositivoDesconectado, DispositivoReconectado, MotorAlerta, MotorEstado, PresetAlterado,
     TesteMicPronto, TipoAlerta,
 };
+use crate::saida::telemetria::{tique as tique_saida, BalisticaSaida};
 use crate::vigia::Motivo;
 
 pub const PERIODO: Duration = Duration::from_millis(33);
@@ -309,6 +310,7 @@ fn laco(app: &AppHandle) {
     let mut diagnostico = Diagnostico::new(Instant::now());
     let mut microfonia = ProtecaoMicrofonia::default();
     let mut vigilancia = Vigilancia::default();
+    let mut balistica_saida = BalisticaSaida::default();
     let mut anterior = Instant::now();
     #[cfg(debug_assertions)]
     let mut ultimo_auto: Option<Instant> = None;
@@ -355,6 +357,13 @@ fn laco(app: &AppHandle) {
             travar(&estado.canal).enviar(pacote);
         }
         vigiar_rapido(app, &estado, &amostragem, agora);
+        tique_saida(
+            app,
+            &estado,
+            &mut balistica_saida,
+            agora.duration_since(anterior),
+            agora,
+        );
         anterior = agora;
         salvar_se_preciso(app, &estado, agora);
     }

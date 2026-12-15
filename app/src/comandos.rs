@@ -4,6 +4,7 @@ pub mod dispositivos;
 pub mod efeitos;
 pub mod motor;
 pub mod presets;
+pub mod saida;
 pub mod sistema;
 pub mod telemetria;
 pub mod teste_mic;

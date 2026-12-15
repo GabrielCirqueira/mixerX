@@ -190,3 +190,24 @@
 - **Arquivos**: `crates/motor/src/saida.rs`, `crates/motor/src/saida/{cadeia.rs, motor.rs, ponte.rs}`, `crates/motor/src/montagem.rs`, `crates/motor/src/lib.rs`, `crates/motor/tests/saida_nao_aloca.rs`
 
 ---
+
+### ✅ Melhoria 38 — Serviço e sessão de perfis do mixer dos fones no app
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: O app só sabia ligar microfone → cabo virtual; não havia dono dos fluxos do som do sistema → fones nem sessão de perfis separada da voz.
+- **Como reproduzir**: Ligar o mixer com a fonte e os fones iguais (loop de áudio) ou com um fone desconectado no meio da reprodução.
+- **Solução**: `ServicoSaida` abre captura do sistema + saída estéreo na thread de fluxos (`GuardiaoFluxos` ganhou `abrir_fones`/`fechar_fones`), escolhe fonte e fones padrão (prefere "MixerX Áudio (som do sistema)"), recusa fonte igual aos fones e marca falha se um dispositivo sumir. `SessaoSaida` mantém o perfil vigente, salvamento automático, salvar como, renomear, duplicar, apagar, importar e exportar. `EstadoApp` passou a guardar `saida`, `sessao_saida` e `canal_saida`; o app religa o mixer ao abrir se ele estava ligado. Verificado com clippy `-D warnings` e testes em um crate temporário, pois o crate `app` não compila nesta máquina (faltam `webkit2gtk`/`javascriptcore`).
+- **Arquivos**: `app/src/saida.rs`, `app/src/saida/{servico.rs, sessao.rs, operacoes.rs}`, `app/src/fluxos.rs`, `app/src/estado.rs`, `app/src/lib.rs`
+
+---
+
+### ✅ Melhoria 39 — Comandos Tauri, eventos e medidores do mixer dos fones
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: A interface não tinha como listar fontes e fones, ligar o mixer, ajustar os efeitos, gerenciar perfis nem receber os medidores L/R.
+- **Solução**: Novo `comandos/saida.rs` (finos, sem lógica): `listar_fontes_som`, `listar_fones_saida`, `status_saida`, `iniciar_saida`, `parar_saida`, `escolher_fonte_som`, `escolher_fones`, `ajustar_saida`, `definir_bypass_saida`, `efeitos_saida_padrao`, `perfis_prontos_saida`, CRUD de perfis (`listar/aplicar/salvar/salvar_como/renomear/duplicar/apagar/importar/exportar`) e `resposta_tom_saida` (curva combinada de graves + EQ + agudos). Eventos `saida:estado` e `saida:preset-alterado`; `abrir_canal_saida` envia `PacoteSaida` (níveis e picos L/R, redução do compressor e do limiter, CPU, latência, underruns) a cada 33 ms pela thread de telemetria existente.
+- **Arquivos**: `app/src/comandos/saida.rs`, `app/src/comandos.rs`, `app/src/eventos.rs`, `app/src/saida/telemetria.rs`, `app/src/telemetria.rs`, `app/src/lib.rs`
+
+---
