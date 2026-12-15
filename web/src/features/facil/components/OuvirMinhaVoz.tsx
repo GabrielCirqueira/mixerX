@@ -42,8 +42,7 @@ export function OuvirMinhaVoz() {
   }
   // Prefere o "CABLE Input" normal (a variante de 16 canais atrasa a voz em segundos).
   const cabos = (saidas.data ?? []).filter((d) => d.caboVirtual)
-  const caboNaLista =
-    cabos.find((d) => d.nome.toLowerCase().startsWith('cable input')) ?? cabos[0]
+  const caboNaLista = cabos.find((d) => d.nome.toLowerCase().startsWith('cable input')) ?? cabos[0]
   const desligar = () => {
     // Som indo direto para os fones: volta a saída para o VB-Cable (o Discord).
     if (saidaDireta) {
