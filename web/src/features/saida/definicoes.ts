@@ -355,4 +355,8 @@ export const DESCRICAO_PERFIS: Readonly<Record<string, string>> = {
     '+22 dB: para vídeos muito baixos. Cuidado com os ouvidos.',
   '10000000-0000-4000-8000-000000000009': 'Saturação suave que aumenta o volume percebido.',
   '10000000-0000-4000-8000-000000000010': 'Distorcido de propósito, agressivo e muito alto.',
+  '10000000-0000-4000-8000-000000000011': 'Graves largos e cheios, como o Bass Booster do Spotify.',
+  '10000000-0000-4000-8000-000000000012': 'Guitarras e bateria à frente: graves e agudos em destaque.',
+  '10000000-0000-4000-8000-000000000013': 'Voz clara e na frente; corta o grave que embola a fala.',
+  '10000000-0000-4000-8000-000000000014': 'Grave profundo, brilho alto e palco largo para festa.',
 }

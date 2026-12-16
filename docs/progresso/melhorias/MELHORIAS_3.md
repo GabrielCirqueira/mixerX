@@ -247,3 +247,13 @@
 - **Problema**: A prateleira de graves tinha o canto na frequência do controle (85 Hz). Medido: +12 dB no controle davam só +6 dB em 85 Hz, +1,4 dB em 150 Hz e nada em 250 Hz, por isso o efeito soava fraco perto do equalizador do Spotify. Os harmônicos da pegada também eram tímidos.
 - **Solução**: O canto da prateleira passou para 2,2 vezes a frequência do controle: +12 dB agora dão +11 dB em 85 Hz, +8 dB em 150 Hz e +3 dB em 250 Hz. Pegada dos harmônicos de 0,65 para 1,0. Teste novo para 150 Hz.
 - **Arquivos**: crates/dsp/src/saida/graves.rs
+
+---
+
+### ✅ Melhoria 65 — Perfis de fábrica mais fortes e 4 novos com curva de equalizador
+
+- **Status**: Concluído
+- **Data**: 16 de dezembro de 2026
+- **Problema**: Os perfis usavam quase só o controle de graves e agudos, com o equalizador de 10 bandas zerado, e o compressor segurava o reforço: o ganho real era pequeno perto do equalizador do Spotify.
+- **Solução**: Graves fortes, Mega grave e Música e imersão ganharam curvas de equalizador e graves mais fortes, com volume extra negativo para compensar o pico (medido: +11 a +17 dB em 50 a 100 Hz, com o meio levemente reduzido). Novos perfis: Bass booster, Rock, Vocal e podcast, Eletrônica e festa. Agora são 14 perfis de fábrica; os seus perfis salvos não mudam, escolha o de fábrica de novo para ouvir.
+- **Arquivos**: crates/presets/fabrica_saida/*.json, crates/presets/src/saida/fabrica.rs, web/src/features/saida/definicoes.ts

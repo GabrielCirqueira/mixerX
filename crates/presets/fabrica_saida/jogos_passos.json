@@ -24,4 +24,3 @@
     "compressor": { "ativo": true, "limiar_db": -24.0, "razao": 5.0, "ataque_ms": 4.0, "release_ms": 140.0, "compensacao_db": 6.0 }
   }
 }
-

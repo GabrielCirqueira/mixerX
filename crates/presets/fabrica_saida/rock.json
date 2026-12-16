@@ -1,0 +1,95 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000012",
+  "nome": "Rock",
+  "bypass_geral": false,
+  "efeitos": {
+    "volume_extra": {
+      "ativo": true,
+      "ganho_db": -1.5
+    },
+    "eq": {
+      "ativo": true,
+      "bandas": [
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 31.0,
+          "ganho_db": 5.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 63.0,
+          "ganho_db": 4.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 125.0,
+          "ganho_db": 2.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 250.0,
+          "ganho_db": -1.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 500.0,
+          "ganho_db": -2.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 1000.0,
+          "ganho_db": 0.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 2000.0,
+          "ganho_db": 2.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 4000.0,
+          "ganho_db": 4.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 8000.0,
+          "ganho_db": 5.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 16000.0,
+          "ganho_db": 5.0,
+          "q": 0.9
+        }
+      ]
+    },
+    "compressor": {
+      "ativo": true,
+      "limiar_db": -12.0,
+      "razao": 2.0,
+      "ataque_ms": 15.0,
+      "release_ms": 180.0,
+      "compensacao_db": 1.0
+    }
+  }
+}

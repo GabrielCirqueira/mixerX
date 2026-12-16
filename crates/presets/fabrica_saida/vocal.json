@@ -1,0 +1,98 @@
+{
+  "versao": 1,
+  "id": "10000000-0000-4000-8000-000000000013",
+  "nome": "Vocal e podcast",
+  "bypass_geral": false,
+  "efeitos": {
+    "graves": {
+      "ativo": true,
+      "ganho_db": -4.0,
+      "frequencia_hz": 70.0,
+      "pegada_pct": 0.0,
+      "corte_sub_grave": true
+    },
+    "eq": {
+      "ativo": true,
+      "bandas": [
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 31.0,
+          "ganho_db": -4.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 63.0,
+          "ganho_db": -3.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 125.0,
+          "ganho_db": -1.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 250.0,
+          "ganho_db": 0.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 500.0,
+          "ganho_db": 1.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 1000.0,
+          "ganho_db": 3.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 2000.0,
+          "ganho_db": 5.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 4000.0,
+          "ganho_db": 4.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 8000.0,
+          "ganho_db": 2.0,
+          "q": 0.9
+        },
+        {
+          "ativa": true,
+          "tipo": "sino",
+          "frequencia_hz": 16000.0,
+          "ganho_db": 0.0,
+          "q": 0.9
+        }
+      ]
+    },
+    "compressor": {
+      "ativo": true,
+      "limiar_db": -18.0,
+      "razao": 3.0,
+      "ataque_ms": 8.0,
+      "release_ms": 150.0,
+      "compensacao_db": 3.0
+    }
+  }
+}
