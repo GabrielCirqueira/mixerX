@@ -72,3 +72,5 @@
 | M57 | Seleção de fonte e fones passa a aparecer na lista | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M58 | Som dos fones: a saída do mixer não vai mais para a própria entrada | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M59 | Mais 18 vozes modificadas (34 no total) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M60 | Equalizador do PC dava erro no Windows com qualquer escolha | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M61 | Nomes comuns no equalizador do PC | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |

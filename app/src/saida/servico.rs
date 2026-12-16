@@ -26,9 +26,16 @@ use crate::fluxos::{GuardiaoFluxos, PedidoFones};
 const CAPACIDADE_FILA_FALHAS: usize = 32;
 const MENSAGEM_MESMO_DISPOSITIVO: &str = "A fonte do som e os fones não podem ser o mesmo \
     dispositivo: o áudio ficaria em loop. Escolha um cabo virtual como fonte e os fones como destino.";
-const MENSAGEM_SEM_FONTE: &str = "Nenhuma fonte de som do sistema foi encontrada. No Linux o \
-    MixerX cria \"MixerX Áudio (som do sistema)\"; no Windows instale um segundo cabo virtual \
-    (VB-Cable A+B) e escolha-o como fonte.";
+#[cfg(windows)]
+const MENSAGEM_SEM_FONTE: &str = "Nenhum aparelho de som virtual livre foi encontrado. O \
+    VB-Cable já leva o seu microfone para o Discord; para o equalizador do PC é preciso outro \
+    aparelho virtual (por exemplo o VB-Cable A+B ou os Virtual Speakers do AudioRelay).";
+#[cfg(not(windows))]
+const MENSAGEM_SEM_FONTE: &str = "Não foi possível criar \"MixerX Áudio (som do sistema)\". \
+    Instale o pacote do comando pactl (pulseaudio-utils) e abra o MixerX de novo.";
+/// Pedaços de nome que indicam um aparelho de som virtual (não toca em nenhum alto-falante).
+const MARCAS_APARELHO_VIRTUAL: [&str; 5] =
+    ["virtual", "vb-audio", "voicemeeter", "cable", "mixerx"];
 
 /// Estado do mixer dos fones.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -303,7 +310,25 @@ pub fn listar_fontes() -> Result<Vec<InfoDispositivo>, ErroDispositivo> {
             .filter(|d| e_saida_do_som_do_sistema(&d.nome))
             .collect());
     }
+    // No Windows a fonte precisa ser um aparelho virtual que ninguém ouve direto, e não pode ser o
+    // cabo que leva o microfone para o Discord: senão o som sai em dobro ou se mistura com a voz.
+    if cfg!(windows) {
+        let cabo_do_microfone = detectar_cabo_virtual().ok().map(|info| info.id);
+        return Ok(fontes
+            .into_iter()
+            .filter(|d| e_aparelho_virtual(&d.nome) && Some(&d.id) != cabo_do_microfone.as_ref())
+            .collect());
+    }
     Ok(fontes)
+}
+
+/// O nome é de um aparelho de som virtual (cabo, alto-falante virtual, Voicemeeter, MixerX)?
+#[must_use]
+pub fn e_aparelho_virtual(nome: &str) -> bool {
+    let nome = nome.to_lowercase();
+    MARCAS_APARELHO_VIRTUAL
+        .iter()
+        .any(|marca| nome.contains(marca))
 }
 
 /// Fones que o usuário pode escolher: saídas reais, sem cabos virtuais.
@@ -330,7 +355,7 @@ fn escolher_fonte(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> 
         .or_else(|| {
             fontes
                 .iter()
-                .find(|d| e_cabo_virtual(&d.nome) && Some(&d.id) != cabo_do_microfone.as_ref())
+                .find(|d| e_aparelho_virtual(&d.nome) && Some(&d.id) != cabo_do_microfone.as_ref())
         })
         .cloned()
         .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
@@ -347,4 +372,26 @@ fn escolher_fones(id: Option<&str>) -> Result<InfoDispositivo, ErroDispositivo> 
         .ok_or_else(|| ErroDispositivo::DispositivoNaoEncontrado {
             id: id.unwrap_or("fones").to_owned(),
         })
+}
+
+#[cfg(test)]
+mod testes {
+    use super::e_aparelho_virtual;
+
+    #[test]
+    fn reconhece_aparelhos_virtuais_e_nao_placas_reais() {
+        assert!(e_aparelho_virtual(
+            "Virtual Speakers (Virtual Speakers for AudioRelay)"
+        ));
+        assert!(e_aparelho_virtual("CABLE-A Input (VB-Audio Cable A)"));
+        assert!(e_aparelho_virtual(
+            "Voicemeeter Input (VB-Audio Voicemeeter VAIO)"
+        ));
+        assert!(!e_aparelho_virtual(
+            "Alto-falantes (Realtek High Definition Audio)"
+        ));
+        assert!(!e_aparelho_virtual(
+            "4 - 24M2N3200NF (2- AMD High Definition Audio Device)"
+        ));
+    }
 }

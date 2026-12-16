@@ -46,6 +46,14 @@ export const commands = {
 	definirVoz: (preferencias: PreferenciasVoz_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PreferenciasVoz_Serialize>("definir_voz", { preferencias }, options),
 	listarFontesSom: (options?: InvokeOptions) => __TAURI_INVOKE<Dispositivo[]>("listar_fontes_som", undefined, options),
 	listarFonesSaida: (options?: InvokeOptions) => __TAURI_INVOKE<Dispositivo[]>("listar_fones_saida", undefined, options),
+	/**
+	 * Abre a tela de som do sistema, onde o usuário escolhe a saída padrão.
+	 * 
+	 * # Erros
+	 * 
+	 * Falha se o Windows não abrir a tela de configurações.
+	 */
+	abrirConfiguracoesSom: (options?: InvokeOptions) => __TAURI_INVOKE<null>("abrir_configuracoes_som", undefined, options),
 	statusSaida: (options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("status_saida", undefined, options),
 	iniciarSaida: (options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("iniciar_saida", undefined, options),
 	pararSaida: (options?: InvokeOptions) => __TAURI_INVOKE<StatusSaida_Serialize>("parar_saida", undefined, options),

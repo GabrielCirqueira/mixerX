@@ -57,8 +57,8 @@ export const PAGINAS: ItemMenu[] = [
   },
   {
     pagina: 'somfones',
-    titulo: 'Som dos fones',
-    descricao: 'Mixer do que você ouve: graves, equalizador e volume',
+    titulo: 'Equalizador do PC',
+    descricao: 'Melhore o som de músicas, jogos e vídeos',
     icone: Headphones,
   },
   {

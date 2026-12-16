@@ -37,7 +37,7 @@ export interface DefCartaoSaida {
 export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   {
     campo: 'volume_extra',
-    titulo: 'Volume extra',
+    titulo: 'Amplificador (volume extra)',
     descricao: 'Sobe o volume antes dos efeitos, além do que o Windows ou o Linux deixam.',
     ajuda:
       'Soma ganho ao som do sistema antes de qualquer efeito. +6 dB dobra a força aparente; +12 dB é bem alto; passar de +20 dB só com o limitador ligado, senão distorce.',
@@ -45,7 +45,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     parametros: [
       {
         chave: 'ganho_db',
-        rotulo: 'Volume extra',
+        rotulo: 'Ganho',
         minimo: -24,
         maximo: 36,
         passo: 0.5,
@@ -57,7 +57,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   },
   {
     campo: 'graves',
-    titulo: 'Graves',
+    titulo: 'Reforço de graves (bass boost)',
     descricao:
       'Mais peso e pancada: prateleira de graves mais harmônicos que o fone consegue tocar.',
     ajuda:
@@ -66,7 +66,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     parametros: [
       {
         chave: 'ganho_db',
-        rotulo: 'Graves',
+        rotulo: 'Quantidade de grave',
         minimo: -12,
         maximo: 18,
         passo: 0.5,
@@ -76,7 +76,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
       },
       {
         chave: 'pegada_pct',
-        rotulo: 'Pegada',
+        rotulo: 'Impacto (punch)',
         minimo: 0,
         maximo: 100,
         passo: 1,
@@ -110,7 +110,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   },
   {
     campo: 'agudos',
-    titulo: 'Clareza (agudos)',
+    titulo: 'Agudos (treble)',
     descricao: 'Brilho e detalhe: passos, vozes e efeitos finos ficam mais nítidos.',
     ajuda:
       'Prateleira de agudos. Subir deixa o som mais aberto e detalhado; em excesso cansa e realça chiado.',
@@ -118,7 +118,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     parametros: [
       {
         chave: 'ganho_db',
-        rotulo: 'Agudos',
+        rotulo: 'Quantidade de agudo',
         minimo: -12,
         maximo: 15,
         passo: 0.5,
@@ -140,7 +140,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   },
   {
     campo: 'eq',
-    titulo: 'Equalizador de 10 bandas',
+    titulo: 'Equalizador (10 bandas)',
     descricao: 'Controle fino de cada região do som, dos 31 Hz aos 16 kHz.',
     ajuda:
       'Cada barra mexe em uma faixa: 31 a 125 Hz são os graves, 250 a 1 kHz o corpo, 2 a 4 kHz a presença e 8 a 16 kHz o brilho. No modo avançado dá para trocar tipo, frequência e largura de cada banda.',
@@ -157,7 +157,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     parametros: [
       {
         chave: 'limiar_db',
-        rotulo: 'Limiar',
+        rotulo: 'Limite (threshold)',
         minimo: -60,
         maximo: 0,
         passo: 0.5,
@@ -167,7 +167,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
       },
       {
         chave: 'compensacao_db',
-        rotulo: 'Volume de volta',
+        rotulo: 'Ganho de compensação',
         minimo: -12,
         maximo: 24,
         passo: 0.5,
@@ -177,7 +177,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
       },
       {
         chave: 'razao',
-        rotulo: 'Razão',
+        rotulo: 'Força (ratio)',
         minimo: 1,
         maximo: 20,
         passo: 0.1,
@@ -187,7 +187,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
       },
       {
         chave: 'ataque_ms',
-        rotulo: 'Ataque',
+        rotulo: 'Ataque (attack)',
         minimo: 0.1,
         maximo: 100,
         passo: 0.1,
@@ -197,7 +197,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
       },
       {
         chave: 'release_ms',
-        rotulo: 'Soltura',
+        rotulo: 'Recuperação (release)',
         minimo: 10,
         maximo: 1000,
         passo: 1,
@@ -209,7 +209,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   },
   {
     campo: 'estourado',
-    titulo: 'Volume estourado',
+    titulo: 'Saturação (distorção)',
     descricao: 'Satura o som de propósito: mais volume percebido, mais agressividade.',
     ajuda:
       'Empurra o som contra um teto e arredonda (Quente) ou corta (Agressivo) as pontas. Deixa tudo parecer muito mais alto, com distorção de propósito. Comece com pouco drive.',
@@ -217,7 +217,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     parametros: [
       {
         chave: 'drive_db',
-        rotulo: 'Drive',
+        rotulo: 'Intensidade (drive)',
         minimo: 0,
         maximo: 36,
         passo: 0.5,
@@ -248,7 +248,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     discretos: [
       {
         chave: 'modo',
-        rotulo: 'Caráter',
+        rotulo: 'Tipo de saturação',
         comum: true,
         dica: 'Quente arredonda as pontas (som de válvula); Agressivo corta mais seco (som de pedal).',
         opcoes: [
@@ -260,7 +260,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   },
   {
     campo: 'espacial',
-    titulo: 'Espacialidade',
+    titulo: 'Estéreo',
     descricao: 'Abre ou fecha o palco sonoro e acerta o equilíbrio esquerda × direita.',
     ajuda:
       'A largura mexe na diferença entre os canais: 0 % vira mono, 100 % é o original e 200 % abre bastante o palco. O balanço desloca tudo para um lado.',
@@ -268,7 +268,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
     parametros: [
       {
         chave: 'largura_pct',
-        rotulo: 'Largura',
+        rotulo: 'Largura do estéreo',
         minimo: 0,
         maximo: 200,
         passo: 1,
@@ -311,7 +311,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
   },
   {
     campo: 'limiter',
-    titulo: 'Limitador (proteção)',
+    titulo: 'Limitador (proteção dos ouvidos)',
     descricao: 'Última barreira: nada passa do teto, por mais alto que fique.',
     ajuda:
       'Segura os picos no teto escolhido para proteger os fones e os ouvidos. Deixe ligado, principalmente com volume extra ou estourado.',
@@ -329,7 +329,7 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
       },
       {
         chave: 'release_ms',
-        rotulo: 'Soltura',
+        rotulo: 'Recuperação (release)',
         minimo: 5,
         maximo: 500,
         passo: 1,
@@ -344,7 +344,8 @@ export const CARTOES_SAIDA: ReadonlyArray<DefCartaoSaida> = [
 export const DESCRICAO_PERFIS: Readonly<Record<string, string>> = {
   '10000000-0000-4000-8000-000000000001': 'Som original, sem efeito, só com a proteção ligada.',
   '10000000-0000-4000-8000-000000000002': 'Mais peso nos graves, sem exagero.',
-  '10000000-0000-4000-8000-000000000003': 'Graves e pegada no máximo, com compressor para segurar.',
+  '10000000-0000-4000-8000-000000000003':
+    'Graves e impacto no máximo, com compressor para segurar.',
   '10000000-0000-4000-8000-000000000004': 'Palco aberto, graves cheios e brilho suave.',
   '10000000-0000-4000-8000-000000000005':
     'Realça passos, recarga e vozes; tira o grave que mascara.',
@@ -353,5 +354,5 @@ export const DESCRICAO_PERFIS: Readonly<Record<string, string>> = {
   '10000000-0000-4000-8000-000000000008':
     '+22 dB: para vídeos muito baixos. Cuidado com os ouvidos.',
   '10000000-0000-4000-8000-000000000009': 'Saturação suave que aumenta o volume percebido.',
-  '10000000-0000-4000-8000-000000000010': 'Estourado de propósito, agressivo e muito alto.',
+  '10000000-0000-4000-8000-000000000010': 'Distorcido de propósito, agressivo e muito alto.',
 }

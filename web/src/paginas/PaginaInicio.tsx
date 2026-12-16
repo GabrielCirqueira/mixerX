@@ -139,9 +139,9 @@ export function PaginaInicio() {
         />
         <Atalho
           icone={Headphones}
-          titulo="Som dos fones"
-          valor={perfilFones.data?.preset.nome ?? 'Mixer'}
-          texto="Graves, equalizador, volume extra e estourado para o que você ouve."
+          titulo="Equalizador do PC"
+          valor={perfilFones.data?.preset.nome ?? 'Equalizador'}
+          texto="Mais graves, mais volume e mais clareza em músicas, jogos e vídeos."
           pagina="somfones"
         />
         <div className="mx-c12">

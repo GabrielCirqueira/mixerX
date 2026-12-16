@@ -1,7 +1,7 @@
 {
   "versao": 1,
   "id": "10000000-0000-4000-8000-000000000009",
-  "nome": "Estourado quente",
+  "nome": "Saturação leve",
   "bypass_geral": false,
   "efeitos": {
     "volume_extra": { "ativo": true, "ganho_db": 6.0 },

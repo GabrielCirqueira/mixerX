@@ -195,3 +195,24 @@
 - **Arquivos**: `crates/dsp/src/voz/receitas.rs`, `crates/presets/src/configuracao.rs`, `app/src/comandos/vozes.rs`, `web/src/features/vozes/catalogo.ts`, `web/src/bindings/index.ts`, `web/src/paginas/PaginaInicio.tsx`, `docs/funcionalidades/VOZES.md`, `docs/funcionalidades/README.md`
 
 ---
+
+### ✅ Melhoria 60 — Equalizador do PC dava erro no Windows com qualquer escolha
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: No Windows, "Ligar" sempre mostrava "Nenhuma fonte de som do sistema foi encontrada", com texto do Linux junto. A lista "De onde vem o som" exibia o primeiro item como se estivesse escolhido, mas nada era salvo (`dispositivo_fonte: null`); sem escolha, o app procurava um segundo VB-Cable que não existe. A lista também oferecia os próprios fones e placas reais como fonte, o que duplicaria o som.
+- **Como reproduzir**: Windows com só o VB-Cable do microfone; página do mixer → escolher qualquer item → Ligar.
+- **Solução**: No Windows a lista de fontes só traz aparelhos virtuais livres (nome com "virtual", "VB-Audio", "Voicemeeter", "cable" ou "MixerX"), nunca o cabo do microfone; o primeiro é escolhido e salvo sozinho. A configuração virou 4 passos que ficam verdes sozinhos: onde você escuta → aparelho virtual → mandar o som do Windows para ele (botão novo "Abrir configurações de som", comando `abrir_configuracoes_som`; a tela relê a saída padrão a cada 3 s) → ligar. O botão Ligar só libera com tudo pronto; sem aparelho virtual livre, a tela indica o VB-Cable A+B. Mensagens de erro separadas por sistema.
+- **Arquivos**: `app/src/saida/servico.rs`, `app/src/comandos/saida.rs`, `app/src/lib.rs`, `web/src/features/saida/components/PainelRoteamento.tsx`, `web/src/bindings/index.ts`, `docs/funcionalidades/MIXER_FONES.md`
+
+---
+
+### ✅ Melhoria 61 — Nomes comuns no equalizador do PC
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Nomes fora do convencional dificultavam entender o que configurar ("Som dos fones", "Ligar e rotear", "Pegada", "Volume estourado", "Espacialidade", "Soltura", "Contornar todos os efeitos").
+- **Solução**: Página renomeada para "Equalizador do PC" (menu e Início). Controles com o nome usual e o termo em inglês entre parênteses: Amplificador (volume extra), Reforço de graves (bass boost), Impacto (punch), Agudos (treble), Limite (threshold), Força (ratio), Recuperação (release), Saturação (distorção), Estéreo. "Ouvir sem o equalizador" no lugar de "Contornar". Perfis "Estourado quente" e "Volume estourado" viraram "Saturação leve" e "Saturação forte (distorcido)".
+- **Arquivos**: `web/src/features/saida/definicoes.ts`, `web/src/features/saida/components/PaginaSomFones.tsx`, `web/src/layouts/navegacao.tsx`, `web/src/paginas/PaginaInicio.tsx`, `crates/presets/fabrica_saida/estourado_*.json`, `docs/funcionalidades/MIXER_FONES.md`
+
+---

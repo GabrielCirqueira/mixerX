@@ -18,8 +18,8 @@ export function PaginaSomFones() {
 
   return (
     <Pagina
-      titulo="Som dos fones"
-      descricao="Um mixer para o que você ouve: graves, equalizador, volume extra, volume estourado e mais. Passe o mouse em qualquer controle para ver o que ele faz."
+      titulo="Equalizador do PC"
+      descricao="Melhore o som que você ouve no computador (música, jogos, vídeos): mais graves, mais volume, mais clareza. Configure uma vez nos passos abaixo e depois é só escolher um perfil."
       acoes={
         <Dica texto="Comum: os controles principais de cada efeito. Avançado: todos os parâmetros, inclusive tipo, frequência e largura de cada banda do equalizador.">
           <Opcoes
@@ -34,24 +34,24 @@ export function PaginaSomFones() {
         </Dica>
       }
     >
-      <Caixa titulo="Ligar e rotear">
+      <Caixa titulo="Configurar">
         <PainelRoteamento />
       </Caixa>
-      <Caixa titulo="Níveis nos fones">
+      <Caixa titulo="Volume agora">
         <MedidoresSaida />
         <ReducoesSaida />
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Interruptor
             ligado={contornado}
-            rotulo="Contornar todos os efeitos"
+            rotulo="Ouvir sem o equalizador"
             aoAlternar={(ligado) => bypass.mutate(ligado)}
           />
           <span style={{ fontSize: 12, color: cores.textoSuave }}>
-            Comparar com o som original (ignora todos os efeitos)
+            Ouvir sem o equalizador (para comparar com o som original)
           </span>
         </div>
       </Caixa>
-      <Caixa titulo="Perfis">
+      <Caixa titulo="Perfis prontos">
         <SeletorPerfilSaida />
         <PerfisProntosSaida />
       </Caixa>

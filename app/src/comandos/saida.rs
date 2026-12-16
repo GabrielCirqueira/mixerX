@@ -1,5 +1,8 @@
 //! Comandos do mixer dos fones: dispositivos, ligar/desligar, efeitos, perfis e curva de resposta.
 
+#[cfg(windows)]
+use std::process::Command;
+
 use dsp::saida::{resposta_saida_em_frequencia, CurvaTomSaida, QUANTIDADE_BANDAS_SAIDA};
 use dsp::{frequencias_logaritmicas, ConfigBanda, Decibeis, Hertz};
 use motor::montagem::banda_dsp;
@@ -30,6 +33,25 @@ pub async fn listar_fontes_som() -> Result<Vec<Dispositivo>, ErroComando> {
 #[tauri::command]
 pub async fn listar_fones_saida() -> Result<Vec<Dispositivo>, ErroComando> {
     Ok(listar_fones()?.iter().map(Dispositivo::from).collect())
+}
+
+/// Abre a tela de som do sistema, onde o usuário escolhe a saída padrão.
+///
+/// # Erros
+///
+/// Falha se o Windows não abrir a tela de configurações.
+#[tauri::command]
+pub async fn abrir_configuracoes_som() -> Result<(), ErroComando> {
+    #[cfg(windows)]
+    {
+        Command::new("explorer")
+            .arg("ms-settings:sound")
+            .spawn()
+            .map_err(|_erro| {
+                ErroComando::interno("Não foi possível abrir as configurações de som do Windows.")
+            })?;
+    }
+    Ok(())
 }
 
 #[tauri::command]

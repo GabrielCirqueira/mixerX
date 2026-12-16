@@ -88,6 +88,7 @@ pub fn especificacao() -> Especificacao<Wry> {
             vozes::definir_voz,
             saida_cmd::listar_fontes_som,
             saida_cmd::listar_fones_saida,
+            saida_cmd::abrir_configuracoes_som,
             saida_cmd::status_saida,
             saida_cmd::iniciar_saida,
             saida_cmd::parar_saida,
