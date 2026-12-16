@@ -227,3 +227,13 @@
 - **Arquivos**: `crates/dispositivos/src/nativo.rs`
 
 ---
+
+### ✅ Melhoria 63 — Primeira release publicada no GitHub (v1.2.0)
+
+- **Status**: Concluído
+- **Data**: 16 de dezembro de 2026
+- **Problema**: A página de Releases do GitHub estava vazia: a tag `v1.1.0` aponta para um commit que falhava na CI, então a release nunca foi criada.
+- **Solução**: Seção 1.2.0 no `CHANGELOG.md` com tudo o que entrou depois da 1.1.0 e `make release VERSAO=1.2.0` (versão nos três arquivos, commit e tag `v1.2.0`). O envio da tag dispara a CI, que verifica Windows e Linux, gera o instalador `.exe`, o `.deb` e o AppImage e publica a release com as notas da versão.
+- **Arquivos**: `CHANGELOG.md`, `Cargo.toml`, `Cargo.lock`, `app/tauri.conf.json`, `web/package.json`, `web/package-lock.json`
+
+---

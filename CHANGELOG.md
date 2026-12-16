@@ -2,6 +2,22 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] — 2026-12-16
+
+Primeira versão publicada para download. Inclui também tudo da 1.1.0 (perfis prontos, vozes, nova interface, suporte a Linux), descrito mais abaixo.
+
+### Novidades
+- **Equalizador do PC:** melhora o som que você ouve no computador (música, jogos, vídeos): reforço de graves, equalizador de 10 bandas, agudos, compressor, amplificador, saturação, estéreo e limitador para proteger os ouvidos. 10 perfis prontos (Música, Cinema, Graves fortes, Mega grave, Volume máximo, Jogos para ouvir passos…), que podem ser salvos, renomeados, importados e exportados.
+- **Configuração em passos:** a página do equalizador guia a configuração em 4 passos que ficam verdes sozinhos, com um botão que abre as configurações de som do Windows. No Linux o som do sistema passa pelo MixerX automaticamente.
+- **34 vozes divertidas:** 18 vozes novas (Voz aguda, Locutor, Zumbi, Velhinho, Ciborgue, Vilão mascarado, Anjo, Inseto, Com frio, Tonto, Catedral, Eco de montanha, Dentro do tubo, Aviso de aeroporto, Walkie-talkie, Drive-thru, Videogame 8 bits e Disco antigo).
+- **Nomes comuns:** controles com o nome usual e o termo em inglês entre parênteses (bass boost, treble, threshold, ratio, release…).
+
+### Correções
+- O Windows não reconhecia qual era a saída padrão; agora as listas marcam o aparelho certo.
+- O equalizador do PC dava erro no Windows com qualquer escolha.
+- Linux: fim do vazamento de conexões com o servidor de som e das entradas fantasmas nas listas de dispositivos.
+- O instalador não leva mais uma ferramenta interna de desenvolvimento.
+
 ## [1.1.0] — 2026-12-15
 
 ### Novidades
