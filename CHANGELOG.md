@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.1] — 2026-12-16
+
+### Novidades
+- **Equalizador do PC com efeito bem mais forte:** o reforço de graves agora alcança o corpo do bumbo e do baixo (80 a 250 Hz), e não só o grave muito profundo. Com +12 dB no controle, o ganho real em 150 Hz passou de +1 dB para +8 dB.
+- **Perfis prontos mais fortes:** Graves fortes, Mega grave e Música e imersão ganharam curvas de equalizador de 10 bandas, com o volume ajustado para não estourar o limitador.
+- **4 perfis novos** (14 no total): Bass booster, Rock, Vocal e podcast, Eletrônica e festa.
+
+### Observações
+- Os perfis que você já salvou não mudam. Escolha o perfil pronto de novo para ouvir a versão nova.
+- O reforço de graves mais largo vale para qualquer perfil, inclusive os seus: o mesmo valor de antes agora soa mais forte.
+
 ## [1.2.0] — 2026-12-16
 
 Primeira versão publicada para download. Inclui também tudo da 1.1.0 (perfis prontos, vozes, nova interface, suporte a Linux), descrito mais abaixo.
