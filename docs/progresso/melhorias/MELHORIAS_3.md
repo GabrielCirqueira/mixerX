@@ -257,3 +257,14 @@
 - **Problema**: Os perfis usavam quase só o controle de graves e agudos, com o equalizador de 10 bandas zerado, e o compressor segurava o reforço: o ganho real era pequeno perto do equalizador do Spotify.
 - **Solução**: Graves fortes, Mega grave e Música e imersão ganharam curvas de equalizador e graves mais fortes, com volume extra negativo para compensar o pico (medido: +11 a +17 dB em 50 a 100 Hz, com o meio levemente reduzido). Novos perfis: Bass booster, Rock, Vocal e podcast, Eletrônica e festa. Agora são 14 perfis de fábrica; os seus perfis salvos não mudam, escolha o de fábrica de novo para ouvir.
 - **Arquivos**: crates/presets/fabrica_saida/*.json, crates/presets/src/saida/fabrica.rs, web/src/features/saida/definicoes.ts
+
+### ✅ Melhoria 66 — Palavras curtas ("não") sumiam com a remoção de ruído
+
+- **Status**: Concluído
+- **Data**: 16 de dezembro de 2026
+- **Problema**: Falando em volume normal, o MixerX cortava palavras, e palavras curtas como "não" nem saíam. A retenção da M25 só segurava a voz depois de a IA já ter deixado passar 20 ms de fala; uma palavra curta depois de um silêncio a IA apagava inteira, e a retenção nunca armava. Pior com a força de supressão no máximo (perfil "Microfone muito ruidoso", 100 dB).
+- **Como reproduzir**: Perfil "Microfone muito ruidoso", microfone com ruído de fundo forte; ficar em silêncio e dizer só "não". A palavra não sai ou sai sem o começo.
+- **Solução**: Detector de fala no som cru, antes da IA (`DetectorFala`). Ele acompanha o ruído de fundo (piso que desce na hora e sobe ~2 dB/s) e marca como fala 30 ms seguidos 6 dB acima dele. Como a saída da IA sai atrasada, o detector já viu os quadros seguintes e decide olhando à frente, sem perder o começo da palavra. Com fala detectada, a IA tira no máximo 6 dB; depois a retenção solta aos poucos e o ruído nas pausas continua sendo removido. Estalos de tecla (menos de 30 ms) não ativam o detector.
+- **Arquivos**: `crates/motor/src/efeitos/ruido.rs`
+
+---

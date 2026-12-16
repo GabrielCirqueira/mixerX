@@ -11,6 +11,14 @@ const SOLTURA_POR_QUADRO: f32 = 0.794;
 const GANHO_MINIMO_VOZ: f32 = 0.25;
 const QUADROS_VOZ_CONFIRMADA: u32 = 2;
 const ENERGIA_MINIMA: f32 = 1e-6;
+/// Fala: o som cru passa 6 dB acima do ruído de fundo.
+const MARGEM_FALA: f32 = 3.98;
+/// O ruído de fundo medido sobe ~2 dB/s quando o som fica mais alto que ele.
+const SUBIDA_PISO_POR_QUADRO: f32 = 1.005;
+/// 30 ms seguidos acima do ruído contam como fala; estalos de tecla são mais curtos.
+const QUADROS_FALA: u32 = 3;
+/// Com fala detectada, a IA tira no máximo 6 dB: palavra curta ("não") nunca some.
+const GANHO_PISO_FALA: f32 = 0.5;
 
 #[derive(Debug)]
 pub struct EfeitoSupressaoRuido {
@@ -29,6 +37,52 @@ struct EstadoConexao {
     tamanho_saida: usize,
     proxima_sequencia: u64,
     retencao: Retencao,
+    detector: DetectorFala,
+}
+
+/// Detecta fala no som cru, antes da IA, comparando com o ruído de fundo.
+///
+/// A saída da IA sai atrasada em relação ao microfone, então o detector já viu os quadros
+/// seguintes: decide se um quadro é fala olhando um pouco à frente, e o começo da palavra
+/// não se perde.
+#[derive(Debug, Clone, Copy)]
+struct DetectorFala {
+    piso: f32,
+    corridas: [u32; QUADROS_HISTORICO],
+}
+
+impl Default for DetectorFala {
+    fn default() -> Self {
+        Self {
+            piso: f32::INFINITY,
+            corridas: [0; QUADROS_HISTORICO],
+        }
+    }
+}
+
+impl DetectorFala {
+    fn observar(&mut self, sequencia: u64, quadro: &[f32]) {
+        let energia_quadro = energia(quadro);
+        let ativo = energia_quadro > ENERGIA_MINIMA && energia_quadro > self.piso * MARGEM_FALA;
+        if energia_quadro < self.piso {
+            self.piso = energia_quadro.max(ENERGIA_MINIMA);
+        } else {
+            self.piso *= SUBIDA_PISO_POR_QUADRO;
+        }
+        let anterior = sequencia
+            .checked_sub(1)
+            .map_or(0, |seq| self.corridas[indice_historico(seq)]);
+        self.corridas[indice_historico(sequencia)] =
+            if ativo { anterior.saturating_add(1) } else { 0 };
+    }
+
+    /// O quadro `origem` faz parte de pelo menos `QUADROS_FALA` quadros seguidos de fala.
+    fn fala(&self, origem: u64, ultima: u64) -> bool {
+        (0..u64::from(QUADROS_FALA))
+            .map(|passo| origem + passo)
+            .filter(|seq| *seq <= ultima && ultima - seq < QUADROS_HISTORICO as u64)
+            .any(|seq| self.corridas[indice_historico(seq)] >= QUADROS_FALA)
+    }
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -44,6 +98,7 @@ impl Retencao {
         &mut self,
         entrada: &[f32; QUADRO_MODELO_AMOSTRAS],
         saida: &mut [f32; QUADRO_MODELO_AMOSTRAS],
+        fala: bool,
     ) {
         let energia_entrada = energia(entrada);
         let ganho = if energia_entrada > ENERGIA_MINIMA {
@@ -55,6 +110,10 @@ impl Retencao {
             self.quadros_com_voz = self.quadros_com_voz.saturating_add(1);
         } else {
             self.quadros_com_voz = 0;
+        }
+        if fala && self.ganho_retido < GANHO_PISO_FALA {
+            self.ganho_retido = GANHO_PISO_FALA;
+            self.quadros_restantes = QUADROS_RETENCAO;
         }
         let voz_confirmada = self.quadros_com_voz >= QUADROS_VOZ_CONFIRMADA;
         if voz_confirmada && ganho >= self.ganho_retido {
@@ -97,6 +156,7 @@ impl EfeitoSupressaoRuido {
                     tamanho_saida: 0,
                     proxima_sequencia: 0,
                     retencao: Retencao::default(),
+                    detector: DetectorFala::default(),
                 }
             }),
         }
@@ -155,6 +215,7 @@ impl EstadoConexao {
         let sequencia = self.proxima_sequencia;
         self.proxima_sequencia += 1;
         self.historico[indice_historico(sequencia)] = *self.acumulado;
+        self.detector.observar(sequencia, &self.acumulado[..]);
         let quadro = Quadro {
             sequencia,
             amostras: *self.acumulado,
@@ -191,7 +252,9 @@ impl EstadoConexao {
                 let mut amostras = pronto.amostras;
                 if let Some(origem) = sequencia.checked_sub(self.quadros_atraso_modelo) {
                     let entrada = self.historico[indice_historico(origem)];
-                    self.retencao.aplicar(&entrada, &mut amostras);
+                    let ultima = self.proxima_sequencia.saturating_sub(1);
+                    let fala = self.detector.fala(origem, ultima);
+                    self.retencao.aplicar(&entrada, &mut amostras, fala);
                 }
                 self.empurrar_saida(Some(&amostras));
                 return;
@@ -240,6 +303,7 @@ impl EstadoConexao {
             quadro.fill(0.0);
         }
         self.retencao = Retencao::default();
+        self.detector = DetectorFala::default();
     }
 }
 
@@ -261,12 +325,12 @@ mod testes {
         let entrada = quadro(0.1);
         for _ in 0..5 {
             let mut fala = quadro(0.08);
-            retencao.aplicar(&entrada, &mut fala);
+            retencao.aplicar(&entrada, &mut fala, false);
         }
         let mut buraco = quadro(0.005);
-        retencao.aplicar(&entrada, &mut buraco);
+        retencao.aplicar(&entrada, &mut buraco, false);
         let mut seguinte = quadro(0.005);
-        retencao.aplicar(&entrada, &mut seguinte);
+        retencao.aplicar(&entrada, &mut seguinte, false);
         let fim = seguinte[QUADRO_MODELO_AMOSTRAS - 1];
         assert!(fim > 0.07, "buraco não preenchido: {fim}");
     }
@@ -276,11 +340,11 @@ mod testes {
         let mut retencao = Retencao::default();
         let entrada = quadro(0.1);
         let mut estalo = quadro(0.08);
-        retencao.aplicar(&entrada, &mut estalo);
+        retencao.aplicar(&entrada, &mut estalo, false);
         let mut depois = quadro(0.001);
-        retencao.aplicar(&entrada, &mut depois);
+        retencao.aplicar(&entrada, &mut depois, false);
         let mut seguinte = quadro(0.001);
-        retencao.aplicar(&entrada, &mut seguinte);
+        retencao.aplicar(&entrada, &mut seguinte, false);
         assert!(seguinte.iter().all(|amostra| *amostra < 0.0015));
     }
 
@@ -289,13 +353,65 @@ mod testes {
         let mut retencao = Retencao::default();
         let entrada = quadro(0.1);
         let mut fala = quadro(0.08);
-        retencao.aplicar(&entrada, &mut fala);
+        retencao.aplicar(&entrada, &mut fala, false);
         let mut ultimo = 1.0;
         for _ in 0..50 {
             let mut ruido = quadro(0.001);
-            retencao.aplicar(&entrada, &mut ruido);
+            retencao.aplicar(&entrada, &mut ruido, false);
             ultimo = ruido[QUADRO_MODELO_AMOSTRAS - 1];
         }
         assert!(ultimo < 0.002, "ruído voltou na pausa: {ultimo}");
+    }
+
+    fn detector_com_ruido(quadros: u64) -> DetectorFala {
+        let mut detector = DetectorFala::default();
+        for seq in 0..quadros {
+            detector.observar(seq, &quadro(0.01));
+        }
+        detector
+    }
+
+    #[test]
+    fn palavra_curta_que_a_ia_apaga_inteira_continua_saindo() {
+        let mut retencao = Retencao::default();
+        let entrada = quadro(0.1);
+        let mut primeiro = quadro(0.0);
+        retencao.aplicar(&entrada, &mut primeiro, true);
+        let mut segundo = quadro(0.0);
+        retencao.aplicar(&entrada, &mut segundo, true);
+        let fim = segundo[QUADRO_MODELO_AMOSTRAS - 1];
+        assert!(fim >= 0.049, "palavra apagada: {fim}");
+    }
+
+    #[test]
+    fn ruido_de_fundo_constante_nao_conta_como_fala() {
+        let detector = detector_com_ruido(40);
+        assert!(!detector.fala(30, 39));
+    }
+
+    #[test]
+    fn detector_pega_o_comeco_da_palavra_olhando_a_frente() {
+        let mut detector = detector_com_ruido(40);
+        for seq in 40..43 {
+            detector.observar(seq, &quadro(0.05));
+        }
+        assert!(!detector.fala(39, 42));
+        assert!(detector.fala(40, 42), "primeiro quadro da palavra perdido");
+        for seq in 43..55 {
+            detector.observar(seq, &quadro(0.05));
+        }
+        assert!(detector.fala(54, 54));
+    }
+
+    #[test]
+    fn estalo_de_tecla_nao_conta_como_fala() {
+        let mut detector = detector_com_ruido(40);
+        detector.observar(40, &quadro(0.2));
+        detector.observar(41, &quadro(0.2));
+        for seq in 42..46 {
+            detector.observar(seq, &quadro(0.01));
+        }
+        assert!(!detector.fala(40, 45));
+        assert!(!detector.fala(41, 45));
     }
 }
