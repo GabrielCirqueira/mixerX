@@ -19,6 +19,9 @@ const SUBIDA_PISO_POR_QUADRO: f32 = 1.005;
 const QUADROS_FALA: u32 = 3;
 /// Com fala detectada, a IA tira no máximo 6 dB: palavra curta ("não") nunca some.
 const GANHO_PISO_FALA: f32 = 0.5;
+/// A IA também precisa ver indício de voz (tirar menos de 35 dB). Ruído puro, como ventilador,
+/// ela tira 55 a 65 dB: sem esse indício, um ruído alto e irregular abriria passagem sozinho.
+const GANHO_INDICIO_FALA: f32 = 0.018;
 
 #[derive(Debug)]
 pub struct EfeitoSupressaoRuido {
@@ -111,7 +114,7 @@ impl Retencao {
         } else {
             self.quadros_com_voz = 0;
         }
-        if fala && self.ganho_retido < GANHO_PISO_FALA {
+        if fala && ganho >= GANHO_INDICIO_FALA && self.ganho_retido < GANHO_PISO_FALA {
             self.ganho_retido = GANHO_PISO_FALA;
             self.quadros_restantes = QUADROS_RETENCAO;
         }
@@ -375,12 +378,23 @@ mod testes {
     fn palavra_curta_que_a_ia_apaga_inteira_continua_saindo() {
         let mut retencao = Retencao::default();
         let entrada = quadro(0.1);
-        let mut primeiro = quadro(0.0);
+        let mut primeiro = quadro(0.003);
         retencao.aplicar(&entrada, &mut primeiro, true);
-        let mut segundo = quadro(0.0);
+        let mut segundo = quadro(0.003);
         retencao.aplicar(&entrada, &mut segundo, true);
         let fim = segundo[QUADRO_MODELO_AMOSTRAS - 1];
         assert!(fim >= 0.049, "palavra apagada: {fim}");
+    }
+
+    #[test]
+    fn ruido_alto_que_a_ia_apaga_inteiro_continua_fora() {
+        let mut retencao = Retencao::default();
+        let entrada = quadro(0.1);
+        for _ in 0..20 {
+            let mut ventilador = quadro(0.0001);
+            retencao.aplicar(&entrada, &mut ventilador, true);
+            assert!(ventilador.iter().all(|amostra| *amostra < 0.0002));
+        }
     }
 
     #[test]

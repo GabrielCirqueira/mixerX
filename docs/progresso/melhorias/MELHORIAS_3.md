@@ -268,3 +268,15 @@
 - **Arquivos**: `crates/motor/src/efeitos/ruido.rs`
 
 ---
+
+### ✅ Melhoria 67 — Ruído do ventilador passava junto com a proteção de fala
+
+- **Status**: Concluído
+- **Data**: 16 de dezembro de 2026
+- **Problema**: Depois da M66, o ruído do ventilador ficava alto o tempo todo e o corte entre falas nunca fechava.
+- **Como reproduzir**: Microfone com ventilador alto perto; perfil "Microfone muito ruidoso"; ficar em silêncio. O ventilador sai no Discord.
+- **Causa**: Nas gravações do próprio microfone, o detector só por volume disparava em 16 % dos quadros de ruído puro: o ventilador é alto e irregular, e o piso de ruído segue o mínimo. Cada disparo segurava o som cru por 80 ms, o que mantinha o gate aberto.
+- **Solução**: A proteção só entra quando o volume subiu **e** a IA viu indício de voz (tirou menos de 35 dB). Nas mesmas gravações, a IA tira 55 a 65 dB do ruído puro e bem menos onde há voz, então o ventilador sozinho não abre mais passagem. Teste novo garante que ruído que a IA apaga continua apagado mesmo com o detector disparando.
+- **Arquivos**: `crates/motor/src/efeitos/ruido.rs`
+
+---

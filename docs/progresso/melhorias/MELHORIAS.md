@@ -79,3 +79,4 @@
 | M64 | Graves do mixer alcançam o corpo do bumbo e do baixo | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
 | M65 | Perfis de fábrica mais fortes e 4 novos com curva de equalizador | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
 | M66 | Palavras curtas ("não") sumiam com a remoção de ruído | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
+| M67 | Ruído do ventilador passava junto com a proteção de fala | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
