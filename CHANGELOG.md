@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.2] — 2026-12-16
+
+### Correções
+- A versão 1.2.1 não chegou a ser publicada por causa de um erro de formatação no código da interface. Esta versão traz exatamente as mesmas novidades da 1.2.1 (graves mais fortes, perfis mais fortes e 4 perfis novos), já corrigidas.
+
 ## [1.2.1] — 2026-12-16
 
 ### Novidades
