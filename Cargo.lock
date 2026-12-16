@@ -1250,7 +1250,7 @@ dependencies = [
 
 [[package]]
 name = "dispositivos"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "cpal",
  "dasp_sample",
@@ -1324,7 +1324,7 @@ dependencies = [
 
 [[package]]
 name = "dsp"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "approx",
  "assert_no_alloc",
@@ -2906,7 +2906,7 @@ dependencies = [
 
 [[package]]
 name = "mixerx"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "anyhow",
  "dispositivos",
@@ -2933,7 +2933,7 @@ dependencies = [
 
 [[package]]
 name = "motor"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "assert_no_alloc",
  "atomic_float",
@@ -3804,7 +3804,7 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "presets"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "proptest",
  "serde",
