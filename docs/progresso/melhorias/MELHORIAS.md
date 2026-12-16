@@ -74,3 +74,4 @@
 | M59 | Mais 18 vozes modificadas (34 no total) | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M60 | Equalizador do PC dava erro no Windows com qualquer escolha | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M61 | Nomes comuns no equalizador do PC | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
+| M62 | Windows não reconhecia a saída padrão | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |

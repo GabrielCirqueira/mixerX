@@ -116,11 +116,16 @@ fn enumerar_com(
     if dispositivos.is_err() {
         esquecer_host();
     }
+    // No Windows o padrão vem como um aparelho "segue o padrão", diferente de qualquer item da
+    // lista: só o id resolvido aponta para o aparelho real.
+    let padrao = padrao
+        .and_then(|dispositivo| dispositivo.id().ok())
+        .map(|id| id.to_string());
     let desconectados = nomes_desconectados();
     let brutos: Vec<Bruto> = dispositivos
         .map_err(ErroDispositivo::FalhaAoListar)?
         .filter(|dispositivo| !desconectado(dispositivo, &desconectados))
-        .filter_map(|dispositivo| descrever(dispositivo, tipo, monitores, padrao.as_ref()))
+        .filter_map(|dispositivo| descrever(dispositivo, tipo, monitores, padrao.as_deref()))
         .collect();
     let ids = resolver_ids(
         brutos
@@ -198,7 +203,7 @@ fn descrever(
     dispositivo: Device,
     tipo: TipoDispositivo,
     monitores: Monitores,
-    padrao: Option<&Device>,
+    padrao: Option<&str>,
 ) -> Option<Bruto> {
     let id_sistema = dispositivo.id().ok().map(|id| id.to_string());
     if tipo == TipoDispositivo::Entrada {
@@ -226,9 +231,10 @@ fn descrever(
         debug!(dispositivo = %nome, erro = %erro, "dispositivo.configuracoes.indisponiveis");
         Vec::new()
     });
+    let e_padrao = padrao.is_some() && padrao == id_sistema.as_deref();
     Some(Bruto {
         id_sistema,
-        padrao: padrao == Some(&dispositivo),
+        padrao: e_padrao,
         capacidades: faixas.iter().filter_map(faixa_de).collect(),
         nome,
         dispositivo,

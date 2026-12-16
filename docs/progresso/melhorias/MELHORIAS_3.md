@@ -216,3 +216,14 @@
 - **Arquivos**: `web/src/features/saida/definicoes.ts`, `web/src/features/saida/components/PaginaSomFones.tsx`, `web/src/layouts/navegacao.tsx`, `web/src/paginas/PaginaInicio.tsx`, `crates/presets/fabrica_saida/estourado_*.json`, `docs/funcionalidades/MIXER_FONES.md`
 
 ---
+
+### ✅ Melhoria 62 — Windows não reconhecia a saída padrão
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Com "Virtual Speakers" já como saída padrão do Windows, o passo 3 do equalizador do PC nunca ficava verde. Nenhuma lista do Windows marcava o aparelho padrão.
+- **Como reproduzir**: Windows → Configurações → Som → Saída = Virtual Speakers; MixerX → Equalizador do PC → passo 3 continua cinza.
+- **Solução**: Na cpal 0.18 o padrão do WASAPI é um aparelho "segue o padrão" (`DeviceHandle::DefaultOutput`), que nunca é igual a um item da lista. A marcação passou a comparar o id resolvido do padrão (`Device::id`, que aponta para o aparelho real atual) com o id de cada item. Vale para entradas e saídas, em Windows e Linux.
+- **Arquivos**: `crates/dispositivos/src/nativo.rs`
+
+---
