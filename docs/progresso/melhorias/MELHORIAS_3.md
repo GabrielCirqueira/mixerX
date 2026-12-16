@@ -237,3 +237,13 @@
 - **Arquivos**: `CHANGELOG.md`, `Cargo.toml`, `Cargo.lock`, `app/tauri.conf.json`, `web/package.json`, `web/package-lock.json`
 
 ---
+
+---
+
+### ✅ Melhoria 64 — Graves do mixer alcançam o corpo do bumbo e do baixo
+
+- **Status**: Concluído
+- **Data**: 16 de dezembro de 2026
+- **Problema**: A prateleira de graves tinha o canto na frequência do controle (85 Hz). Medido: +12 dB no controle davam só +6 dB em 85 Hz, +1,4 dB em 150 Hz e nada em 250 Hz, por isso o efeito soava fraco perto do equalizador do Spotify. Os harmônicos da pegada também eram tímidos.
+- **Solução**: O canto da prateleira passou para 2,2 vezes a frequência do controle: +12 dB agora dão +11 dB em 85 Hz, +8 dB em 150 Hz e +3 dB em 250 Hz. Pegada dos harmônicos de 0,65 para 1,0. Teste novo para 150 Hz.
+- **Arquivos**: crates/dsp/src/saida/graves.rs

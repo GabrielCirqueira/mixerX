@@ -14,7 +14,10 @@ const FREQUENCIA_MINIMA_GRAVES_HZ: f32 = 40.0;
 const FREQUENCIA_MAXIMA_GRAVES_HZ: f32 = 160.0;
 const FREQUENCIA_PADRAO_GRAVES_HZ: f32 = 85.0;
 const FATOR_DRIVE_HARMONICO: f32 = 2.2;
-const ESCALA_HARMONICO: f32 = 0.65;
+const ESCALA_HARMONICO: f32 = 1.0;
+/// A prateleira começa acima da frequência do controle: o corpo do bumbo e do baixo está em
+/// 80 a 250 Hz, e uma prateleira com o canto em 85 Hz quase não levantava essa faixa.
+const FATOR_ALCANCE_PRATELEIRA: f32 = 2.2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CorteSubGrave {
@@ -159,7 +162,12 @@ impl ReforcoGraves {
         let coef = if ganho.abs() < 1.0e-3 {
             Coeficientes::NEUTRO
         } else {
-            Coeficientes::prateleira_graves(freq, FRAC_1_SQRT_2, ganho, self.taxa)
+            Coeficientes::prateleira_graves(
+                freq * FATOR_ALCANCE_PRATELEIRA,
+                FRAC_1_SQRT_2,
+                ganho,
+                self.taxa,
+            )
         };
         self.prateleira[0].definir(coef);
         self.prateleira[1].definir(coef);
@@ -222,5 +230,23 @@ mod tests {
         graves.processar(&mut agudo_e, &mut agudo_d);
         let razao = rms(&agudo_e[2_400..]) / rms(&agudo_cru[2_400..]);
         assert!((razao - 1.0).abs() < 0.05);
+    }
+
+    #[test]
+    fn prateleira_alcanca_o_corpo_do_bumbo_em_150_hz() {
+        let mut graves = ReforcoGraves::new();
+        graves.preparar(TaxaAmostragem::HZ_48000, Amostras::new(480));
+        graves.configurar(
+            Decibeis::try_from(12.0).unwrap(),
+            Hertz::try_from(85.0).unwrap(),
+            0.0,
+            CorteSubGrave::Desligado,
+        );
+        graves.resetar();
+        let cru = seno(150.0, 0.2, TaxaAmostragem::HZ_48000, 9_600);
+        let mut e = cru.clone();
+        let mut d = cru.clone();
+        graves.processar(&mut e, &mut d);
+        assert!(rms(&e[4_800..]) > rms(&cru[4_800..]) * 2.0);
     }
 }

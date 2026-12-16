@@ -76,3 +76,4 @@
 | M61 | Nomes comuns no equalizador do PC | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M62 | Windows não reconhecia a saída padrão | ✅ Concluído | 15/12/2026 | [ver](MELHORIAS_3.md) |
 | M63 | Primeira release publicada no GitHub (v1.2.0) | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
+| M64 | Graves do mixer alcançam o corpo do bumbo e do baixo | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
