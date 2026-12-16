@@ -184,3 +184,14 @@
 - **Arquivos**: crates/dispositivos/src/cabo_linux.rs, crates/dispositivos/src/roteamento.rs, crates/dispositivos/src/lib.rs, app/src/saida/servico.rs
 
 ---
+
+### ✅ Melhoria 59 — Mais 18 vozes modificadas (34 no total)
+
+- **Status**: Concluído
+- **Data**: 15 de dezembro de 2026
+- **Problema**: Pedido de mais vozes modificadas além das 16 originais.
+- **Como reproduzir**: Página Vozes → escolher qualquer voz nova → "Ouvir minha voz".
+- **Solução**: 18 receitas novas montadas com as peças que já existiam (tom, anel, vibrato, tremolo, filtros, distorção, *bitcrusher*, eco e reverb), sem custo extra na thread de áudio. Mudar o tom: Voz aguda, Locutor. Personagens: Zumbi, Velhinho, Ciborgue, Vilão mascarado, Anjo, Inseto, Com frio, Tonto. Lugares: Catedral, Eco de montanha, Dentro do tubo, Aviso de aeroporto. Aparelhos: Walkie-talkie, Drive-thru, Videogame 8 bits, Disco antigo. As novas ficam no fim da lista, então quem já tinha uma voz salva continua com ela. Testes: todas as 35 opções soam, ficam abaixo de 0 dBFS, trocam sem estalo e têm receita própria; os códigos antigos não mudam.
+- **Arquivos**: `crates/dsp/src/voz/receitas.rs`, `crates/presets/src/configuracao.rs`, `app/src/comandos/vozes.rs`, `web/src/features/vozes/catalogo.ts`, `web/src/bindings/index.ts`, `web/src/paginas/PaginaInicio.tsx`, `docs/funcionalidades/VOZES.md`, `docs/funcionalidades/README.md`
+
+---

@@ -30,4 +30,4 @@ Cada efeito da cadeia de áudio ou recurso visível ao usuário possui um arquiv
 | [DE_ESSER.md](DE_ESSER.md) | De-esser por EQ dinâmico: reduz só os agudos quando há sibilância |
 | [MIXER_FONES.md](MIXER_FONES.md) | Mixer estéreo do som dos fones: graves, EQ de 10 bandas, volume extra, estourado e perfis |
 | [PRESETS.md](PRESETS.md) | Salvamento, carregamento, importação/exportação e migração de versão |
-| [VOZES.md](VOZES.md) | 16 vozes divertidas (tom, personagens, lugares e aparelhos) aplicadas depois do perfil |
+| [VOZES.md](VOZES.md) | 34 vozes divertidas (tom, personagens, lugares e aparelhos) aplicadas depois do perfil |

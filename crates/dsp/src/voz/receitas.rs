@@ -18,10 +18,28 @@ pub enum TipoVoz {
     Radio,
     Telefone,
     Megafone,
+    VozAguda,
+    Locutor,
+    Zumbi,
+    Velhinho,
+    Ciborgue,
+    VilaoMascarado,
+    Anjo,
+    Inseto,
+    ComFrio,
+    Tonto,
+    Catedral,
+    EcoMontanha,
+    DentroDoTubo,
+    Aeroporto,
+    WalkieTalkie,
+    DriveThru,
+    OitoBits,
+    DiscoAntigo,
 }
 
 impl TipoVoz {
-    pub const TODAS: [Self; 17] = [
+    pub const TODAS: [Self; 35] = [
         Self::Nenhuma,
         Self::Esquilo,
         Self::Crianca,
@@ -39,6 +57,24 @@ impl TipoVoz {
         Self::Radio,
         Self::Telefone,
         Self::Megafone,
+        Self::VozAguda,
+        Self::Locutor,
+        Self::Zumbi,
+        Self::Velhinho,
+        Self::Ciborgue,
+        Self::VilaoMascarado,
+        Self::Anjo,
+        Self::Inseto,
+        Self::ComFrio,
+        Self::Tonto,
+        Self::Catedral,
+        Self::EcoMontanha,
+        Self::DentroDoTubo,
+        Self::Aeroporto,
+        Self::WalkieTalkie,
+        Self::DriveThru,
+        Self::OitoBits,
+        Self::DiscoAntigo,
     ];
 
     #[must_use]
@@ -100,12 +136,21 @@ impl Receita {
     pub fn de(voz: TipoVoz) -> Self {
         match voz {
             TipoVoz::Nenhuma => Self::NEUTRA,
-            TipoVoz::Esquilo | TipoVoz::Crianca | TipoVoz::Grave | TipoVoz::Gigante => tom(voz),
+            TipoVoz::Esquilo
+            | TipoVoz::Crianca
+            | TipoVoz::Grave
+            | TipoVoz::Gigante
+            | TipoVoz::VozAguda
+            | TipoVoz::Locutor => tom(voz),
             TipoVoz::Robo
             | TipoVoz::Alienigena
             | TipoVoz::Demonio
             | TipoVoz::Fantasma
             | TipoVoz::Monstro => personagem(voz),
+            TipoVoz::Zumbi | TipoVoz::Velhinho | TipoVoz::Ciborgue | TipoVoz::VilaoMascarado => {
+                personagem_extra(voz)
+            }
+            TipoVoz::Anjo | TipoVoz::Inseto | TipoVoz::ComFrio | TipoVoz::Tonto => criatura(voz),
             TipoVoz::Caverna
             | TipoVoz::Estadio
             | TipoVoz::Banheiro
@@ -113,6 +158,14 @@ impl Receita {
             | TipoVoz::Radio
             | TipoVoz::Telefone
             | TipoVoz::Megafone => lugar_ou_aparelho(voz),
+            TipoVoz::Catedral
+            | TipoVoz::EcoMontanha
+            | TipoVoz::DentroDoTubo
+            | TipoVoz::Aeroporto => lugar_extra(voz),
+            TipoVoz::WalkieTalkie
+            | TipoVoz::DriveThru
+            | TipoVoz::OitoBits
+            | TipoVoz::DiscoAntigo => aparelho_extra(voz),
         }
     }
 }
@@ -145,6 +198,21 @@ fn tom(voz: TipoVoz) -> Receita {
             semitons: -9.0,
             filtros: [Some(Graves(150.0, 4.0)), Some(Agudos(4_000.0, -4.0)), None],
             reverb: (0.6, 0.5, 0.25),
+            ..n
+        },
+        TipoVoz::VozAguda => Receita {
+            semitons: 4.0,
+            filtros: [Some(PassaAlta(150.0)), Some(Agudos(4_000.0, 2.0)), None],
+            ..n
+        },
+        TipoVoz::Locutor => Receita {
+            semitons: -2.0,
+            filtros: [
+                Some(Graves(150.0, 5.0)),
+                Some(Agudos(6_000.0, 3.0)),
+                Some(Sino(3_000.0, 1.0, 2.0)),
+            ],
+            ganho_db: -1.0,
             ..n
         },
         _ => n,
@@ -260,6 +328,173 @@ fn lugar_ou_aparelho(voz: TipoVoz) -> Receita {
     }
 }
 
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"
+)]
+fn personagem_extra(voz: TipoVoz) -> Receita {
+    let n = Receita::NEUTRA;
+    match voz {
+        TipoVoz::Zumbi => Receita {
+            semitons: -4.0,
+            tremolo: (3.0, 0.4),
+            filtros: [Some(PassaBaixa(2_500.0)), Some(Graves(200.0, 3.0)), None],
+            distorcao: 4.0,
+            reverb: (0.5, 0.5, 0.2),
+            ganho_db: -2.0,
+            ..n
+        },
+        TipoVoz::Velhinho => Receita {
+            semitons: -1.0,
+            vibrato: (6.0, 1.2),
+            tremolo: (6.0, 0.25),
+            filtros: [Some(PassaAlta(250.0)), Some(Sino(2_500.0, 1.0, 3.0)), None],
+            ..n
+        },
+        TipoVoz::Ciborgue => Receita {
+            semitons: -2.0,
+            anel: (30.0, 0.5),
+            filtros: [Some(Sino(2_000.0, 2.0, 5.0)), None, None],
+            eco: (4.0, 0.8, 0.5),
+            ganho_db: -2.0,
+            ..n
+        },
+        TipoVoz::VilaoMascarado => Receita {
+            semitons: -5.0,
+            filtros: [
+                Some(PassaBaixa(3_500.0)),
+                Some(Sino(500.0, 1.5, 5.0)),
+                Some(Graves(120.0, 4.0)),
+            ],
+            distorcao: 2.0,
+            eco: (12.0, 0.4, 0.3),
+            reverb: (0.3, 0.5, 0.15),
+            ganho_db: -2.0,
+            ..n
+        },
+        _ => n,
+    }
+}
+
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"
+)]
+fn criatura(voz: TipoVoz) -> Receita {
+    let n = Receita::NEUTRA;
+    match voz {
+        TipoVoz::Anjo => Receita {
+            semitons: 3.0,
+            filtros: [Some(PassaAlta(300.0)), Some(Agudos(5_000.0, 4.0)), None],
+            eco: (220.0, 0.4, 0.3),
+            reverb: (0.98, 0.2, 0.6),
+            ..n
+        },
+        TipoVoz::Inseto => Receita {
+            semitons: 12.0,
+            anel: (180.0, 0.5),
+            vibrato: (12.0, 0.5),
+            filtros: [Some(PassaAlta(500.0)), None, None],
+            ..n
+        },
+        TipoVoz::ComFrio => Receita {
+            vibrato: (9.0, 1.0),
+            tremolo: (9.0, 0.6),
+            ..n
+        },
+        TipoVoz::Tonto => Receita {
+            vibrato: (0.8, 8.0),
+            reverb: (0.5, 0.3, 0.2),
+            ..n
+        },
+        _ => n,
+    }
+}
+
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"
+)]
+fn lugar_extra(voz: TipoVoz) -> Receita {
+    let n = Receita::NEUTRA;
+    match voz {
+        TipoVoz::Catedral => Receita {
+            eco: (90.0, 0.2, 0.15),
+            reverb: (1.0, 0.1, 0.7),
+            ..n
+        },
+        TipoVoz::EcoMontanha => Receita {
+            filtros: [Some(PassaAlta(150.0)), None, None],
+            eco: (550.0, 0.6, 0.6),
+            reverb: (0.4, 0.6, 0.15),
+            ..n
+        },
+        TipoVoz::DentroDoTubo => Receita {
+            filtros: [Some(Sino(900.0, 4.0, 8.0)), Some(PassaAlta(200.0)), None],
+            eco: (3.0, 0.75, 0.6),
+            ganho_db: -3.0,
+            ..n
+        },
+        TipoVoz::Aeroporto => Receita {
+            filtros: [
+                Some(PassaAlta(400.0)),
+                Some(PassaBaixa(5_000.0)),
+                Some(Sino(2_000.0, 1.0, 4.0)),
+            ],
+            eco: (250.0, 0.3, 0.25),
+            reverb: (0.9, 0.3, 0.45),
+            ..n
+        },
+        _ => n,
+    }
+}
+
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "só recebe vozes do próprio grupo (ver `Receita::de`)"
+)]
+fn aparelho_extra(voz: TipoVoz) -> Receita {
+    let n = Receita::NEUTRA;
+    match voz {
+        TipoVoz::WalkieTalkie => Receita {
+            filtros: [
+                Some(PassaAlta(600.0)),
+                Some(PassaBaixa(2_800.0)),
+                Some(Sino(1_500.0, 1.5, 5.0)),
+            ],
+            distorcao: 6.0,
+            esmagar: (3, 7.0),
+            ganho_db: 1.0,
+            ..n
+        },
+        TipoVoz::DriveThru => Receita {
+            filtros: [Some(PassaAlta(500.0)), Some(PassaBaixa(2_500.0)), None],
+            distorcao: 10.0,
+            esmagar: (4, 6.0),
+            ganho_db: -1.0,
+            ..n
+        },
+        TipoVoz::OitoBits => Receita {
+            semitons: 3.0,
+            filtros: [Some(PassaAlta(200.0)), None, None],
+            esmagar: (6, 4.0),
+            ganho_db: -2.0,
+            ..n
+        },
+        TipoVoz::DiscoAntigo => Receita {
+            vibrato: (0.6, 0.8),
+            filtros: [
+                Some(PassaAlta(150.0)),
+                Some(PassaBaixa(5_000.0)),
+                Some(Sino(1_200.0, 0.8, 2.0)),
+            ],
+            distorcao: 2.0,
+            ..n
+        },
+        _ => n,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,5 +505,19 @@ mod tests {
             assert_eq!(TipoVoz::de_codigo(voz.codigo()), voz);
         }
         assert_eq!(TipoVoz::de_codigo(200), TipoVoz::Nenhuma);
+    }
+
+    #[test]
+    fn as_vozes_antigas_mantem_o_codigo() {
+        assert_eq!(TipoVoz::Megafone.codigo(), 16);
+        assert_eq!(TipoVoz::VozAguda.codigo(), 17);
+        assert_eq!(TipoVoz::DiscoAntigo.codigo(), 34);
+    }
+
+    #[test]
+    fn toda_voz_tem_receita_diferente_da_neutra() {
+        for voz in TipoVoz::TODAS.into_iter().skip(1) {
+            assert_ne!(Receita::de(voz), Receita::NEUTRA, "{voz:?}");
+        }
     }
 }

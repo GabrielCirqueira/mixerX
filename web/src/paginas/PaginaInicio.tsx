@@ -127,7 +127,7 @@ export function PaginaInicio() {
           icone={Sparkles}
           titulo="Voz"
           valor={nomeVoz.voz === 'nenhuma' ? 'Normal' : nomeVoz.nome}
-          texto="16 vozes divertidas: esquilo, robô, demônio, caverna, telefone…"
+          texto="34 vozes divertidas: esquilo, robô, zumbi, anjo, catedral, walkie-talkie…"
           pagina="vozes"
         />
         <Atalho

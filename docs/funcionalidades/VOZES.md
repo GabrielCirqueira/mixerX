@@ -2,14 +2,16 @@
 
 Transforma a voz **depois** do perfil: o ruído, o volume e o timbre continuam tratados, e a voz escolhida vai para o Discord e para o monitor. Vale para todos os perfis (fica em `configuracao.json`, campo `voz`).
 
-## As 16 vozes
+## As 34 vozes
 
 | Grupo | Vozes | Peças usadas |
 | :--- | :--- | :--- |
-| Mudar o tom | Esquilo, Criança, Grave, Gigante | Mudança de tom (linha de atraso), prateleiras |
-| Personagens | Robô, Alienígena, Demônio, Fantasma, Monstro | Modulação em anel, vibrato, tremolo, distorção, eco curto metálico, reverb |
-| Lugares | Caverna, Estádio, Banheiro, Debaixo d'água | Eco com realimentação, reverb Freeverb, passa-baixa |
-| Aparelhos | Rádio antigo, Telefone, Megafone | Passa-faixa, distorção, *bitcrusher* |
+| Mudar o tom | Esquilo, Criança, Grave, Gigante, Voz aguda, Locutor | Mudança de tom (linha de atraso), prateleiras |
+| Personagens | Robô, Alienígena, Demônio, Fantasma, Monstro, Zumbi, Velhinho, Ciborgue, Vilão mascarado, Anjo, Inseto, Com frio, Tonto | Modulação em anel, vibrato, tremolo, distorção, eco curto metálico, reverb |
+| Lugares | Caverna, Estádio, Banheiro, Debaixo d'água, Catedral, Eco de montanha, Dentro do tubo, Aviso de aeroporto | Eco com realimentação, reverb Freeverb, ressonância (sino estreito + eco de 3 ms), passa-baixa |
+| Aparelhos | Rádio antigo, Telefone, Megafone, Walkie-talkie, Drive-thru, Videogame 8 bits, Disco antigo | Passa-faixa, distorção, *bitcrusher*, vibrato lento (*wow* do vinil) |
+
+As 18 vozes acrescentadas depois da 1.1.0 ficam no fim de `TipoVoz::TODAS`: o código numérico das 16 originais não muda (teste `as_vozes_antigas_mantem_o_codigo`).
 
 ## Como funciona
 
