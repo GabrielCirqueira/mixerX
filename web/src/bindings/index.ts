@@ -977,7 +977,7 @@ export type TipoBandaConfig = "prateleira_graves" | "sino" | "prateleira_agudos"
 
 export type VersaoTeste = "original" | "tratada";
 
-export type VozEscolhida = "nenhuma" | "esquilo" | "crianca" | "grave" | "gigante" | "robo" | "alienigena" | "demonio" | "fantasma" | "monstro" | "caverna" | "estadio" | "banheiro" | "debaixo_dagua" | "radio" | "telefone" | "megafone" | "voz_aguda" | "locutor" | "zumbi" | "velhinho" | "ciborgue" | "vilao_mascarado" | "anjo" | "inseto" | "com_frio" | "tonto" | "catedral" | "eco_montanha" | "dentro_do_tubo" | "aeroporto" | "walkie_talkie" | "drive_thru" | "oito_bits" | "disco_antigo";
+export type VozEscolhida = "nenhuma" | "esquilo" | "crianca" | "grave" | "gigante" | "robo" | "alienigena" | "demonio" | "fantasma" | "monstro" | "caverna" | "estadio" | "banheiro" | "debaixo_dagua" | "radio" | "telefone" | "megafone" | "voz_aguda" | "locutor" | "zumbi" | "velhinho" | "ciborgue" | "vilao_mascarado" | "anjo" | "inseto" | "com_frio" | "tonto" | "catedral" | "eco_montanha" | "dentro_do_tubo" | "aeroporto" | "walkie_talkie" | "drive_thru" | "oito_bits" | "disco_antigo" | "homem" | "mulher";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

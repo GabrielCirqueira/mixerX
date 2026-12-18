@@ -36,10 +36,12 @@ pub enum TipoVoz {
     DriveThru,
     OitoBits,
     DiscoAntigo,
+    Homem,
+    Mulher,
 }
 
 impl TipoVoz {
-    pub const TODAS: [Self; 35] = [
+    pub const TODAS: [Self; 37] = [
         Self::Nenhuma,
         Self::Esquilo,
         Self::Crianca,
@@ -75,6 +77,8 @@ impl TipoVoz {
         Self::DriveThru,
         Self::OitoBits,
         Self::DiscoAntigo,
+        Self::Homem,
+        Self::Mulher,
     ];
 
     #[must_use]
@@ -141,7 +145,9 @@ impl Receita {
             | TipoVoz::Grave
             | TipoVoz::Gigante
             | TipoVoz::VozAguda
-            | TipoVoz::Locutor => tom(voz),
+            | TipoVoz::Locutor
+            | TipoVoz::Homem
+            | TipoVoz::Mulher => tom(voz),
             TipoVoz::Robo
             | TipoVoz::Alienigena
             | TipoVoz::Demonio
@@ -213,6 +219,25 @@ fn tom(voz: TipoVoz) -> Receita {
                 Some(Sino(3_000.0, 1.0, 2.0)),
             ],
             ganho_db: -1.0,
+            ..n
+        },
+        TipoVoz::Homem => Receita {
+            semitons: -4.0,
+            filtros: [
+                Some(Sino(160.0, 0.7, 5.0)),
+                Some(PassaBaixa(4_000.0)),
+                Some(Agudos(6_000.0, -3.0)),
+            ],
+            ganho_db: -1.0,
+            ..n
+        },
+        TipoVoz::Mulher => Receita {
+            semitons: 5.0,
+            filtros: [
+                Some(PassaAlta(130.0)),
+                Some(Sino(2_800.0, 1.4, 3.5)),
+                Some(Agudos(5_500.0, 2.0)),
+            ],
             ..n
         },
         _ => n,
@@ -512,6 +537,8 @@ mod tests {
         assert_eq!(TipoVoz::Megafone.codigo(), 16);
         assert_eq!(TipoVoz::VozAguda.codigo(), 17);
         assert_eq!(TipoVoz::DiscoAntigo.codigo(), 34);
+        assert_eq!(TipoVoz::Homem.codigo(), 35);
+        assert_eq!(TipoVoz::Mulher.codigo(), 36);
     }
 
     #[test]

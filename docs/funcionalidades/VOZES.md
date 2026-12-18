@@ -2,11 +2,11 @@
 
 Transforma a voz **depois** do perfil: o ruído, o volume e o timbre continuam tratados, e a voz escolhida vai para o Discord e para o monitor. Vale para todos os perfis (fica em `configuracao.json`, campo `voz`).
 
-## As 34 vozes
+## As 36 vozes
 
 | Grupo | Vozes | Peças usadas |
 | :--- | :--- | :--- |
-| Mudar o tom | Esquilo, Criança, Grave, Gigante, Voz aguda, Locutor | Mudança de tom (linha de atraso), prateleiras |
+| Mudar o tom | Homem, Mulher, Esquilo, Criança, Grave, Gigante, Voz aguda, Locutor | Mudança de tom (linha de atraso), prateleiras |
 | Personagens | Robô, Alienígena, Demônio, Fantasma, Monstro, Zumbi, Velhinho, Ciborgue, Vilão mascarado, Anjo, Inseto, Com frio, Tonto | Modulação em anel, vibrato, tremolo, distorção, eco curto metálico, reverb |
 | Lugares | Caverna, Estádio, Banheiro, Debaixo d'água, Catedral, Eco de montanha, Dentro do tubo, Aviso de aeroporto | Eco com realimentação, reverb Freeverb, ressonância (sino estreito + eco de 3 ms), passa-baixa |
 | Aparelhos | Rádio antigo, Telefone, Megafone, Walkie-talkie, Drive-thru, Videogame 8 bits, Disco antigo | Passa-faixa, distorção, *bitcrusher*, vibrato lento (*wow* do vinil) |

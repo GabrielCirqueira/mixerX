@@ -110,6 +110,8 @@ pub enum VozEscolhida {
     DriveThru,
     OitoBits,
     DiscoAntigo,
+    Homem,
+    Mulher,
 }
 
 #[cfg_attr(feature = "specta", derive(specta::Type))]

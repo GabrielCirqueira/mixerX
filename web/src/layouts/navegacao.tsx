@@ -40,7 +40,7 @@ export const PAGINAS: ItemMenu[] = [
   {
     pagina: 'vozes',
     titulo: 'Vozes',
-    descricao: 'Esquilo, robô, caverna e mais 13',
+    descricao: 'Homem, mulher, esquilo, robô e outras',
     icone: Sparkles,
   },
   {

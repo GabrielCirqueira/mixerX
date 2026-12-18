@@ -43,6 +43,8 @@ pub fn tipo_voz(voz: VozEscolhida) -> TipoVoz {
         VozEscolhida::DriveThru => TipoVoz::DriveThru,
         VozEscolhida::OitoBits => TipoVoz::OitoBits,
         VozEscolhida::DiscoAntigo => TipoVoz::DiscoAntigo,
+        VozEscolhida::Homem => TipoVoz::Homem,
+        VozEscolhida::Mulher => TipoVoz::Mulher,
     }
 }
 

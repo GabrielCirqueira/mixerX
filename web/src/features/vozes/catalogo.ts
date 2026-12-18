@@ -15,6 +15,7 @@ import {
   Ghost,
   Glasses,
   type LucideIcon,
+  Mars,
   Megaphone,
   MicOff,
   MicVocal,
@@ -32,6 +33,7 @@ import {
   Tornado,
   TrendingUp,
   VenetianMask,
+  Venus,
   Volume2,
   Waves,
 } from 'lucide-react'
@@ -57,6 +59,18 @@ export const GRUPOS_VOZES: GrupoVozes[] = [
   {
     titulo: 'Mudar o tom',
     vozes: [
+      {
+        voz: 'homem',
+        nome: 'Homem',
+        descricao: 'Mais grave e encorpada, com o peito de uma voz masculina.',
+        icone: Mars,
+      },
+      {
+        voz: 'mulher',
+        nome: 'Mulher',
+        descricao: 'Mais aguda e clara, com o brilho de uma voz feminina.',
+        icone: Venus,
+      },
       {
         voz: 'esquilo',
         nome: 'Esquilo',

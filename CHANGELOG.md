@@ -4,6 +4,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão ú
 
 Para obrigar a instalação, coloque na seção da versão a linha `Atualização obrigatória: sim`. Sem essa linha, o usuário pode deixar para depois e o app mostra um aviso no topo.
 
+## [1.2.5] — 2026-12-18
+
+### Novidades
+- **Voz de homem e voz de mulher:** na página de vozes, Homem deixa a fala mais grave e encorpada, e Mulher deixa mais aguda e clara.
+
 ## [1.2.4] — 2026-12-18
 
 ### Novidades
