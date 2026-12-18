@@ -80,3 +80,10 @@
 | M65 | Perfis de fábrica mais fortes e 4 novos com curva de equalizador | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
 | M66 | Palavras curtas ("não") sumiam com a remoção de ruído | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
 | M67 | Ruído do ventilador passava junto com a proteção de fala | ✅ Concluído | 16/12/2026 | [ver](MELHORIAS_3.md) |
+| M68 | Equalizador por aplicativo no Linux | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |
+| M69 | Atualização pelo próprio app | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |
+| M70 | Vozes Homem e Mulher | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |
+| M71 | Sino de atualizações com o app aberto | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |
+| M72 | Consulta de atualização pelo proxy | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |
+| M73 | Página inicial redistribuída | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |
+| M74 | Aviso falso com o equalizador do PC ligado | ✅ Concluído | 18/12/2026 | [ver](MELHORIAS_3.md) |

@@ -7,7 +7,8 @@ Interface gráfica construída com **React 19 + TypeScript + Vite**, executando 
 ## 1. Arquitetura de Pastas
 
 - `web/src/bindings/`: tipos TypeScript e wrappers `invoke` gerados automaticamente por `tauri-specta` via `make bindings`. **Nunca editado manualmente.**
-- `web/src/features/`: módulos isolados por domínio (`entrada/`, `efeitos/`, `presets/`, `medidores/`, `configuracoes/`). Cada feature contém seu próprio `api.ts`, `hooks/` e `components/`.
+- `web/src/features/`: módulos isolados por domínio (`entrada/`, `efeitos/`, `presets/`, `medidores/`, `configuracoes/`, `saida/`, `vozes/`, `teste-mic/`, `facil/`, `boas-vindas/`, `atualizacao/`, `motor/`). Cada feature contém seu próprio `api.ts`, `hooks/` e `components/`.
+- `web/src/paginas/` e `web/src/layouts/`: páginas do menu, Início, cabeçalho, avisos e painel Agora. Ver [INTERFACE.md](../funcionalidades/INTERFACE.md).
 - `web/src/shared/`: primitivos reutilizáveis de áudio (`Knob`, `Fader`, `MedidorCanvas`), hooks globais (`useEventoTauri`, `useCanalTelemetria`) e formatadores de unidade (`formatarDecibeis`, `formatarHertz`, `formatarMs`).
 
 ---
@@ -47,6 +48,10 @@ Interface gráfica construída com **React 19 + TypeScript + Vite**, executando 
 | Dispositivos | `src/features/entrada/{hooks/useDispositivos.ts, components/PainelEntrada.tsx}` |
 | Configurações | `src/features/configuracoes/{hooks/useConfiguracao.ts, components/PainelConfiguracoes.tsx}` |
 | Motor | `src/features/motor/hooks/useMotor.ts` |
+| Equalizador do PC | `src/features/saida/` |
+| Vozes | `src/features/vozes/` |
+| Atualização | `src/features/atualizacao/` |
+| Páginas | `src/paginas/`, `src/layouts/` |
 | Compartilhado | `src/shared/{components/{audio/*, Botao, Dialogo, Selecao, Notificacoes}, hooks/{useConsulta, useEventoTauri, useCanalTelemetria}, utils/unidades.ts}` |
 
 **Ajuste em tempo real:** `useAjustarEfeito` atualiza o cache do TanStack Query na hora (o controle responde sem esperar o Rust) e envia `ajustar_efeito` com no máximo **um envio em voo por efeito**: ajustes que chegam durante o envio ficam só com o mais recente. Arrastar um knob a 60 Hz nunca empilha comandos, e o Rust aplica com rampa (sem estalo).

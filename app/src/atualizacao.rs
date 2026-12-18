@@ -283,9 +283,78 @@ fn abrir_instalador_windows(caminho: &Path) -> Result<(), ErroComando> {
 }
 
 fn agente() -> ureq::Agent {
-    ureq::AgentBuilder::new()
-        .timeout(Duration::from_mins(5))
-        .build()
+    let mut construtor = ureq::AgentBuilder::new().timeout(Duration::from_mins(5));
+    if proxy_no_ambiente().is_none() {
+        if let Some(url) = proxy_gnome() {
+            if let Ok(proxy) = ureq::Proxy::new(&url) {
+                construtor = construtor.proxy(proxy);
+            }
+        }
+    }
+    construtor.build()
+}
+
+fn proxy_no_ambiente() -> Option<String> {
+    [
+        "ALL_PROXY",
+        "all_proxy",
+        "HTTPS_PROXY",
+        "https_proxy",
+        "HTTP_PROXY",
+        "http_proxy",
+    ]
+    .into_iter()
+    .find_map(|nome| env::var(nome).ok())
+    .filter(|valor| !valor.trim().is_empty())
+}
+
+#[cfg(target_os = "linux")]
+fn proxy_gnome() -> Option<String> {
+    let modo = gsettings(&["get", "org.gnome.system.proxy", "mode"])?;
+    if modo != "manual" {
+        return None;
+    }
+    let mut host = gsettings(&["get", "org.gnome.system.proxy.https", "host"]).unwrap_or_default();
+    let mut porta = gsettings(&["get", "org.gnome.system.proxy.https", "port"]).unwrap_or_default();
+    if host.is_empty() {
+        host = gsettings(&["get", "org.gnome.system.proxy.http", "host"])?;
+        porta = gsettings(&["get", "org.gnome.system.proxy.http", "port"])?;
+    }
+    if host.is_empty() || porta.is_empty() || porta == "0" {
+        return None;
+    }
+    Some(format!("http://{host}:{porta}"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn proxy_gnome() -> Option<String> {
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn gsettings(argumentos: &[&str]) -> Option<String> {
+    let saida = Command::new("gsettings").args(argumentos).output().ok()?;
+    if !saida.status.success() {
+        return None;
+    }
+    let texto = String::from_utf8(saida.stdout).ok()?;
+    let valor = limpar_gsettings(&texto);
+    if valor.is_empty() {
+        None
+    } else {
+        Some(valor)
+    }
+}
+
+fn limpar_gsettings(texto: &str) -> String {
+    texto
+        .trim()
+        .trim_matches('\'')
+        .split_whitespace()
+        .next_back()
+        .unwrap_or("")
+        .trim_matches('\'')
+        .to_owned()
 }
 
 fn plano() -> MutexGuard<'static, Option<Plano>> {
@@ -393,5 +462,12 @@ mod testes {
         assert!(!e_obrigatoria(
             "Atualização obrigatória: não\n\n### Correções\n- Volume"
         ));
+    }
+
+    #[test]
+    fn limpa_o_valor_do_gsettings() {
+        assert_eq!(super::limpar_gsettings("'127.0.0.1'\n"), "127.0.0.1");
+        assert_eq!(super::limpar_gsettings("uint32 8888\n"), "8888");
+        assert_eq!(super::limpar_gsettings("manual\n"), "manual");
     }
 }

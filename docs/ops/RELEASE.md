@@ -15,6 +15,8 @@ As versões aparecem na aba **Releases** do GitHub, com os instaladores anexados
 3. Crie a versão: `make release VERSAO=X.Y.Z`. O comando troca a versão em `Cargo.toml`, `app/tauri.conf.json` e `web/package.json`, faz o commit e cria a tag `vX.Y.Z`.
 4. Publique: `git push origin main && git push origin vX.Y.Z`.
 
+Para obrigar quem já tem o app instalado a atualizar, coloque na seção a linha `Atualização obrigatória: sim`. Sem ela, o sino fica marcado e a pessoa pode deixar para depois. Detalhe em [ATUALIZACAO.md](../funcionalidades/ATUALIZACAO.md).
+
 A partir da tag, a CI (`.github/workflows/ci.yml`):
 
 1. Verifica o projeto no Windows e no Linux.

@@ -11,7 +11,12 @@ Transforma a voz **depois** do perfil: o ruído, o volume e o timbre continuam t
 | Lugares | Caverna, Estádio, Banheiro, Debaixo d'água, Catedral, Eco de montanha, Dentro do tubo, Aviso de aeroporto | Eco com realimentação, reverb Freeverb, ressonância (sino estreito + eco de 3 ms), passa-baixa |
 | Aparelhos | Rádio antigo, Telefone, Megafone, Walkie-talkie, Drive-thru, Videogame 8 bits, Disco antigo | Passa-faixa, distorção, *bitcrusher*, vibrato lento (*wow* do vinil) |
 
-As 18 vozes acrescentadas depois da 1.1.0 ficam no fim de `TipoVoz::TODAS`: o código numérico das 16 originais não muda (teste `as_vozes_antigas_mantem_o_codigo`).
+As 18 vozes acrescentadas na 1.2.0 e Homem/Mulher (1.2.5) ficam no fim de `TipoVoz::TODAS`: o código numérico das anteriores não muda (teste `as_vozes_antigas_mantem_o_codigo`). Homem é o código 35 e Mulher o 36.
+
+| Voz | O que faz |
+| :--- | :--- |
+| Homem | −4 semitons, reforço estreito em 160 Hz, corta acima de 4 kHz e tira 3 dB em 6 kHz |
+| Mulher | +5 semitons, corta abaixo de 130 Hz, reforço em 2,8 kHz e +2 dB em 5,5 kHz |
 
 ## Como funciona
 

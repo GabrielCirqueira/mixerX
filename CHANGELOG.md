@@ -2,7 +2,19 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
-Para obrigar a instalação, coloque na seção da versão a linha `Atualização obrigatória: sim`. Sem essa linha, o usuário pode deixar para depois e o app mostra um aviso no topo.
+Para obrigar a instalação, coloque na seção da versão a linha `Atualização obrigatória: sim`. Sem essa linha, o usuário pode deixar para depois e o sino no topo fica marcado.
+
+## [1.2.6] — 2026-12-18
+
+### Novidades
+- **Sino de atualizações:** fica no topo e procura versões novas com o MixerX aberto. Quando aparece uma, o aviso abre na hora. Dá para instalar sem fechar e abrir o app de novo.
+
+### Correções
+- O aviso de atualização não aparecia quando o computador usa um proxy. Agora a consulta da versão nova passa por ele.
+- O aviso vermelho de “o som do PC está indo para o VB-Cable” aparecia com o equalizador do PC ligado e o som funcionando. Agora ele só aparece quando a saída padrão é mesmo o cabo do Discord.
+
+### Interface
+- **Início:** ouvir a voz em cima, três atalhos (perfil, ajustes, voz), dois atalhos (teste e equalizador do PC) e os passos do Discord em três cartões iguais.
 
 ## [1.2.5] — 2026-12-18
 

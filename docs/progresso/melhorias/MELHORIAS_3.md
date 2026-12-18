@@ -280,3 +280,73 @@
 - **Arquivos**: `crates/motor/src/efeitos/ruido.rs`
 
 ---
+
+### ✅ Melhoria 68 — Equalizador por aplicativo no Linux
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: O equalizador do PC valia para todo o som. Quem queria o Discord limpo e o Spotify com graves não tinha como separar.
+- **Solução**: Na página Equalizador do PC, cada programa tem um interruptor. Desligado, aquele fluxo vai direto para os fones. A lista fica em `saida_fones.aplicativos_sem_equalizador`. No Windows o bloco explica que o efeito ainda é do PC inteiro.
+- **Arquivos**: `crates/dispositivos/src/cabo_linux.rs`, `app/src/saida/`, `web/src/features/saida/components/PainelAplicativos.tsx`, [MIXER_FONES.md](../../funcionalidades/MIXER_FONES.md)
+
+---
+
+### ✅ Melhoria 69 — Atualização pelo próprio app
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: Cada versão nova exigia baixar o instalador na página do GitHub.
+- **Solução**: Ao abrir, se a última release for mais nova e tiver pacote para esta máquina, um aviso oferece instalar, com barra de progresso e as novidades no fim. A linha `Atualização obrigatória: sim` no changelog impede adiar.
+- **Arquivos**: `app/src/atualizacao.rs`, `web/src/features/atualizacao/`, [ATUALIZACAO.md](../../funcionalidades/ATUALIZACAO.md)
+
+---
+
+### ✅ Melhoria 70 — Vozes Homem e Mulher
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: As vozes de tom iam de esquilo a gigante, sem um homem e uma mulher no meio.
+- **Solução**: Homem (−4 semitons, corpo em 160 Hz, menos agudo) e Mulher (+5 semitons, corte abaixo de 130 Hz, presença em 2,8 kHz). Códigos 35 e 36, no fim da lista, para não mudar os anteriores.
+- **Arquivos**: `crates/dsp/src/voz/receitas.rs`, `crates/presets/src/configuracao.rs`, `web/src/features/vozes/catalogo.ts`, [VOZES.md](../../funcionalidades/VOZES.md)
+
+---
+
+### ✅ Melhoria 71 — Sino de atualizações com o app aberto
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: A versão nova só era vista ao abrir o MixerX de novo.
+- **Solução**: Sino no cabeçalho. Procura ao abrir, a cada 3 minutos, ao voltar para a janela e ao clicar. Versão nova abre o aviso na hora. Adiar deixa o sino marcado.
+- **Arquivos**: `web/src/features/atualizacao/components/Atualizacao.tsx`, `web/src/layouts/Cabecalho.tsx`
+
+---
+
+### ✅ Melhoria 72 — Consulta de atualização pelo proxy
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: Com proxy manual, a consulta ao GitHub falhava e o aviso nunca aparecia.
+- **Solução**: `ureq` com `proxy-from-env`. No Linux, se não houver variável de ambiente, lê o proxy HTTPS/HTTP do `gsettings` quando o modo é manual.
+- **Arquivos**: `app/Cargo.toml`, `app/src/atualizacao.rs`
+
+---
+
+### ✅ Melhoria 73 — Página inicial redistribuída
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: Os atalhos iam de quatro em quatro e o equalizador sobrava sozinho. O bloco "Agora" da página repetia o painel da direita e as alturas não batiam.
+- **Solução**: Ouvir a voz na largura toda; três atalhos; dois atalhos; passos do Discord em três cartões. Abaixo de 860 px, uma coluna.
+- **Arquivos**: `web/src/paginas/PaginaInicio.tsx`, `web/src/index.css`, [INTERFACE.md](../../funcionalidades/INTERFACE.md)
+
+---
+
+### ✅ Melhoria 74 — Aviso falso com o equalizador do PC ligado
+
+- **Status**: Concluído
+- **Data**: 18 de dezembro de 2026
+- **Problema**: Com o equalizador ligado no Linux, a saída padrão é "MixerX Áudio (som do sistema)" e o som chega nos fones. O aviso dizia que o PC estava mudo no VB-Cable e não sumia.
+- **Solução**: O aviso só compara a saída padrão com o cabo do microfone. A saída do equalizador não conta. A lista é relida a cada 3 s. No Linux o texto fala da saída do Discord e de "MixerX Microfone", não do ícone do Windows.
+- **Arquivos**: `web/src/layouts/AvisoSaidaPadrao.tsx`
+
+---

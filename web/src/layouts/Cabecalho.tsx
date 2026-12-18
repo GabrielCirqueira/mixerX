@@ -1,4 +1,5 @@
 import { Activity, Mic, MicOff, Power, Settings2 } from 'lucide-react'
+import { Atualizacao } from '../features/atualizacao/components/Atualizacao'
 import { useBypassGeral, useMudo, useStatusMotor } from '../features/motor/hooks/useMotor'
 import { SeletorPreset } from '../features/presets/components/SeletorPreset'
 import { Botao } from '../shared/components/Botao'
@@ -66,6 +67,7 @@ export function Cabecalho({
           </Botao>
         </Dica>
       )}
+      <Atualizacao />
       <Dica texto="Configurações: iniciar com o sistema, atalhos de teclado, bandeja e aviso de mudo.">
         <Botao
           variante="fantasma"

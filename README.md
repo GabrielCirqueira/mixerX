@@ -1,29 +1,42 @@
 # 🎙️ MixerX
 
-Programa para Windows que trata o microfone em tempo real: supressão de ruído por IA, gate, EQ, compressor, limiter e ganho. O resultado sai num **microfone virtual** que você escolhe no Discord, no OBS ou em qualquer outro app.
+Trata o microfone em tempo real no Windows e no Linux: supressão de ruído por IA, gate, EQ, compressor, limiter e ganho. O resultado sai num **microfone virtual** que você escolhe no Discord, no OBS ou em qualquer outro app. O **equalizador do PC** melhora o som que você ouve (música, jogos, vídeos), separado da voz.
 
 ```
-Microfone real → MixerX (cadeia de efeitos) → VB-Cable (mic virtual) → Discord / OBS / jogos
+Microfone real → MixerX (cadeia de efeitos) → microfone virtual → Discord / OBS / jogos
+Som do PC     → MixerX (equalizador)        → fones
 ```
+
+Versão atual: **1.2.5**. Novidades em [CHANGELOG.md](CHANGELOG.md). O mapa da documentação está em [docs/README.md](docs/README.md).
 
 ## Instalar e usar
 
+**Windows**
+
 1. Instale o **[VB-Audio Virtual Cable](https://vb-audio.com/Cable/)** (como administrador) e reinicie o PC.
-2. Baixe o instalador `MixerX_1.0.0_x64-setup.exe` na página de [Releases](../../releases) e instale (não precisa de administrador).
-3. Abra o MixerX: o primeiro uso guia você pelo VB-Cable, pelo microfone, por um preset de fábrica e por um teste A/B de 10 s.
-4. No Discord: **Configurações → Voz e vídeo → Dispositivo de entrada: CABLE Output**. Desligue a supressão de ruído e o ganho automático do Discord.
-5. Pronto. Fechar a janela deixa o MixerX na bandeja; ele pode iniciar com o Windows (Configurações).
+2. Baixe `MixerX_X.Y.Z_x64-setup.exe` na página de [Releases](https://github.com/GabrielCirqueira/mixerX/releases) e instale (não precisa de administrador).
+3. No Discord: **Configurações → Voz e vídeo → Dispositivo de entrada: CABLE Output**.
+
+**Linux** (Debian, Ubuntu, Mint, Pop!_OS, ou qualquer distro via AppImage)
+
+1. Instale o `.deb` ou rode o AppImage. Não precisa de VB-Cable: o MixerX cria o microfone virtual.
+2. No Discord: **Dispositivo de entrada: MixerX Microfone**.
+
+Nos dois sistemas, desligue a supressão de ruído e o ganho automático do Discord. O primeiro uso guia pelo cabo, pelo microfone, por um perfil e por um teste de 10 s. Fechar a janela deixa o MixerX na bandeja. Se houver versão nova, o sino no topo avisa e instala.
 
 | No dia a dia | Como |
 | :--- | :--- |
 | Mutar | Botão "Mutar", ícone da bandeja ou atalho global (com aviso "MUTADO" na tela) |
 | Segurar para falar | Configure o atalho em Configurações → Atalhos globais |
-| Trocar de perfil | Seletor de preset no topo, menu da bandeja ou atalhos de próximo/anterior |
-| Ouvir a própria voz | Painel "Monitor nos fones" (use fones, não alto-falantes) |
+| Trocar de perfil | Seletor de perfil no topo, menu da bandeja ou atalhos de próximo/anterior |
+| Ouvir a própria voz | "Ouvir minha voz" no Início, ou o monitor em Áudio e fones (use fones) |
 | Comparar antes/depois | "Testar meu mic": grava 10 s e toca original × tratado |
+| Som de música, jogo e vídeo | Equalizador do PC. No Linux dá para deixar um programa (o Discord, por exemplo) sem o efeito |
+| Voz diferente | Página Vozes: homem, mulher, esquilo, robô e outras 32 |
 | Microfone caiu | O MixerX reconecta sozinho quando ele volta (banner amarelo enquanto isso) |
+| Atualizar | Sino no topo. Se a versão for obrigatória, o aviso não deixa adiar |
 
-Presets e configuração ficam em `%APPDATA%\com.cirqueirax.mixerx\`. Novidades em [CHANGELOG.md](CHANGELOG.md).
+Presets e configuração ficam em `%APPDATA%\com.cirqueirax.mixerx\` no Windows e em `~/.local/share/com.cirqueirax.mixerx/` no Linux.
 
 ---
 

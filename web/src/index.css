@@ -111,6 +111,34 @@ nav button:not([aria-current="page"]):hover {
   }
 }
 
+.mx-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mx-inicio-3,
+.mx-inicio-2 {
+  display: grid;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.mx-inicio-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mx-inicio-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 860px) {
+  .mx-inicio-3,
+  .mx-inicio-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mx-cartao-clicavel:hover {
   border-color: #3a3f3d !important;
   background: #1b1d1c !important;

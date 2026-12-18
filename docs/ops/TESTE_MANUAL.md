@@ -38,3 +38,24 @@ Antes de cada release, numa máquina Windows **sem nada instalado** (ou numa VM 
 ## 5. Desinstalação
 
 - [ ] Desinstalar marcando "apagar dados": `%APPDATA%\com.cirqueirax.mixerx` some.
+
+## 6. Equalizador do PC
+
+- [ ] Windows: com um segundo cabo virtual, os 4 passos ficam verdes e uma música sai nos fones com o perfil "Mega grave".
+- [ ] Windows: enquanto o equalizador está desligado e a saída padrão é o aparelho virtual, a tela avisa que o som não chega aos fones.
+- [ ] Linux: ligar desvia a saída para "MixerX Áudio (som do sistema)" e desligar devolve a anterior.
+- [ ] Linux: desligar o equalizador só no Discord; Spotify ou o navegador continuam com o perfil. Fechar e abrir de novo mantém a escolha.
+- [ ] Com o equalizador ligado e o som nos fones, o aviso vermelho do topo não aparece.
+- [ ] O aviso vermelho aparece se a saída padrão for o cabo do microfone (CABLE Input ou "MixerX (saída para o Discord)") e some ao voltar para os fones, sem reiniciar o app.
+
+## 7. Linux
+
+- [ ] Sem VB-Cable, o Discord recebe a voz em "MixerX Microfone".
+- [ ] Listas de microfone não mostram o monitor do MixerX como se fosse o microfone físico.
+
+## 8. Atualização
+
+- [ ] Com uma versão mais nova publicada, o sino marca e o aviso abre sem fechar o app (espera de até 3 minutos, ou clique no sino).
+- [ ] "Deixar para depois" fecha o aviso e o sino continua marcado.
+- [ ] Atualizar mostra a barra, as novidades e reabre o programa na versão nova.
+- [ ] Numa rede que só sai por proxy, a consulta ainda encontra a versão.

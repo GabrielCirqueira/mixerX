@@ -45,8 +45,7 @@ API pública (`crates/dispositivos/src/`):
   1. Taxa: a preferida (48 kHz) → 48 kHz ou 44,1 kHz → a aceita mais próxima da preferida.
   2. Formato: `f32` → `i32` → `i16` → `u16` → `u8`.
   3. Canais: o preferido (mono na entrada, estéreo na saída) → o mais próximo (estéreo na entrada vira mono por média).
-- Fora do Windows, as funções de listagem devolvem `ErroDispositivo::PlataformaNaoSuportada`,
-  para o workspace compilar e testar em Linux.
+- No Linux as mesmas funções listam pelo host PulseAudio (que também atende o PipeWire). Portas sem plugue ficam de fora. O cabo virtual é criado com `pactl` (`cabo_linux.rs`), não com VB-Cable. Ver [LINUX.md](../funcionalidades/LINUX.md).
 - Diagnóstico: `cargo run -p dispositivos --example listar` imprime microfones, saídas, a
   configuração escolhida de cada um e o VB-Cable.
 

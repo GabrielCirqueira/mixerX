@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Atualizacao } from '../features/atualizacao/components/Atualizacao'
 import { useAvisosDispositivo } from '../features/entrada/hooks/useDispositivos'
 import { useAlertasMotor } from '../features/motor/hooks/useMotor'
 import { PaginaSomFones } from '../features/saida/components/PaginaSomFones'
@@ -56,7 +55,6 @@ function Estrutura() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
-      <Atualizacao />
       <Cabecalho
         aoAbrirConfiguracoes={() => ir('configuracoes')}
         compacto={largura < LARGURA.cabecalhoCompleto}

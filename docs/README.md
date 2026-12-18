@@ -33,7 +33,7 @@
 | :--- | :--- |
 | [stack/DSP.md](stack/DSP.md) | Trait `Processador`, unidades físicas, *smoothing*, proteção contra `NaN`/denormais e ordem da cadeia |
 | [stack/MOTOR.md](stack/MOTOR.md) | Comunicação *lock-free* (`AtomicF32`, `rtrb`, `triple_buffer`), `enum Efeito` e troca de cadeia sem estalo |
-| [stack/DISPOSITIVOS.md](stack/DISPOSITIVOS.md) | Captura/saída `cpal`/WASAPI, detecção do VB-Cable, reconexão USB e isolamento de `unsafe` |
+| [stack/DISPOSITIVOS.md](stack/DISPOSITIVOS.md) | Captura/saída `cpal` (WASAPI e PulseAudio), cabo virtual, reconexão USB e isolamento de `unsafe` |
 | [stack/IA_RUIDO.md](stack/IA_RUIDO.md) | Integração do DeepFilterNet3 (`tract`), alinhamento de frames de 10 ms e controle de atenuação |
 | [stack/APP_TAURI.md](stack/APP_TAURI.md) | Comandos finos, `ErroComando`, eventos, `Channel` de telemetria, capabilities e CSP |
 | [stack/FRONTEND.md](stack/FRONTEND.md) | React 19 dentro do Tauri, `web/bindings/`, TanStack Query e renderização `<canvas>` sem `useState` |
@@ -48,7 +48,13 @@
 | [funcionalidades/SUPRESSAO_RUIDO.md](funcionalidades/SUPRESSAO_RUIDO.md) | Regras, parâmetros, latência e comandos da supressão neural de ruído |
 | [funcionalidades/NOISE_GATE.md](funcionalidades/NOISE_GATE.md) | Regras de abertura/hold/release, parâmetros, JSON e testes do Noise Gate |
 | [funcionalidades/EQ_PARAMETRICO.md](funcionalidades/EQ_PARAMETRICO.md) | Bandas biquad, tipos de filtro, curva visual e testes do Equalizador Paramétrico |
+| [funcionalidades/MIXER_FONES.md](funcionalidades/MIXER_FONES.md) | Equalizador do PC: cadeia, 14 perfis, roteamento e efeito por aplicativo no Linux |
+| [funcionalidades/VOZES.md](funcionalidades/VOZES.md) | 36 vozes, inclusive Homem e Mulher, aplicadas depois do perfil |
+| [funcionalidades/INTERFACE.md](funcionalidades/INTERFACE.md) | Páginas do menu, Início, avisos e painel Agora |
+| [funcionalidades/ATUALIZACAO.md](funcionalidades/ATUALIZACAO.md) | Sino de atualizações, instalação e proxy |
+| [funcionalidades/LINUX.md](funcionalidades/LINUX.md) | Aparelhos virtuais, Discord e pacotes no Linux |
 | [funcionalidades/PRESETS.md](funcionalidades/PRESETS.md) | Perfis salvos, troca atômica, importação/exportação segura e migração de versão |
+| [funcionalidades/MONITOR_E_TESTE.md](funcionalidades/MONITOR_E_TESTE.md) | Monitor nos fones e teste A/B de 10 s |
 
 ---
 

@@ -14,23 +14,24 @@ mixerX/
 ├── ROADMAP.md                  (Criado a cada lote ativo a partir do ROADMAP.TEMPLATE.md)
 ├── rustfmt.toml                Regras do formatador Rust
 ├── crates/
-│   ├── mic_dsp/                Matemática pura de áudio (zero I/O, zero Tauri/cpal)
-│   │   ├── src/                lib.rs, erro.rs, unidades.rs, processador.rs, filtros/, dinamica/, eq/, ruido/, medicao/
+│   ├── dsp/                    Matemática pura de áudio (zero I/O, zero Tauri/cpal); pacote `dsp`
+│   │   ├── src/                lib.rs, erro.rs, unidades.rs, processador.rs, filtros/, dinamica/, eq/, ruido/, saida/, voz/
 │   │   ├── tests/              Testes de sinal, limites, proptest e assert_no_alloc
 │   │   └── benches/            Benchmarks Criterion (< 3 ms por bloco)
-│   ├── mic_motor/              Cadeia, enum Efeito, AtomicF32, filas rtrb e triple_buffer
-│   ├── mic_dispositivos/       cpal/WASAPI, detecção do VB-Cable, reconexão (único com unsafe permitido)
-│   └── mic_presets/            Structs Config*, Preset serde, persistência JSON e migração de versão
+│   ├── motor/                  Cadeia, enum Efeito, voz, saída, AtomicF32, filas rtrb e triple_buffer
+│   ├── dispositivos/           cpal (WASAPI no Windows, PulseAudio no Linux), cabo virtual, reconexão
+│   └── presets/                Presets do microfone e do equalizador do PC, JSON e migração
 ├── app/                        Shell Desktop Tauri 2 (Composition Root)
 │   ├── capabilities/           Permissões mínimas da janela principal
 │   ├── icons/                  Ícones .png e .ico do aplicativo e bandeja
-│   ├── src/                    main.rs, lib.rs, estado.rs, erro.rs, eventos.rs, comandos/
+│   ├── src/                    lib.rs, estado.rs, atualizacao.rs, saida/, comandos/
 │   └── tauri.conf.json         Configuração de build, janela e CSP estrita
 ├── web/                        Frontend React 19 + TypeScript + Vite
-│   ├── bindings/               Gerado por tauri-specta (não editar manualmente)
 │   ├── src/
-│   │   ├── api/                Ponte Tauri inicial
-│   │   ├── features/           entrada/, efeitos/, presets/, medidores/, configuracoes/
+│   │   ├── bindings/           Gerado por tauri-specta (não editar manualmente)
+│   │   ├── features/           entrada/, efeitos/, presets/, saida/, vozes/, atualizacao/, …
+│   │   ├── layouts/            Cabeçalho, menu, Início não fica aqui: páginas em paginas/
+│   │   ├── paginas/            Início e as demais páginas do menu
 │   │   └── shared/             Controles de áudio (Knob, Fader, Medidor), hooks e formatadores
 │   ├── biome.json              Regras de lint e formatação TypeScript/React/CSS
 │   ├── package.json
@@ -48,7 +49,7 @@ mixerX/
 ```
 
 > [!NOTE]
-> No setup esqueleto inicial os crates foram gerados como `crates/dsp`, `crates/motor`, `crates/dispositivos` e `crates/presets`. O padrão alvo de produção documentado em [../guias/GUIA_RUST.md](../guias/GUIA_RUST.md) adota o prefixo `mic_*`.
+> Os crates publicados são `dsp`, `motor`, `dispositivos` e `presets` (pastas `crates/`). Textos antigos ainda falam em `mic_*`; é o mesmo papel, com o nome curto.
 
 ---
 
@@ -57,10 +58,10 @@ mixerX/
 ```mermaid
 flowchart TD
     WEB["web (React 19 + TypeScript)"] -->|invoke / listen / Channel| APP["app (Tauri 2)"]
-    APP --> MOTOR["mic_motor"]
-    APP --> DISP["mic_dispositivos"]
-    APP --> PRESETS["mic_presets"]
-    MOTOR --> DSP["mic_dsp"]
+    APP --> MOTOR["motor"]
+    APP --> DISP["dispositivos"]
+    APP --> PRESETS["presets"]
+    MOTOR --> DSP["dsp"]
     MOTOR --> PRESETS
     PRESETS --> DSP
 ```

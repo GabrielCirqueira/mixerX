@@ -112,7 +112,9 @@ Fluxo de ponta a ponta:
 | Ownership, assinaturas e estado compartilhado | [GUIA_RUST.md](GUIA_RUST.md#L473-L584) (`L473–L584`) | Frontend |
 | Regras da thread de áudio em tempo real | [GUIA_RUST.md](GUIA_RUST.md#L585-L645) (`L585–L645`) e [../stack/MOTOR.md](../stack/MOTOR.md) | `web/` e `mic_presets` |
 | Matemática DSP, `Processador` e smoothing | [../stack/DSP.md](../stack/DSP.md) e [NOVO-EFEITO.md](NOVO-EFEITO.md) | `mic_dispositivos` |
-| Captura WASAPI, VB-Cable e `unsafe` | [../stack/DISPOSITIVOS.md](../stack/DISPOSITIVOS.md) e [GUIA_RUST.md](GUIA_RUST.md#L924-L939) (`L924–L939`) | `web/` e EQ |
+| Captura WASAPI, VB-Cable, Linux e `unsafe` | [../stack/DISPOSITIVOS.md](../stack/DISPOSITIVOS.md), [../funcionalidades/LINUX.md](../funcionalidades/LINUX.md) e [GUIA_RUST.md](GUIA_RUST.md#L924-L939) (`L924–L939`) | `web/` e EQ |
+| Equalizador do PC | [../funcionalidades/MIXER_FONES.md](../funcionalidades/MIXER_FONES.md) | Cadeia do microfone |
+| Atualização, páginas e avisos | [../funcionalidades/ATUALIZACAO.md](../funcionalidades/ATUALIZACAO.md) e [../funcionalidades/INTERFACE.md](../funcionalidades/INTERFACE.md) | DSP |
 | DeepFilterNet e supressão de ruído por IA | [../stack/IA_RUIDO.md](../stack/IA_RUIDO.md) | Presets e UI |
 | Serialização e migração de presets | [GUIA_RUST.md](GUIA_RUST.md#L732-L742) (`L732–L742`) e [../funcionalidades/PRESETS.md](../funcionalidades/PRESETS.md) | WASAPI |
 | Comandos Tauri, eventos, `Channel` e `tauri-specta` | [GUIA_RUST.md](GUIA_RUST.md#L743-L838) (`L743–L838`) e [../stack/APP_TAURI.md](../stack/APP_TAURI.md) | Matemática interna de DSP |

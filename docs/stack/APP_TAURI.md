@@ -16,6 +16,8 @@ O `app/` é a raiz de composição: o único crate que conhece `motor`, `disposi
 | `telemetria.rs` | Thread `mixerx-telemetria` (~30 Hz): pacote pelo canal, alertas, falhas de dispositivo, salvamento automático |
 | `eventos.rs` | Eventos tipados |
 | `erro.rs` | `ErroComando { codigo, mensagem }` |
+| `atualizacao.rs` | Consulta a release do GitHub, download, instalação e proxy |
+| `saida/` | Mixer do equalizador do PC, separado do motor do microfone |
 | `comandos/*.rs` | Comandos, lógica zero |
 | `bin/exportar_bindings.rs` | Gera `web/src/bindings/index.ts` (`make bindings`) |
 
@@ -41,6 +43,11 @@ Todos são `async` (rodam fora da thread principal) e devolvem `Result<T, ErroCo
 | `presets.rs` | `listar_presets`, `preset_atual`, `aplicar_preset(id)`, `salvar_preset`, `salvar_preset_como(nome)`, `renomear_preset(id, nome)`, `duplicar_preset(id)`, `apagar_preset(id)`, `importar_preset`, `exportar_preset(id)` (diálogos nativos abertos pelo Rust: a interface nunca envia caminhos) |
 | `configuracoes.rs` | `ler_configuracao`, `salvar_configuracao(configuracao)` |
 | `telemetria.rs` | `abrir_canal_telemetria(canal)` |
+| `teste_mic.rs` | Monitor e teste A/B: `status_monitor`, `definir_monitor`, `iniciar_teste_mic`, `estado_teste_mic`, `tocar_teste_mic`, `escolher_versao_teste`, `parar_teste_mic`, `exportar_teste_mic` |
+| `vozes.rs` | `voz_atual`, `definir_voz` |
+| `saida.rs` | Equalizador do PC: dispositivos, ligar/desligar, efeitos, perfis, curva, aplicativos e `abrir_configuracoes_som`. Lista completa em [MIXER_FONES.md](../funcionalidades/MIXER_FONES.md) |
+| `atualizacao.rs` | `verificar_atualizacao`, `instalar_atualizacao`, `concluir_atualizacao` |
+| `sistema.rs` | `definir_mudo`, `confirmar_aviso_bandeja`, `sair_do_app` |
 
 `AjusteEfeito` é um enum `{ efeito, config }` (`ganho_entrada`, `passa_alta`, `notch`, `supressao_ruido`, `gate`, `eq`, `de_esser`, `compressor`, `ganho_saida`, `limiter`). O estado grava no preset, aplica no motor (`aplicar_preset` manda só os estados que mudaram) e agenda o salvamento automático.
 
@@ -53,6 +60,11 @@ Todos são `async` (rodam fora da thread principal) e devolvem `Result<T, ErroCo
 | `motor:estado` | `StatusMotor` | Ao iniciar, parar, trocar dispositivo, bypass ou falha |
 | `preset:alterado` | `PresetAtual` | Troca, renomeação, apagar o ativo, cópia "(editado)" criada pelo salvamento |
 | `motor:alerta` | `{ tipo, mensagem }` | CPU acima de 90 % ou efeito isolado por `NaN` (no máximo a cada 10 s por tipo) |
+| `teste:pronto` | resultado do teste | Gravação A/B terminou |
+| `janela:para-bandeja` | — | Primeira vez que a janela fecha para a bandeja |
+| `saida:estado` | `StatusSaida` | Liga, desliga, troca rota ou falha do equalizador do PC |
+| `saida:preset-alterado` | `PresetSaidaAtual` | Troca ou edição de perfil do equalizador |
+| `atualizacao:progresso` | `{ baixado, total, etapa }` | Download ou instalação da versão nova |
 
 ## 5. Canal de telemetria
 
@@ -80,7 +92,7 @@ O Tauri precisa das bibliotecas de sistema:
 sudo apt install -y pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev
 ```
 
-No Linux o áudio não abre (WASAPI só existe no Windows): o app sobe com o motor em `Falhou` e o resto funciona.
+No Linux o áudio abre pelo PulseAudio/PipeWire. O microfone virtual e o equalizador do PC estão em [LINUX.md](../funcionalidades/LINUX.md). O `cpal` usa um host compartilhado; listar dispositivos não abre uma conexão nova a cada chamada.
 
 ## 10. Windows: bandeja, atalhos, auto-start e overlay (tópico 19)
 

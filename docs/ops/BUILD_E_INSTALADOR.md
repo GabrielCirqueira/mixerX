@@ -8,7 +8,7 @@ cd app
 npx --prefix ../web tauri build --bundles nsis
 ```
 
-Saída: `target/release/bundle/nsis/MixerX_1.0.0_x64-setup.exe`. A CI gera o mesmo arquivo como artefato e, em tags `v*`, publica a release.
+Saída no Windows: `target/release/bundle/nsis/MixerX_X.Y.Z_x64-setup.exe`. No Linux a CI gera `MixerX_X.Y.Z_amd64.deb` e `MixerX_X.Y.Z_amd64.AppImage`. Em tags `v*`, publica a release. O app instalado também se atualiza sozinho: [ATUALIZACAO.md](../funcionalidades/ATUALIZACAO.md).
 
 ## O que o instalador faz (`app/tauri.conf.json` → `bundle`)
 
@@ -28,5 +28,6 @@ O VB-Cable **não** é empacotado (licença da VB-Audio): o primeiro uso detecta
 
 Única para o workspace: `Cargo.toml` (`[workspace.package] version`), `app/tauri.conf.json` (`version`) e `web/package.json`. Ao lançar:
 
-1. Atualize as três e o `CHANGELOG.md`.
-2. `git tag v1.0.0 && git push origin v1.0.0`.
+1. Escreva a seção `## [X.Y.Z]` no `CHANGELOG.md`.
+2. `make release VERSAO=X.Y.Z` troca as três, faz o commit e cria a tag.
+3. `git push origin main && git push origin vX.Y.Z`.

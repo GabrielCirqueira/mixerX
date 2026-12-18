@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Bell } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Botao } from '../../../shared/components/Botao'
 import { Dialogo } from '../../../shared/components/Dialogo'
+import { Dica } from '../../../shared/components/Dica'
 import { avisar } from '../../../shared/components/Notificacoes'
 import { useEventoTauri } from '../../../shared/hooks/useEventoTauri'
 import { executandoNoTauri } from '../../../shared/tauri'
@@ -15,30 +17,63 @@ import {
 type Fase = 'oferecer' | 'baixando' | 'novidades'
 
 const PROGRESSO_INICIAL: ProgressoAtualizacao = { baixado: 0, total: 0, etapa: 'baixando' }
+const INTERVALO_CONSULTA_MS = 3 * 60 * 1000
 
-/** Aviso, download e novidades da versão publicada. */
+/** Sino no topo: procura versões novas com o app aberto e instala quando o usuário pede. */
 export function Atualizacao() {
   const [oferta, setOferta] = useState<AtualizacaoDisponivel | null>(null)
   const [adiada, setAdiada] = useState(false)
   const [fase, setFase] = useState<Fase>('oferecer')
   const [progresso, setProgresso] = useState(PROGRESSO_INICIAL)
   const [ocupado, setOcupado] = useState(false)
+  const [procurando, setProcurando] = useState(false)
+  const faseRef = useRef(fase)
+  const versaoRef = useRef<string | null>(null)
+  faseRef.current = fase
+
+  const consultar = useCallback((avisarSeNaoHouver = false) => {
+    if (!executandoNoTauri() || faseRef.current !== 'oferecer') {
+      return
+    }
+    setProcurando(true)
+    apiAtualizacao
+      .verificar()
+      .then((encontrada) => {
+        if (faseRef.current !== 'oferecer') {
+          return
+        }
+        if (encontrada && encontrada.versao !== versaoRef.current) {
+          setAdiada(false)
+        }
+        versaoRef.current = encontrada?.versao ?? null
+        setOferta(encontrada)
+        if (!encontrada && avisarSeNaoHouver) {
+          avisar.sucesso('Nenhuma atualização', 'Você já está na versão mais recente.')
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setProcurando(false))
+  }, [])
 
   useEffect(() => {
     if (!executandoNoTauri()) {
       return
     }
-    apiAtualizacao
-      .verificar()
-      .then((encontrada) => setOferta(encontrada))
-      .catch(() => undefined)
-  }, [])
+    consultar()
+    const relogio = setInterval(() => consultar(), INTERVALO_CONSULTA_MS)
+    const aoVoltar = () => {
+      if (document.visibilityState === 'visible') {
+        consultar()
+      }
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      clearInterval(relogio)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
+  }, [consultar])
 
   useEventoTauri(eventosAtualizacao.progresso, setProgresso)
-
-  if (!oferta) {
-    return null
-  }
 
   const instalar = () => {
     setOcupado(true)
@@ -62,41 +97,54 @@ export function Atualizacao() {
     })
   }
 
-  const dialogoAberto = !adiada || fase !== 'oferecer'
+  const dialogoAberto = Boolean(oferta) && (!adiada || fase !== 'oferecer')
 
   return (
     <>
-      {adiada && fase === 'oferecer' && (
-        <AvisoPendente versao={oferta.versao} aoAtualizar={() => setAdiada(false)} />
-      )}
-      <Dialogo
-        aberto={dialogoAberto}
-        aoFechar={() => {
-          if (oferta.obrigatoria || fase !== 'oferecer') {
+      <Sino
+        temNovidade={Boolean(oferta)}
+        procurando={procurando}
+        aoClicar={() => {
+          if (oferta && fase === 'oferecer') {
+            setAdiada(false)
             return
           }
-          setAdiada(true)
+          if (fase !== 'oferecer') {
+            return
+          }
+          consultar(true)
         }}
-        titulo={titulo(fase, oferta.versao)}
-        rodape={
-          <Rodape
-            fase={fase}
-            obrigatoria={oferta.obrigatoria}
-            ocupado={ocupado}
-            aoAtualizar={instalar}
-            aoDepois={() => setAdiada(true)}
-            aoConcluir={concluir}
-          />
-        }
-      >
-        {fase === 'baixando' ? (
-          <Barra progresso={progresso} />
-        ) : fase === 'novidades' ? (
-          <Notas texto={oferta.notas} />
-        ) : (
-          <TextoOferta versao={oferta.versao} obrigatoria={oferta.obrigatoria} />
-        )}
-      </Dialogo>
+      />
+      {oferta && (
+        <Dialogo
+          aberto={dialogoAberto}
+          aoFechar={() => {
+            if (oferta.obrigatoria || fase !== 'oferecer') {
+              return
+            }
+            setAdiada(true)
+          }}
+          titulo={titulo(fase, oferta.versao)}
+          rodape={
+            <Rodape
+              fase={fase}
+              obrigatoria={oferta.obrigatoria}
+              ocupado={ocupado}
+              aoAtualizar={instalar}
+              aoDepois={() => setAdiada(true)}
+              aoConcluir={concluir}
+            />
+          }
+        >
+          {fase === 'baixando' ? (
+            <Barra progresso={progresso} />
+          ) : fase === 'novidades' ? (
+            <Notas texto={oferta.notas} />
+          ) : (
+            <TextoOferta versao={oferta.versao} obrigatoria={oferta.obrigatoria} />
+          )}
+        </Dialogo>
+      )}
     </>
   )
 }
@@ -117,7 +165,7 @@ function TextoOferta({ versao, obrigatoria }: { versao: string; obrigatoria: boo
       A versão <strong style={{ color: cores.texto }}>{versao}</strong> já está pronta.
       {obrigatoria
         ? ' Esta atualização precisa ser instalada para continuar.'
-        : ' Você pode instalar agora ou deixar para a próxima vez que abrir o MixerX.'}
+        : ' Você pode instalar agora. Se deixar para depois, o sino no topo continua marcado.'}
     </p>
   )
 }
@@ -236,26 +284,51 @@ function Rodape({
   )
 }
 
-function AvisoPendente({ versao, aoAtualizar }: { versao: string; aoAtualizar: () => void }) {
+function Sino({
+  temNovidade,
+  procurando,
+  aoClicar,
+}: {
+  temNovidade: boolean
+  procurando: boolean
+  aoClicar: () => void
+}) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        padding: '8px 20px',
-        background: cores.alertaSuave,
-        borderBottom: `1px solid ${cores.alerta}`,
-        color: cores.texto,
-        fontSize: 13,
-      }}
-    >
-      <span style={{ flex: 1 }}>
-        Atualização <strong>{versao}</strong> pendente.
-      </span>
-      <Botao variante="primario" compacto onClick={aoAtualizar}>
-        Atualizar
-      </Botao>
+    <div style={{ position: 'relative' }}>
+      <Dica
+        texto={
+          temNovidade
+            ? 'Tem uma atualização. Clique para ver e instalar.'
+            : 'Procura versões novas com o MixerX aberto.'
+        }
+      >
+        <Botao
+          variante="fantasma"
+          aria-label="Atualizações"
+          icone={
+            <Bell
+              size={18}
+              style={{ opacity: procurando ? 0.45 : 1, transition: 'opacity 160ms ease' }}
+            />
+          }
+          onClick={aoClicar}
+        />
+      </Dica>
+      {temNovidade && (
+        <span
+          style={{
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            width: 8,
+            height: 8,
+            borderRadius: 99,
+            background: cores.alerta,
+            boxShadow: `0 0 0 2px ${cores.fundo}`,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
     </div>
   )
 }
