@@ -210,7 +210,8 @@ export function PainelRoteamento() {
         <Passo numero={2} feito={ligado} titulo="Som do PC">
           <p style={textoSuave}>
             Automático: ao ligar, o MixerX passa o som do sistema por “MixerX Áudio (som do
-            sistema)” e devolve a saída antiga quando você desliga ou fecha o app.
+            sistema)” e devolve a saída antiga quando você desliga ou fecha o app. Na lista de
+            aplicativos você escolhe quem usa o equalizador.
           </p>
         </Passo>
       )}

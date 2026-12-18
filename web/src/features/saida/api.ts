@@ -16,6 +16,9 @@ export const apiSaida = {
   parar: () => commands.pararSaida(),
   escolherFonte: (id: string) => commands.escolherFonteSom(id),
   escolherFones: (id: string) => commands.escolherFones(id),
+  aplicativos: () => commands.listarAplicativosSaida(),
+  definirEqualizadorApp: (chave: string, equalizador: boolean) =>
+    commands.definirEqualizadorAplicativo(chave, equalizador),
   ajustar: (efeitos: EfeitosSaida_Deserialize) => commands.ajustarSaida(efeitos),
   bypass: (bypass: boolean) => commands.definirBypassSaida(bypass),
   padrao: () => commands.efeitosSaidaPadrao(),
@@ -46,6 +49,7 @@ export const eventosSaida = {
 }
 
 export type {
+  AplicativoSaida,
   ConfigAgudosSaida_Serialize as ConfigAgudosSaida,
   ConfigBandaEq_Serialize as ConfigBandaEq,
   ConfigCompressorSaida_Serialize as ConfigCompressorSaida,

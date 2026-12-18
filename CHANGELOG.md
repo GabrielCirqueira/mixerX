@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.2.3] — 2026-12-18
+
+### Novidades
+- **Equalizador por aplicativo (Linux):** na página do equalizador do PC dá para desligar o efeito em um programa e deixar os outros com o perfil escolhido. Por exemplo, o Discord fica com o som original e o Spotify ou o YouTube seguem com graves, equalizador e o restante. A escolha fica salva para a próxima vez.
+
+### Correções
+- A supressão de ruído reconhece melhor quando você está falando, então palavras curtas somem menos.
+- Com ventilador ou ruído alto e contínuo, a limpeza continua depois que a fala termina.
+
 ## [1.2.2] — 2026-12-16
 
 ### Correções

@@ -46,6 +46,8 @@ export const commands = {
 	definirVoz: (preferencias: PreferenciasVoz_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PreferenciasVoz_Serialize>("definir_voz", { preferencias }, options),
 	listarFontesSom: (options?: InvokeOptions) => __TAURI_INVOKE<Dispositivo[]>("listar_fontes_som", undefined, options),
 	listarFonesSaida: (options?: InvokeOptions) => __TAURI_INVOKE<Dispositivo[]>("listar_fones_saida", undefined, options),
+	listarAplicativosSaida: (options?: InvokeOptions) => __TAURI_INVOKE<AplicativoSaida[]>("listar_aplicativos_saida", undefined, options),
+	definirEqualizadorAplicativo: (chave: string, equalizador: boolean, options?: InvokeOptions) => __TAURI_INVOKE<AplicativoSaida[]>("definir_equalizador_aplicativo", { chave, equalizador }, options),
 	/**
 	 * Abre a tela de som do sistema, onde o usuário escolhe a saída padrão.
 	 * 
@@ -150,6 +152,18 @@ export type AjusteMonitor_Serialize = {
 	dispositivo: string | null,
 	volumeDb: number | null,
 	fonte: FonteRetorno,
+};
+
+/**  Aplicativo na lista do equalizador do PC. */
+export type AplicativoSaida = {
+	/**  Chave estável usada para lembrar a escolha. */
+	chave: string,
+	/**  Nome mostrado na tela. */
+	nome: string,
+	/**  `true` quando o equalizador vale para este aplicativo. */
+	equalizador: boolean,
+	/**  `true` quando o aplicativo está saindo som agora. */
+	tocando: boolean,
 };
 
 export type Atalhos = Atalhos_Serialize | Atalhos_Deserialize;
@@ -690,6 +704,8 @@ export type PreferenciasSaida_Deserialize = {
 	dispositivo_fonte?: string | null,
 	dispositivo_fones?: string | null,
 	preset_ativo?: PresetId | null,
+	/**  Aplicativos que ouvem o som original, sem o equalizador do PC. */
+	aplicativos_sem_equalizador?: string[],
 };
 
 export type PreferenciasSaida_Serialize = {
@@ -697,6 +713,8 @@ export type PreferenciasSaida_Serialize = {
 	dispositivo_fonte: string | null,
 	dispositivo_fones: string | null,
 	preset_ativo: PresetId | null,
+	/**  Aplicativos que ouvem o som original, sem o equalizador do PC. */
+	aplicativos_sem_equalizador: string[],
 };
 
 export type PreferenciasVoz = PreferenciasVoz_Serialize | PreferenciasVoz_Deserialize;

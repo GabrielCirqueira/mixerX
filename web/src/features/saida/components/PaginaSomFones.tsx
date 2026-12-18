@@ -6,6 +6,7 @@ import { useModoSaida } from '../hooks/useModoSaida'
 import { useBypassSaida, usePerfilSaidaAtual } from '../hooks/usePerfisSaida'
 import { CadeiaSaida } from './CadeiaSaida'
 import { MedidoresSaida, ReducoesSaida } from './MedidoresSaida'
+import { PainelAplicativos } from './PainelAplicativos'
 import { PainelRoteamento } from './PainelRoteamento'
 import { PerfisProntosSaida } from './PerfisProntosSaida'
 import { SeletorPerfilSaida } from './SeletorPerfilSaida'
@@ -19,7 +20,7 @@ export function PaginaSomFones() {
   return (
     <Pagina
       titulo="Equalizador do PC"
-      descricao="Melhore o som que você ouve no computador (música, jogos, vídeos): mais graves, mais volume, mais clareza. Configure uma vez nos passos abaixo e depois é só escolher um perfil."
+      descricao="Melhore o som que você ouve no computador (música, jogos, vídeos): mais graves, mais volume, mais clareza. Dá para deixar um aplicativo, como o Discord, com o som original e aplicar o equalizador só nos outros."
       acoes={
         <Dica texto="Comum: os controles principais de cada efeito. Avançado: todos os parâmetros, inclusive tipo, frequência e largura de cada banda do equalizador.">
           <Opcoes
@@ -36,6 +37,9 @@ export function PaginaSomFones() {
     >
       <Caixa titulo="Configurar">
         <PainelRoteamento />
+      </Caixa>
+      <Caixa titulo="Aplicativos">
+        <PainelAplicativos />
       </Caixa>
       <Caixa titulo="Volume agora">
         <MedidoresSaida />

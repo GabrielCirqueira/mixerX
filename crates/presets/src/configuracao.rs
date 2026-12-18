@@ -137,6 +137,8 @@ pub struct PreferenciasSaida {
     pub dispositivo_fonte: Option<String>,
     pub dispositivo_fones: Option<String>,
     pub preset_ativo: Option<PresetId>,
+    /// Aplicativos que ouvem o som original, sem o equalizador do PC.
+    pub aplicativos_sem_equalizador: Vec<String>,
 }
 
 #[cfg_attr(feature = "specta", derive(specta::Type))]

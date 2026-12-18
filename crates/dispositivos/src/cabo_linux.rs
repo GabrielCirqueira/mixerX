@@ -130,20 +130,205 @@ pub(crate) struct Reproducao {
     id: String,
     sink: String,
     processo: Option<String>,
+    chave: Option<String>,
+    nome: Option<String>,
+    corked: bool,
 }
 
 fn reproducoes_atuais() -> Vec<Reproducao> {
-    let texto = pactl_em_ingles("sink-inputs");
+    parsear_reproducoes(&pactl_em_ingles("sink-inputs"))
+}
+
+fn parsear_reproducoes(texto: &str) -> Vec<Reproducao> {
     texto
         .split("\n\n")
         .filter_map(|bloco| {
             let id = valor(bloco, "Sink Input #")?.to_owned();
             let sink = valor(bloco, "Sink:")?.to_owned();
-            let processo = valor(bloco, "application.process.id =")
-                .map(|pid| pid.trim_matches('"').to_owned());
-            Some(Reproducao { id, sink, processo })
+            let processo = propriedade(bloco, "application.process.id");
+            let binario = propriedade(bloco, "application.process.binary");
+            let aplicativo = propriedade(bloco, "application.name");
+            let no = propriedade(bloco, "node.name");
+            let midia = propriedade(bloco, "media.name");
+            let chave =
+                chave_do_aplicativo(binario.as_deref(), no.as_deref(), aplicativo.as_deref());
+            let nome = nome_do_aplicativo(
+                aplicativo.as_deref(),
+                binario.as_deref(),
+                midia.as_deref(),
+                no.as_deref(),
+            );
+            let corked =
+                valor(bloco, "Corked:").is_some_and(|valor| valor.eq_ignore_ascii_case("yes"));
+            Some(Reproducao {
+                id,
+                sink,
+                processo,
+                chave,
+                nome,
+                corked,
+            })
         })
         .collect()
+}
+
+fn propriedade(bloco: &str, chave: &str) -> Option<String> {
+    let prefixo = format!("{chave} =");
+    valor(bloco, &prefixo).map(|valor| valor.trim_matches('"').to_owned())
+}
+
+fn chave_do_aplicativo(
+    binario: Option<&str>,
+    no: Option<&str>,
+    aplicativo: Option<&str>,
+) -> Option<String> {
+    [binario, no, aplicativo]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .find(|valor| !valor.is_empty())
+        .map(str::to_lowercase)
+}
+
+fn nome_do_aplicativo(
+    aplicativo: Option<&str>,
+    binario: Option<&str>,
+    midia: Option<&str>,
+    no: Option<&str>,
+) -> Option<String> {
+    if aplicativo.is_some_and(|nome| nome.eq_ignore_ascii_case("WEBRTC VoiceEngine")) {
+        return binario
+            .map(str::to_owned)
+            .or_else(|| aplicativo.map(str::to_owned));
+    }
+    aplicativo.or(binario).or(midia).or(no).map(str::to_owned)
+}
+
+fn mesma_chave(esquerda: &str, direita: &str) -> bool {
+    esquerda.eq_ignore_ascii_case(direita)
+}
+
+fn e_fluxo_interno(nome: Option<&str>, processo: Option<&str>, meu: &str) -> bool {
+    if processo == Some(meu) {
+        return true;
+    }
+    nome.is_some_and(|valor| {
+        let valor = valor.to_lowercase();
+        valor.starts_with("cpal-pulseaudio") || valor.contains("mixerx")
+    })
+}
+
+/// Aplicativo que está (ou estava) saindo som, para o equalizador por programa.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AplicativoSom {
+    /// Chave estável (binário ou nome do aplicativo).
+    pub chave: String,
+    /// Nome para mostrar na tela.
+    pub nome: String,
+    /// `true` quando o fluxo não está pausado.
+    pub tocando: bool,
+}
+
+/// Programas com fluxo de áudio agora, inclusive pausados, sem o próprio MixerX.
+#[must_use]
+pub fn listar_aplicativos_som() -> Vec<AplicativoSom> {
+    let meu = process::id().to_string();
+    let mut lista: Vec<AplicativoSom> = Vec::new();
+    for reproducao in reproducoes_atuais() {
+        if e_fluxo_interno(
+            reproducao.nome.as_deref(),
+            reproducao.processo.as_deref(),
+            &meu,
+        ) {
+            continue;
+        }
+        let Some(chave) = reproducao.chave else {
+            continue;
+        };
+        if let Some(existente) = lista.iter_mut().find(|app| mesma_chave(&app.chave, &chave)) {
+            if !reproducao.corked {
+                existente.tocando = true;
+            }
+            continue;
+        }
+        lista.push(AplicativoSom {
+            nome: reproducao.nome.unwrap_or_else(|| chave.clone()),
+            chave,
+            tocando: !reproducao.corked,
+        });
+    }
+    lista.sort_by_key(|app| app.nome.to_lowercase());
+    lista
+}
+
+/// Nome PulseAudio da saída dos fones, a partir do id ou do nome amigável.
+#[must_use]
+pub fn sink_dos_fones(id: &str, nome_amigavel: &str) -> Option<String> {
+    let id_limpo = id
+        .strip_prefix("pulseaudio:")
+        .or_else(|| id.strip_prefix("pulse:"))
+        .unwrap_or(id)
+        .trim_end_matches(".monitor");
+    let sinks = sinks_com_descricao();
+    if let Some((nome, _)) = sinks.iter().find(|(nome, _)| nome == id_limpo) {
+        return Some(nome.clone());
+    }
+    if let Some((nome, _)) = sinks
+        .iter()
+        .find(|(nome, _)| id_limpo.ends_with(nome) || id.contains(nome))
+    {
+        return Some(nome.clone());
+    }
+    sinks
+        .into_iter()
+        .find(|(_, descricao)| descricao == nome_amigavel)
+        .map(|(nome, _)| nome)
+}
+
+fn sinks_com_descricao() -> Vec<(String, String)> {
+    let texto = pactl_em_ingles("sinks");
+    texto
+        .split("\n\n")
+        .filter_map(|bloco| {
+            let nome = valor(bloco, "Name:")?.to_owned();
+            let descricao = propriedade(bloco, "device.description").unwrap_or_default();
+            Some((nome, descricao))
+        })
+        .collect()
+}
+
+/// Manda cada programa para o equalizador ou direto para os fones.
+pub fn aplicar_roteamento_aplicativos(sink_fones: &str, sem_equalizador: &[String]) {
+    let meu = process::id().to_string();
+    for reproducao in reproducoes_atuais() {
+        if e_fluxo_interno(
+            reproducao.nome.as_deref(),
+            reproducao.processo.as_deref(),
+            &meu,
+        ) {
+            continue;
+        }
+        let Some(chave) = reproducao.chave.as_deref() else {
+            mover(slice::from_ref(&reproducao.id), NOME_SAIDA_SISTEMA);
+            continue;
+        };
+        let destino = if sem_equalizador.iter().any(|item| mesma_chave(item, chave)) {
+            sink_fones
+        } else {
+            NOME_SAIDA_SISTEMA
+        };
+        if sink_da_reproducao_e(&reproducao.sink, destino) {
+            continue;
+        }
+        mover(slice::from_ref(&reproducao.id), destino);
+    }
+}
+
+fn sink_da_reproducao_e(sink_da_linha: &str, destino: &str) -> bool {
+    if sink_da_linha == destino {
+        return true;
+    }
+    id_do_sink(destino).is_some_and(|id| id == sink_da_linha)
 }
 
 /// Faz o som do sistema passar pela saída virtual do MixerX.
@@ -185,6 +370,7 @@ pub(crate) fn devolver_som_do_sistema(anterior: &str) {
 fn pactl_em_ingles(tipo: &str) -> String {
     Command::new("pactl")
         .env("LC_ALL", "C")
+        .env("LANGUAGE", "C")
         .args(["list", tipo])
         .output()
         .map_or_else(
@@ -234,12 +420,26 @@ fn valor<'a>(bloco: &'a str, chave: &str) -> Option<&'a str> {
 
 #[cfg(test)]
 mod testes {
-    use super::desconectados_em;
+    use super::{desconectados_em, parsear_reproducoes};
 
     const AMOSTRA: &str = "Sink #1\n\tName: hdmi_sink\n\tPorts:\n\t\t[Out] HDMI1: HDMI Output (type: HDMI, priority: 500, availability group: HDMI/DP,pcm=3, not available)\n\tActive Port: [Out] HDMI1\n\nSink #2\n\tName: alto_falante\n\tPorts:\n\t\t[Out] Speaker: Speaker (type: Speaker, priority: 100, availability unknown)\n\t\t[Out] Headphones: Headphones (type: Headphones, priority: 200, availability group: Headphone Mic, not available)\n\tActive Port: [Out] Speaker\n\nSink #3\n\tName: virtual\n";
+
+    const FLUXOS: &str = "Sink Input #12\n\tSink: 3\n\tCorked: no\n\tProperties:\n\t\tapplication.name = \"Spotify\"\n\t\tnode.name = \"spotify\"\n\nSink Input #13\n\tSink: 1\n\tCorked: yes\n\tProperties:\n\t\tapplication.name = \"WEBRTC VoiceEngine\"\n\t\tapplication.process.id = \"222\"\n\t\tapplication.process.binary = \"Discord\"\n";
 
     #[test]
     fn so_a_porta_ativa_sem_plugue_conta() {
         assert_eq!(desconectados_em(AMOSTRA), vec!["hdmi_sink".to_owned()]);
+    }
+
+    #[test]
+    fn le_aplicativo_e_pausa_do_fluxo() {
+        let fluxos = parsear_reproducoes(FLUXOS);
+        assert_eq!(fluxos.len(), 2);
+        assert_eq!(fluxos[0].chave.as_deref(), Some("spotify"));
+        assert_eq!(fluxos[0].nome.as_deref(), Some("Spotify"));
+        assert!(!fluxos[0].corked);
+        assert_eq!(fluxos[1].chave.as_deref(), Some("discord"));
+        assert_eq!(fluxos[1].nome.as_deref(), Some("Discord"));
+        assert!(fluxos[1].corked);
     }
 }

@@ -20,7 +20,7 @@ use crate::comandos::efeitos::{RespostaEq, PONTOS_CURVA};
 use crate::erro::{CodigoErro, ErroComando};
 use crate::estado::{travar, EstadoApp};
 use crate::eventos::{PresetSaidaAlterado, SaidaEstado};
-use crate::saida::servico::{listar_fones, listar_fontes, StatusSaida};
+use crate::saida::servico::{listar_fones, listar_fontes, AplicativoSaida, StatusSaida};
 use crate::saida::sessao::PresetSaidaAtual;
 use crate::saida::telemetria::{abrir_canal, PacoteSaida};
 use crate::telemetria::emitir;
@@ -57,6 +57,22 @@ pub async fn abrir_configuracoes_som() -> Result<(), ErroComando> {
 #[tauri::command]
 pub async fn status_saida(estado: State<'_, EstadoApp>) -> Result<StatusSaida, ErroComando> {
     Ok(estado.status_saida())
+}
+
+#[tauri::command]
+pub async fn listar_aplicativos_saida(
+    estado: State<'_, EstadoApp>,
+) -> Result<Vec<AplicativoSaida>, ErroComando> {
+    Ok(estado.listar_aplicativos_saida())
+}
+
+#[tauri::command]
+pub async fn definir_equalizador_aplicativo(
+    chave: String,
+    equalizador: bool,
+    estado: State<'_, EstadoApp>,
+) -> Result<Vec<AplicativoSaida>, ErroComando> {
+    estado.definir_equalizador_aplicativo(&chave, equalizador)
 }
 
 #[tauri::command]

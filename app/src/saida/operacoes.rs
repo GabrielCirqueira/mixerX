@@ -8,7 +8,7 @@ use tracing::warn;
 
 use crate::erro::ErroComando;
 use crate::estado::{travar, EstadoApp};
-use crate::saida::servico::StatusSaida;
+use crate::saida::servico::{listar_aplicativos_para_tela, AplicativoSaida, StatusSaida};
 use crate::saida::sessao::PresetSaidaAtual;
 
 fn resumo(preset: PresetSaida) -> ResumoPreset {
@@ -27,17 +27,18 @@ impl EstadoApp {
     ///
     /// Falha se os dispositivos não existirem ou não abrirem.
     pub fn iniciar_saida(&self) -> Result<StatusSaida, ErroComando> {
-        let (fonte, fones) = {
+        let (fonte, fones, sem_eq) = {
             let configuracao = travar(&self.configuracao);
             (
                 configuracao.saida_fones.dispositivo_fonte.clone(),
                 configuracao.saida_fones.dispositivo_fones.clone(),
+                configuracao.saida_fones.aplicativos_sem_equalizador.clone(),
             )
         };
         let sessao = travar(&self.sessao_saida);
         let mut saida = travar(&self.saida);
         saida.definir_escolhas(fonte.clone(), fones.clone());
-        saida.iniciar(fonte.as_deref(), fones.as_deref(), sessao.preset())?;
+        saida.iniciar(fonte.as_deref(), fones.as_deref(), sessao.preset(), sem_eq)?;
         let status = saida.status();
         drop(saida);
         drop(sessao);
@@ -237,6 +238,54 @@ impl EstadoApp {
     fn lembrar_saida_ativa(&self, ativo: bool) {
         if let Err(erro) = self.alterar_configuracao(|c| c.saida_fones.ativo = ativo) {
             warn!(mensagem = %erro.mensagem, "saida.ativo.nao_salvo");
+        }
+    }
+
+    /// Aplicativos tocando agora, com o interruptor do equalizador.
+    #[must_use]
+    pub fn listar_aplicativos_saida(&self) -> Vec<AplicativoSaida> {
+        listar_aplicativos_para_tela(
+            &travar(&self.configuracao)
+                .saida_fones
+                .aplicativos_sem_equalizador,
+        )
+    }
+
+    /// Liga ou desliga o equalizador para um aplicativo e reaplica o roteamento.
+    ///
+    /// # Erros
+    ///
+    /// Falha se a configuração não puder ser salva.
+    pub fn definir_equalizador_aplicativo(
+        &self,
+        chave: &str,
+        equalizador: bool,
+    ) -> Result<Vec<AplicativoSaida>, ErroComando> {
+        let chave = chave.trim().to_lowercase();
+        if chave.is_empty() {
+            return Err(ErroComando::interno("Aplicativo inválido."));
+        }
+        self.alterar_configuracao(|c| {
+            let lista = &mut c.saida_fones.aplicativos_sem_equalizador;
+            if equalizador {
+                lista.retain(|item| !item.eq_ignore_ascii_case(&chave));
+            } else if !lista.iter().any(|item| item.eq_ignore_ascii_case(&chave)) {
+                lista.push(chave.clone());
+            }
+        })?;
+        let sem_eq = travar(&self.configuracao)
+            .saida_fones
+            .aplicativos_sem_equalizador
+            .clone();
+        travar(&self.saida).definir_aplicativos_sem_equalizador(sem_eq.clone());
+        Ok(listar_aplicativos_para_tela(&sem_eq))
+    }
+
+    /// Recoloca os fluxos novos no destino certo enquanto o equalizador está ligado.
+    pub fn reaplicar_roteamento_saida(&self) {
+        let retrato = travar(&self.saida).retrato_roteamento();
+        if let Some((id, nome, sem_eq)) = retrato {
+            dispositivos::aplicar_roteamento_aplicativos(&id, &nome, &sem_eq);
         }
     }
 }

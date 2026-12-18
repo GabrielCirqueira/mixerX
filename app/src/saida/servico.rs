@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use dispositivos::{
-    desviar_sistema, detectar_cabo_virtual, e_cabo_virtual, e_saida_do_som_do_sistema,
-    escolher_configuracao, escolher_configuracao_fonte_sistema, garantir_saida_do_sistema,
-    listar_fontes_do_sistema, listar_saidas, DesvioSistema, ErroDispositivo, FalhaFluxo,
-    InfoDispositivo, Preferencia,
+    aplicar_roteamento_aplicativos, desviar_sistema, detectar_cabo_virtual, e_cabo_virtual,
+    e_saida_do_som_do_sistema, escolher_configuracao, escolher_configuracao_fonte_sistema,
+    garantir_saida_do_sistema, listar_fontes_do_sistema, listar_saidas, DesvioSistema,
+    ErroDispositivo, FalhaFluxo, InfoDispositivo, Preferencia,
 };
 use dsp::{Amostras, TaxaAmostragem};
 use motor::{
@@ -36,6 +36,53 @@ const MENSAGEM_SEM_FONTE: &str = "Não foi possível criar \"MixerX Áudio (som 
 /// Pedaços de nome que indicam um aparelho de som virtual (não toca em nenhum alto-falante).
 const MARCAS_APARELHO_VIRTUAL: [&str; 5] =
     ["virtual", "vb-audio", "voicemeeter", "cable", "mixerx"];
+
+/// Aplicativo na lista do equalizador do PC.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AplicativoSaida {
+    /// Chave estável usada para lembrar a escolha.
+    pub chave: String,
+    /// Nome mostrado na tela.
+    pub nome: String,
+    /// `true` quando o equalizador vale para este aplicativo.
+    pub equalizador: bool,
+    /// `true` quando o aplicativo está saindo som agora.
+    pub tocando: bool,
+}
+
+/// Junta os apps tocando agora com os que o usuário já tirou do equalizador.
+#[must_use]
+pub fn listar_aplicativos_para_tela(sem_equalizador: &[String]) -> Vec<AplicativoSaida> {
+    let tocando = dispositivos::listar_aplicativos_som();
+    let mut lista: Vec<AplicativoSaida> = tocando
+        .iter()
+        .map(|app| AplicativoSaida {
+            chave: app.chave.clone(),
+            nome: app.nome.clone(),
+            equalizador: !sem_equalizador
+                .iter()
+                .any(|chave| chave.eq_ignore_ascii_case(&app.chave)),
+            tocando: app.tocando,
+        })
+        .collect();
+    for chave in sem_equalizador {
+        if lista
+            .iter()
+            .any(|app| app.chave.eq_ignore_ascii_case(chave))
+        {
+            continue;
+        }
+        lista.push(AplicativoSaida {
+            chave: chave.clone(),
+            nome: chave.clone(),
+            equalizador: false,
+            tocando: false,
+        });
+    }
+    lista.sort_by_key(|app| app.nome.to_lowercase());
+    lista
+}
 
 /// Estado do mixer dos fones.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -92,6 +139,7 @@ pub struct ServicoSaida {
     desvio: Option<DesvioSistema>,
     fonte_escolhida: Option<String>,
     fones_escolhidos: Option<String>,
+    aplicativos_sem_equalizador: Vec<String>,
 }
 
 impl ServicoSaida {
@@ -116,6 +164,7 @@ impl ServicoSaida {
             desvio: None,
             fonte_escolhida: None,
             fones_escolhidos: None,
+            aplicativos_sem_equalizador: Vec::new(),
         })
     }
 
@@ -129,7 +178,9 @@ impl ServicoSaida {
         fonte: Option<&str>,
         fones: Option<&str>,
         preset: &PresetSaida,
+        aplicativos_sem_equalizador: Vec<String>,
     ) -> Result<(), ErroComando> {
+        self.aplicativos_sem_equalizador = aplicativos_sem_equalizador;
         match self.abrir(fonte, fones, preset) {
             Ok(()) => {
                 self.estado = EstadoSaida::Rodando;
@@ -202,6 +253,11 @@ impl ServicoSaida {
         })?;
         if e_saida_do_som_do_sistema(&fonte.nome) {
             self.desvio = desviar_sistema();
+            aplicar_roteamento_aplicativos(
+                fones.id.as_str(),
+                &fones.nome,
+                &self.aplicativos_sem_equalizador,
+            );
         }
         self.controle = controle;
         self.falhas = vec![leitor_fonte, leitor_fones];
@@ -236,6 +292,36 @@ impl ServicoSaida {
     pub fn aplicar_preset(&mut self, preset: &PresetSaida) {
         self.ajuste = ajuste_de(preset);
         self.controle.aplicar(self.ajuste);
+    }
+
+    /// Atualiza quais apps ficam sem equalizador e reaplica o roteamento se o mixer estiver ligado.
+    pub fn definir_aplicativos_sem_equalizador(&mut self, aplicativos: Vec<String>) {
+        self.aplicativos_sem_equalizador = aplicativos;
+        self.reaplicar_roteamento();
+    }
+
+    /// Dados para repartir os fluxos sem segurar o cadeado durante o `pactl`.
+    #[must_use]
+    pub fn retrato_roteamento(&self) -> Option<(String, String, Vec<String>)> {
+        if self.estado != EstadoSaida::Rodando {
+            return None;
+        }
+        let (fonte, fones) = (self.fonte.as_ref()?, self.fones.as_ref()?);
+        if !e_saida_do_som_do_sistema(&fonte.nome) {
+            return None;
+        }
+        Some((
+            fones.id.as_str().to_owned(),
+            fones.nome.clone(),
+            self.aplicativos_sem_equalizador.clone(),
+        ))
+    }
+
+    /// Relê os fluxos e recoloca cada app no destino certo.
+    pub fn reaplicar_roteamento(&self) {
+        if let Some((id, nome, sem_eq)) = self.retrato_roteamento() {
+            aplicar_roteamento_aplicativos(&id, &nome, &sem_eq);
+        }
     }
 
     /// Estado atual do serviço.

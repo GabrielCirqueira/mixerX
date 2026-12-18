@@ -409,6 +409,7 @@ fn laco_vigia(app: &AppHandle) {
         voltas = voltas.wrapping_add(1);
         if voltas.is_multiple_of(VOLTAS_POR_SEGUNDO) {
             bandeja::atualizar(app);
+            estado.reaplicar_roteamento_saida();
         }
     }
 }
