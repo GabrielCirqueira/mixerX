@@ -1,4 +1,5 @@
 pub mod atalhos;
+pub mod atualizacao;
 pub mod bandeja;
 pub mod ciclo_vida;
 pub mod comandos;
@@ -20,13 +21,13 @@ use std::thread;
 
 use anyhow::{Context, Result};
 use comandos::{
-    ambiente, configuracoes, dispositivos, efeitos, motor, presets, saida as saida_cmd,
-    sistema as sistema_cmd, telemetria as canal, teste_mic, vozes,
+    ambiente, atualizacao as atualizacao_cmd, configuracoes, dispositivos, efeitos, motor, presets,
+    saida as saida_cmd, sistema as sistema_cmd, telemetria as canal, teste_mic, vozes,
 };
 use estado::{travar, EstadoApp};
 use eventos::{
     DispositivoDesconectado, DispositivoReconectado, JanelaParaBandeja, MotorAlerta, MotorEstado,
-    PresetAlterado, PresetSaidaAlterado, SaidaEstado, TesteMicPronto,
+    PresetAlterado, PresetSaidaAlterado, ProgressoAtualizacao, SaidaEstado, TesteMicPronto,
 };
 use tauri::{
     generate_context, App, AppHandle, Builder, CloseRequestApi, Manager, RunEvent, WindowEvent, Wry,
@@ -112,6 +113,9 @@ pub fn especificacao() -> Especificacao<Wry> {
             saida_cmd::importar_preset_saida,
             saida_cmd::exportar_preset_saida,
             saida_cmd::resposta_tom_saida,
+            atualizacao_cmd::verificar_atualizacao,
+            atualizacao_cmd::instalar_atualizacao,
+            atualizacao_cmd::concluir_atualizacao,
             sistema_cmd::definir_mudo,
             sistema_cmd::confirmar_aviso_bandeja,
             sistema_cmd::sair_do_app,
@@ -121,6 +125,7 @@ pub fn especificacao() -> Especificacao<Wry> {
             DispositivoReconectado,
             MotorEstado,
             PresetAlterado,
+            ProgressoAtualizacao,
             MotorAlerta,
             TesteMicPronto,
             JanelaParaBandeja,

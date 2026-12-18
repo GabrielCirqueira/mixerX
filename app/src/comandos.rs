@@ -1,4 +1,5 @@
 pub mod ambiente;
+pub mod atualizacao;
 pub mod configuracoes;
 pub mod dispositivos;
 pub mod efeitos;

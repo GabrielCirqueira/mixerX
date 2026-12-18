@@ -67,3 +67,26 @@ pub struct SaidaEstado(pub StatusSaida);
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
 #[tauri_specta(event_name = "saida:preset-alterado")]
 pub struct PresetSaidaAlterado(pub PresetSaidaAtual);
+
+/// Fase mostrada na barra enquanto a atualização acontece.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum EtapaAtualizacao {
+    /// Download do instalador.
+    Baixando,
+    /// Troca da versão instalada.
+    Instalando,
+}
+
+/// Quanto da atualização já foi feito.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+#[serde(rename_all = "camelCase")]
+#[tauri_specta(event_name = "atualizacao:progresso")]
+pub struct ProgressoAtualizacao {
+    /// Bytes já recebidos.
+    pub baixado: u64,
+    /// Tamanho total do arquivo. Zero quando o servidor não informa.
+    pub total: u64,
+    /// Download ou instalação.
+    pub etapa: EtapaAtualizacao,
+}

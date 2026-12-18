@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão única do workspace, [SemVer](https://semver.org/lang/pt-BR/).
 
+Para obrigar a instalação, coloque na seção da versão a linha `Atualização obrigatória: sim`. Sem essa linha, o usuário pode deixar para depois e o app mostra um aviso no topo.
+
+## [1.2.4] — 2026-12-18
+
+### Novidades
+- **Atualização pelo próprio app:** ao abrir o MixerX, se houver uma versão nova, aparece um aviso. Dá para instalar com uma barra de progresso e, no fim, ver o que mudou. Se a atualização não for obrigatória, o aviso fica no topo da tela.
+
 ## [1.2.3] — 2026-12-18
 
 ### Novidades

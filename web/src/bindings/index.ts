@@ -77,6 +77,9 @@ export const commands = {
 	importarPresetSaida: (options?: InvokeOptions) => __TAURI_INVOKE<ResumoPreset>("importar_preset_saida", undefined, options),
 	exportarPresetSaida: (id: PresetId, options?: InvokeOptions) => __TAURI_INVOKE<null>("exportar_preset_saida", { id }, options),
 	respostaTomSaida: (eq: ConfigEqSaida_Deserialize, graves: ConfigGravesSaida_Deserialize, agudos: ConfigAgudosSaida_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<RespostaEq>("resposta_tom_saida", { eq, graves, agudos }, options),
+	verificarAtualizacao: (options?: InvokeOptions) => __TAURI_INVOKE<AtualizacaoDisponivel | null>("verificar_atualizacao", undefined, options),
+	instalarAtualizacao: (options?: InvokeOptions) => __TAURI_INVOKE<null>("instalar_atualizacao", undefined, options),
+	concluirAtualizacao: (options?: InvokeOptions) => __TAURI_INVOKE<null>("concluir_atualizacao", undefined, options),
 	definirMudo: (mudo: boolean, options?: InvokeOptions) => __TAURI_INVOKE<StatusMotor_Serialize>("definir_mudo", { mudo }, options),
 	confirmarAvisoBandeja: (options?: InvokeOptions) => __TAURI_INVOKE<null>("confirmar_aviso_bandeja", undefined, options),
 	sairDoApp: (options?: InvokeOptions) => __TAURI_INVOKE<null>("sair_do_app", undefined, options),
@@ -84,6 +87,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	atualizacaoProgresso: makeEvent<ProgressoAtualizacao, ProgressoAtualizacao>("atualizacao:progresso"),
 	dispositivoDesconectado: makeEvent<DispositivoDesconectado, DispositivoDesconectado>("dispositivo:desconectado"),
 	dispositivoReconectado: makeEvent<DispositivoReconectado, DispositivoReconectado>("dispositivo:reconectado"),
 	janelaParaBandeja: makeEvent<JanelaParaBandeja, JanelaParaBandeja>("janela:para-bandeja"),
@@ -182,6 +186,16 @@ export type Atalhos_Serialize = {
 	proximo_preset: string | null,
 	preset_anterior: string | null,
 	push_to_talk: string | null,
+};
+
+/**  Versão nova publicada, com o texto das novidades. */
+export type AtualizacaoDisponivel = {
+	/**  Número da versão, sem o `v`. */
+	versao: string,
+	/**  Texto do changelog, sem as instruções de instalação. */
+	notas: string,
+	/**  `true` quando o usuário precisa instalar para continuar. */
+	obrigatoria: boolean,
 };
 
 export type CodigoErro = "motor" | "dispositivo" | "cabo_virtual_ausente" | "plataforma_nao_suportada" | "preset" | "preset_somente_leitura" | "preset_nao_encontrado" | "cancelado" | "interno";
@@ -591,6 +605,13 @@ export type EstadoTeste_Serialize = {
 	resultado: ResultadoTeste | null,
 };
 
+/**  Fase mostrada na barra enquanto a atualização acontece. */
+export type EtapaAtualizacao = 
+/**  Download do instalador. */
+"baixando" | 
+/**  Troca da versão instalada. */
+"instalando";
+
 export type FallbackEntrada = "esperar_escolhido" | "usar_padrao";
 
 export type FonteRetorno = "tratada" | "original";
@@ -822,6 +843,16 @@ export type Preset_Serialize = {
 	alterado_em_ms: number,
 	bypass_geral: boolean,
 	efeitos: EfeitosPreset_Serialize,
+};
+
+/**  Quanto da atualização já foi feito. */
+export type ProgressoAtualizacao = {
+	/**  Bytes já recebidos. */
+	baixado: number,
+	/**  Tamanho total do arquivo. Zero quando o servidor não informa. */
+	total: number,
+	/**  Download ou instalação. */
+	etapa: EtapaAtualizacao,
 };
 
 export type RespostaEq = {
