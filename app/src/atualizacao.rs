@@ -346,6 +346,7 @@ fn gsettings(argumentos: &[&str]) -> Option<String> {
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn limpar_gsettings(texto: &str) -> String {
     texto
         .trim()
